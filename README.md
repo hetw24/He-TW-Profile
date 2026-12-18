@@ -121,8 +121,6 @@ npx wrangler dev                 # 打开 http://127.0.0.1:8787
 | [Lucide](https://lucide.dev/) | ISC License（见 `assets/ICONS-LICENSE-lucide.txt`） |
 | [Iconify](https://iconify.design/) 图标 | 各图标集许可证不同，使用前请在 Iconify 上确认 |
 
-设计参考：[saneko.me](https://saneko.me/about)（基于 [Astro Theme Pure](https://github.com/cworld1/astro-theme-pure)）。
-
 如果你是相关版权方并认为某些素材不应出现在这里，请开 Issue，我会第一时间移除。
 
 ---
