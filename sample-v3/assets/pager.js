@@ -150,4 +150,12 @@
   });
 
   if (reduce.matches) hint.classList.add('is-static');
+
+  // ---------- 本地阅读：页面完全显示、浏览器空闲后，后台把四个页面存到本地（红莲动态除外，见 /sw.js） ----------
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    addEventListener('load', () => {
+      const go = () => navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2000);
+    }, { once: true });
+  }
 })();

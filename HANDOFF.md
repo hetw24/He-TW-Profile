@@ -335,3 +335,10 @@ Home/
 - styles.css：`.nav-capsule` 去掉 backdrop-filter（改 rgba(34,36,37,.9)）；`.site-background`、`.site-header` 单独成层。
 - 联系页：去掉滚动淡入（全部 is-in）、图片 eager、预加载 character / signature；整页 `.ab-page` 打开时淡入一次；目录位置缓存；`.ab-side` / `.ab-card` contain。作品卡图片也改 eager。
 - 不要再加 content-visibility / 懒加载 / 滚动触发动画（用户要一次加载完）。
+
+## 18. v2.0 本地阅读（2026-12-18，用户：一开就加载完除 Live2D 外的所有页面，Live2D 延迟加载）
+- `sample-v3/sw.js`：pager.js 在 load + 空闲后注册。install 时抓四个页面 HTML，解析 src/href/data-src/poster/url()，再解析 CSS url() 和数据文件里的 image/icon 路径，全部存入 `he-tw-v1`。
+- 跳过：/api、/admin、/sw.js、assets/nikke/c472/、spine-player.min.js（Live2D/Spine 按需加载）；Range 请求不拦截（视频）。
+- 策略：数据 js 网络优先（2 秒超时回落本地）；其余本地优先 + 后台更新。改 VERSION 可强制换新。
+- 测过：首访后缓存 28 个文件，断网四页都 200、无坏图。没有用 speculation rules prerender（会提前执行 pager 的回到底部逻辑）。
+- v2.1：名片图片之前在窗口高度 <760px 时被隐藏（笔记本 / 缩放 125% 常见），改为始终显示：图片高 clamp(112px,24vh,240px)，矮屏收紧目录，侧栏超出可单独滚动。

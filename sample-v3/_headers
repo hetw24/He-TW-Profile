@@ -21,6 +21,10 @@
   ! Cache-Control
   Cache-Control: no-cache
 
+# 本地阅读脚本：每次都检查有没有新版
+/sw.js
+  Cache-Control: no-cache
+
 # 全站安全头
 /*
   X-Content-Type-Options: nosniff

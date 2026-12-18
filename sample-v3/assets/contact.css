@@ -238,7 +238,11 @@ a.ab-entry:hover .ab-arrow { opacity: 1; transform: translate(2px, -2px); }
 }
 
 @media (max-width: 980px) { .ab-quick { display: flex; } }
-@media (max-height: 760px) { .ab-card-img { display: none; } .ab-card-body { margin-top: 0; padding-top: 16px; } }
+/* v2.1 名片图片任何窗口高度都显示；矮屏缩短图片、收紧目录，侧栏超出时可单独滚动 */
+.ab-card-img { height: clamp(112px, 24vh, 240px); }
+.ab-side { max-height: calc(100vh - var(--header-space, 76px) - 40px); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.ab-side::-webkit-scrollbar { display: none; }
+@media (max-height: 760px) { .ab-side { gap: 14px; } .ab-toc a { padding-top: 5px; padding-bottom: 5px; } }
 @media (max-height: 600px) { .ab-side { position: static; } }
 .ab-card-social[hidden], .ab-quick[hidden] { display: none !important; }
 .ab-ico.is-color svg { filter: grayscale(1) brightness(1.1) contrast(.9); }
