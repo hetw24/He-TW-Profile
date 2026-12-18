@@ -1,0 +1,21 @@
+{
+  // He-TW 个人名片 · Cloudflare Workers 配置（部署步骤见 Deploys.md）
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "he-tw-home",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./sample-v3",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // 只有这些路径先经过 Worker（登录 / 后台 / 数据 / 上传图片），其余静态文件直接由 Cloudflare 边缘返回，最快也不占 Worker 次数。
+    "run_worker_first": ["/api/*", "/admin", "/admin/*", "/media/*", "/assets/contact-data.js", "/assets/works-data.js"]
+  },
+  "kv_namespaces": [
+    // 在 Cloudflare 控制台创建 KV 命名空间后，把它的 ID 填到这里（ID 不是密码，可以提交到仓库）
+    { "binding": "CONTENT", "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" }
+  ],
+  "observability": { "enabled": true }
+}

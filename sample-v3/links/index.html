@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#2C2E2F">
+  <title>联系 · He-TW</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <meta name="description" content="社交链接和联系方式。">
+  <link rel="stylesheet" href="../assets/styles.css?v=3.0">
+  <link rel="stylesheet" href="../assets/leibox.css?v=1.1">
+  <link rel="stylesheet" href="../assets/contact.css?v=2.3">
+  <script src="../assets/leibox.js?v=1.1" defer></script>
+  <script src="../assets/contact-data.js?v=6b2492e7" defer></script>
+  <script src="../assets/contact.js?v=2.2" defer></script>
+  <script>/* 跨页翻页过渡的方向（pager.js） */ addEventListener('pagereveal', (e) => { try { const d = sessionStorage.getItem('nk-pdir'); if (e.viewTransition && d) e.viewTransition.types.add(d); } catch (x) {} });</script>
+</head>
+<body class="is-contact">
+  <div class="site-background" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="../">He-TW<span>.</span></a>
+    <nav class="nav-capsule" aria-label="主导航">
+      <a href="../">介绍</a>
+      <a href="../gallery/">兴趣</a>
+      <a href="../works/">作品</a>
+      <a href="./" aria-current="page">联系</a>
+    </nav>
+    <div class="header-end">
+      <span class="header-note" aria-hidden="true">04 / 04 · 联系</span>
+      <a class="header-gear" href="../admin/" aria-label="设置" title="设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.04 2.34 2.34 0 0 0 0 3.83 2.34 2.34 0 0 1-2.33 4.04 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.04 2.34 2.34 0 0 0 0-3.83A2.34 2.34 0 0 1 6.35 6.05a2.34 2.34 0 0 0 3.32-1.91"/><circle cx="12" cy="12" r="3"/></svg></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="ab-head">
+      <div class="ab-top pg-top">
+        <p class="eyebrow">04 — CONTACT</p>
+        <span class="pg-rule" aria-hidden="true"></span>
+        <p class="pg-note">MORE ABOUT ME</p>
+      </div>
+    </div>
+
+    <div class="ab-page">
+      <div class="ab-main">
+        <section class="ab-hero" aria-labelledby="ab-title">
+          <h1 id="ab-title" class="ab-anim">联系<span>.</span></h1>
+          <p class="ab-lede ab-anim" data-k="role"></p>
+          <p class="ab-status ab-anim"><i aria-hidden="true"></i><span data-k="status"></span></p>
+          <div class="ab-mail ab-anim">
+            <a class="ab-mail-link" id="ab-mail" href="#"></a>
+            <button class="ab-copy" type="button" id="ab-copy">复制</button>
+            <ul class="ab-quick" id="ab-quick" aria-label="社交平台"></ul>
+          </div>
+        </section>
+        <article class="ab-article" id="ab-article"></article>
+      </div>
+
+      <aside class="ab-side" aria-label="名片与目录">
+        <div class="ab-card ab-anim">
+          <div class="ab-card-img" aria-hidden="true">
+            <img src="../assets/character.webp" alt="" width="736" height="1592" decoding="async">
+          </div>
+          <div class="ab-card-body">
+            <p class="ab-card-name" data-k="name"></p>
+            <p class="ab-card-motto" data-k="motto"></p>
+            <ul class="ab-card-social" id="ab-card-social" aria-label="社交平台"></ul>
+          </div>
+        </div>
+        <nav class="ab-toc ab-anim" aria-label="目录">
+          <p class="ab-toc-title">目录 · CONTENTS</p>
+          <ol id="ab-toc"></ol>
+        </nav>
+      </aside>
+    </div>
+
+    <figure class="ab-sign">
+      <img src="../assets/signature.webp" alt="He-TW 的签名" width="1509" height="318" loading="lazy" decoding="async">
+      <figcaption>SAY HELLO · 感谢来访</figcaption>
+    </figure>
+    <p class="ab-toast" id="ab-toast" role="status" aria-live="polite"></p>
+  </main>
+
+  <footer class="bottom-band">
+    <p class="band-signature">淡看云烟随风去，笑拥晨光自怡然</p>
+    <p class="band-meta">© 2026 He-TW · 个人名片</p>
+  </footer>
+  <script>/* 双击打开（file://）时，"../" 这类目录链接会显示文件列表；本地补上 index.html，线上不受影响 */
+    if (location.protocol === 'file:') document.querySelectorAll('a[href]').forEach((a) => { const h = a.getAttribute('href'); if (h && /^(\.{1,2}\/)*([\w-]+\/)?$/.test(h)) a.setAttribute('href', h + 'index.html'); });</script>
+  <script src="../assets/pager.js?v=1.1" defer></script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+/* interests.js v2.0 — 兴趣页
+   1. 第一屏：只有居中的切换组件（手风琴预览卡），只下载两张预览图
+   2. 点击某一条 → 显示整屏加载页 → 下载这一条需要的文件 → 进入全屏详情（左：角色介绍 / 右：展示）
+      · 红莲：Spine 动态，由 nikke/stage.js 下载并汇报进度（window.IxLoader）
+      · 折木：教室图拆层（抹掉人物的背景 + 窗光 + 两层光尘 + 抠图人物 + 指针视差）
+   3. 「返回兴趣」/ Esc / 浏览器后退 → 回到第一屏；已经下载过的不会再下
+   4. 详情屏里不触发整站翻页（pager.js），滚轮只滚左栏 */
+(function () {
+  'use strict';
+  var body = document.body;
+  var pick = document.querySelector('.ix-pick');
+  var detail = document.querySelector('.ix-detail');
+  if (!pick || !detail) return;
+
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var NAMES = {
+    scarlet: { kicker: 'NIKKE · SCARLET', title: '红莲<span>：</span>弑神' },
+    oreki: { kicker: 'HYOUKA · OREKI', title: '折木<span>·</span>奉太郎' }
+  };
+
+  /* ---------- 整屏加载页 ---------- */
+  var el = document.querySelector('.ix-loader');
+  var q = function (s) { return el.querySelector(s); };
+  var hideTimer = 0;
+  var IxLoader = {
+    open: function (text) {
+      clearTimeout(hideTimer);
+      el.hidden = false;
+      el.classList.remove('is-done', 'is-error');
+      void el.offsetWidth;
+      el.classList.add('is-on');
+      IxLoader.set(0, text || '准备中');
+    },
+    set: function (frac, text) {
+      var p = Math.max(0, Math.min(100, Math.round(frac * 100)));
+      q('.ix-loader-bar i').style.transform = 'scaleX(' + p / 100 + ')';
+      q('.ix-loader-pct').textContent = p + '%';
+      if (text) q('.ix-loader-step').textContent = text;
+    },
+    close: function () {
+      IxLoader.set(1, '完成');
+      el.classList.add('is-done');
+      el.classList.remove('is-on');
+      hideTimer = setTimeout(function () { el.hidden = true; }, 560);
+    },
+    fail: function (text) {
+      el.hidden = false;
+      el.classList.add('is-on', 'is-error');
+      q('.ix-loader-step').textContent = text || '加载失败 · 点击重试';
+    }
+  };
+  window.IxLoader = IxLoader;
+
+  function name(id) {
+    var n = NAMES[id] || NAMES.scarlet;
+    q('.ix-loader-kicker').textContent = n.kicker;
+    q('.ix-loader-title').innerHTML = n.title;   // 固定文案，不含用户输入
+  }
+
+  q('.ix-loader-retry').addEventListener('click', function () {
+    document.dispatchEvent(new CustomEvent('ix:retry', { detail: current }));
+  });
+
+  /* ---------- 切换：第一屏 ⇄ 详情 ---------- */
+  var current = null;
+  var loaded = {};
+  var KEY = 'nk-ix';
+  var pushed = false;   // 本页里 pushState 过才用 history.back()，直接打开 #scarlet 时返回不离开本页
+
+  function each(sel, fn) { Array.prototype.forEach.call(detail.querySelectorAll(sel), fn); }
+
+  function enter(id, push) {
+    if (!NAMES[id]) return;
+    current = id;
+    each('.ix-bio, .ix-panel', function (n) { n.hidden = n.dataset.ix !== id; });
+    var stage = detail.querySelector('.nk-stage');
+
+    // 需要下载的话先盖上加载页，再显示详情（避免看到空舞台）
+    var needLoad = id === 'scarlet' ? !(stage && stage.classList.contains('is-ready')) : !loaded.oreki;
+    if (needLoad) { name(id); IxLoader.open('准备中'); }
+
+    pick.hidden = true;
+    detail.hidden = false;
+    body.dataset.view = 'detail';
+    body.dataset.ix = id;
+    window.dispatchEvent(new Event('resize'));   // Spine 播放器按新尺寸重排
+    try { sessionStorage.setItem(KEY, id); } catch (x) {}
+    if (push) { try { history.pushState({ ix: id }, '', '#' + id); pushed = true; } catch (x) {} }
+
+    if (id === 'oreki') scene.load();
+    else scene.stop();
+  }
+
+  function leave() {
+    var was = current;
+    current = null;
+    scene.stop();
+    detail.hidden = true;
+    pick.hidden = false;
+    body.dataset.view = 'pick';
+    delete body.dataset.ix;
+    // 正在加载也可以返回：加载页收起，下载在后台继续，下次进来接着显示进度
+    el.hidden = true;
+    el.classList.remove('is-on', 'is-error');
+    try { sessionStorage.removeItem(KEY); } catch (x) {}
+    var cell = was && pick.querySelector('[data-ix="' + was + '"]');
+    if (cell) cell.focus({ preventScroll: true });
+    var strip = pick.querySelector('.lb-acc');
+    if (strip) strip.dispatchEvent(new CustomEvent('lb:sync'));
+  }
+
+  pick.addEventListener('click', function (e) {
+    var cell = e.target.closest && e.target.closest('[data-ix]');
+    if (cell) enter(cell.dataset.ix, true);
+  });
+  detail.querySelector('.ix-back').addEventListener('click', function () {
+    if (pushed && history.state && history.state.ix) { pushed = false; history.back(); }
+    else { try { history.replaceState({}, '', location.pathname + location.search); } catch (x) {} leave(); }
+  });
+  window.addEventListener('popstate', function () {
+    var h = location.hash.slice(1);
+    if (NAMES[h]) enter(h, false);
+    else if (current) leave();
+  });
+
+  /* ---------- 详情屏里：拦下整站翻页（pager.js 在本脚本之后注册，同一目标上可以 stopImmediatePropagation） ---------- */
+  function inDetail() { return body.dataset.view === 'detail'; }
+  ['wheel', 'touchstart', 'touchmove', 'touchend'].forEach(function (type) {
+    window.addEventListener(type, function (e) { if (inDetail()) e.stopImmediatePropagation(); }, { passive: true });
+  });
+  window.addEventListener('keydown', function (e) {
+    if (!inDetail()) return;
+    if (e.key === 'Escape') { e.preventDefault(); detail.querySelector('.ix-back').click(); return; }
+    if (['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', ' '].indexOf(e.key) >= 0) e.stopImmediatePropagation();
+  });
+
+  /* ---------- 折木：图片分层空间 ---------- */
+  var scene = (function () {
+    var root = detail.querySelector('.ix-scene');
+    var noop = { load: function () {}, stop: function () {} };
+    if (!root) return noop;
+    var bg = root.querySelector('.ix-scene-bg');
+    var fg = root.querySelector('.ix-scene-fg');
+    var cBack = root.querySelector('.ix-dust--back');
+    var cFront = root.querySelector('.ix-dust--front');
+    var started = false, running = false, raf = 0, last = 0, acc = 0, layers = [];
+
+    function img(node, weight, done) {
+      return new Promise(function (resolve) {
+        node.onload = function () { done(weight); resolve(true); };
+        node.onerror = function () { done(weight); resolve(false); };
+        node.src = node.dataset.src;
+      });
+    }
+
+    function load() {
+      if (loaded.oreki) { start(); return; }
+      if (started) return;
+      started = true;
+      var got = 0;
+      var step = function (w) { got += w; IxLoader.set(got * 0.96, '载入图片'); };
+      IxLoader.set(0.05, '载入图片');
+      Promise.all([img(bg, 0.55, step), img(fg, 0.45, step)]).then(function (r) {
+        started = false;
+        if (!r[0]) { IxLoader.fail('加载失败 · 点击重试'); return; }
+          if (!r[1]) root.classList.add('no-cutout');   // 抠图缺失：背景不模糊，直接显示原图
+        loaded.oreki = true;
+        root.classList.add('is-ready');
+        initRain();
+        if (current === 'oreki') { IxLoader.close(); start(); }
+      });
+    }
+    document.addEventListener('ix:retry', function (e) { if (e.detail === 'oreki') { IxLoader.open('载入图片'); load(); } });
+
+    /* 指针视差：只更新 --px / --py（同首页 ±8 / ±6px） */
+    var pf = 0, tx = 0, ty = 0;
+    function apply() { pf = 0; root.style.setProperty('--px', tx.toFixed(2) + 'px'); root.style.setProperty('--py', ty.toFixed(2) + 'px'); }
+    window.addEventListener('pointermove', function (e) {
+      if (current !== 'oreki' || reduce.matches || e.pointerType === 'touch') return;
+      var r = root.getBoundingClientRect();
+      tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / (r.width || 1) - 0.5) * 2)) * 10;
+      ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / (r.height || 1) - 0.5) * 2)) * 7;
+      if (!pf) pf = requestAnimationFrame(apply);
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', function () { tx = ty = 0; if (!pf) pf = requestAnimationFrame(apply); });
+
+    /* 两层光尘（替代首页的雨）：暖色微粒在窗光里缓慢漂浮、闪烁；DPR ≤ 1.5、约 30fps、离开 / 切后台暂停 */
+    var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function rain(canvas, o) {
+      var ctx = canvas.getContext('2d'), w = 0, h = 0, motes = [], t = 0;
+      function reset(m, any) {
+        m.z = rand(o.zMin, o.zMax);
+        m.r = o.size * (0.5 + m.z);
+        // 多数落在右上窗光带里（从右上斜向左下）
+        var u = Math.random();
+        m.x = any ? rand(0, w) : rand(0.25 * w, w);
+        m.y = any ? rand(0, h) : h + 10;
+        if (u < 0.7) { m.x = rand(0.35, 1) * w; m.y = any ? rand(0, h) : h + 10; }
+        m.vx = rand(-6, 4) * (0.4 + m.z); m.vy = -rand(4, 12) * (0.4 + m.z);
+        m.a = o.alpha * rand(0.35, 1); m.ph = rand(0, 6.28); m.sp = rand(0.6, 1.6);
+        return m;
+      }
+      return {
+        resize: function () {
+          var r = canvas.getBoundingClientRect();
+          w = Math.max(1, r.width); h = Math.max(1, r.height);
+          canvas.width = Math.round(w * DPR); canvas.height = Math.round(h * DPR);
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          motes = []; for (var i = 0, n = Math.round(w * h * o.density / 10000); i < n; i++) motes.push(reset({}, true));
+        },
+        draw: function (dt) {
+          t += dt;
+          ctx.clearRect(0, 0, w, h);
+          for (var i = 0; i < motes.length; i++) {
+            var m = motes[i];
+            m.x += (m.vx + Math.sin(t * 0.7 + m.ph) * 5) * dt;
+            m.y += m.vy * dt;
+            if (m.y < -10 || m.x < -10 || m.x > w + 10) reset(m, false);
+            var tw = 0.55 + 0.45 * Math.sin(t * m.sp + m.ph);
+            ctx.fillStyle = 'rgba(255, 236, 196, ' + (m.a * tw).toFixed(3) + ')';
+            ctx.shadowColor = 'rgba(255, 220, 160, .8)';
+            ctx.shadowBlur = m.r * 3;
+            ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.2832); ctx.fill();
+          }
+        }
+      };
+    }
+    function initRain() {
+      if (layers.length || !cBack.getContext) return;
+      layers = [
+        rain(cBack, { zMin: 0, zMax: 0.5, density: 0.9, alpha: 0.5, size: 1.1 }),
+        rain(cFront, { zMin: 0.7, zMax: 1, density: 0.12, alpha: 0.55, size: 2.2 })
+      ];
+      var resize = function () { layers.forEach(function (l) { l.resize(); }); if (!running) layers.forEach(function (l) { l.draw(0); }); };
+      if ('ResizeObserver' in window) new ResizeObserver(resize).observe(root); else window.addEventListener('resize', resize);
+      resize();
+    }
+    function tick(now) {
+      if (!running) return;
+      var dt = Math.min((now - last) / 1000, 0.1); last = now; acc += dt;
+      if (acc >= 1 / 30) { layers.forEach(function (l) { l.draw(Math.min(acc, 0.1)); }); acc = 0; }
+      raf = requestAnimationFrame(tick);
+    }
+    function start() {
+      if (running || !layers.length || reduce.matches || document.hidden || current !== 'oreki') return;
+      running = true; last = performance.now(); raf = requestAnimationFrame(tick);
+    }
+    function stop() { running = false; cancelAnimationFrame(raf); }
+    document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+
+    return { load: load, stop: stop };
+  })();
+
+  /* ---------- 打开时：带 #scarlet / #oreki 就直接进入（刷新、分享链接） ---------- */
+  var h = location.hash.slice(1);
+  if (NAMES[h]) {
+    try { history.replaceState({ ix: h }, '', '#' + h); } catch (x) {}
+    enter(h, false);
+  }
+})();

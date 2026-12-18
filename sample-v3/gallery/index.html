@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#2C2E2F">
+  <title>兴趣 · He-TW</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <meta name="description" content="喜欢的角色、作品和画风。">
+  <link rel="stylesheet" href="../assets/styles.css?v=3.0">
+  <link rel="stylesheet" href="../assets/leibox.css?v=1.1">
+  <link rel="stylesheet" href="../assets/nikke/stage.css?v=2.0">
+  <link rel="stylesheet" href="../assets/interests.css?v=2.5">
+  <script src="../assets/leibox.js?v=1.1" defer></script>
+  <script>/* 跨页翻页过渡的方向（pager.js） */ addEventListener('pagereveal', (e) => { try { const d = sessionStorage.getItem('nk-pdir'); if (e.viewTransition && d) e.viewTransition.types.add(d); } catch (x) {} });</script>
+</head>
+<body class="is-paged is-interests" data-view="pick">
+  <div class="site-background" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="../">He-TW<span>.</span></a>
+    <nav class="nav-capsule" aria-label="主导航">
+      <a href="../">介绍</a>
+      <a href="./" aria-current="page">兴趣</a>
+      <a href="../works/">作品</a>
+      <a href="../links/">联系</a>
+    </nav>
+    <div class="header-end">
+      <span class="header-note" aria-hidden="true">02 / 04 · 兴趣</span>
+      <a class="header-gear" href="../admin/" aria-label="设置" title="设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.04 2.34 2.34 0 0 0 0 3.83 2.34 2.34 0 0 1-2.33 4.04 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.04 2.34 2.34 0 0 0 0-3.83A2.34 2.34 0 0 1 6.35 6.05a2.34 2.34 0 0 0 3.32-1.91"/><circle cx="12" cy="12" r="3"/></svg></a>
+    </div>
+  </header>
+
+  <main class="ix-app">
+    <!-- ========== 第一屏：居中的切换组件（只加载两张预览图） ========== -->
+    <section class="ix-pick" aria-labelledby="ix-title">
+      <div class="pg-top">
+        <p class="eyebrow">02 — INTERESTS</p>
+        <span class="pg-rule" aria-hidden="true"></span>
+        <p class="pg-note">THINGS I LOVE</p>
+      </div>
+      <header class="ix-head">
+        <h1 id="ix-title" class="pg-title">兴趣<span>.</span></h1>
+        <p class="pg-lede">喜欢的角色、作品和画风。</p>
+      </header>
+
+      <div class="lb-acc ix-acc" aria-label="兴趣条目，悬停展开，点击进入">
+        <button class="lb-acc-cell" type="button" data-ix="scarlet" aria-label="进入：红莲 · Scarlet">
+          <img src="../assets/interests/scarlet.webp" alt="" width="1416" height="1216" decoding="async" style="object-position:58% 30%">
+          <span class="lb-acc-cap"><b>01</b><span>红莲 · Scarlet</span><i>NIKKE · 点击进入</i></span>
+        </button>
+        <button class="lb-acc-cell" type="button" data-ix="oreki" aria-label="进入：折木 · Oreki">
+          <img src="../assets/interests/oreki.webp" alt="" width="2400" height="1350" decoding="async" style="object-position:30% 30%">
+          <span class="lb-acc-cap"><b>02</b><span>折木 · Oreki</span><i>冰菓 · HYOUKA · 点击进入</i></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== 第二屏：全屏详情（左：角色介绍 / 右：展示舞台）。点进来之前一个文件都不下载 ========== -->
+    <section class="ix-detail" aria-label="角色详情" hidden>
+      <aside class="ix-side">
+        <button class="ix-back" type="button"><span aria-hidden="true">←</span> 返回兴趣</button>
+
+        <article class="ix-bio" data-ix="scarlet" hidden>
+          <p class="ix-bio-no">01 / 02</p>
+          <p class="ix-bio-series">胜利女神：NIKKE · SHIFT UP</p>
+          <h2 class="ix-bio-name">红莲<span>：</span>弑神</h2>
+          <p class="ix-bio-en">Scarlet</p>
+          <p class="ix-bio-quote">只道花无十日红，<br>此花无日不春风。</p>
+          <p class="ix-bio-text">《胜利女神：NIKKE》里最喜欢的角色。黑红配色、长刀、随风散开的余烬，安静的时候很克制，拔刀的瞬间又很锋利。</p>
+          <dl class="ix-facts">
+            <div><dt>作品</dt><dd>胜利女神：NIKKE</dd></div>
+            <div><dt>开发</dt><dd>SHIFT UP</dd></div>
+            <div><dt>印象</dt><dd>酒蒙子</dd></div>
+            <div><dt>武器</dt><dd>花无十日红</dd></div>
+          </dl>
+        </article>
+
+        <article class="ix-bio" data-ix="oreki" hidden>
+          <p class="ix-bio-no">02 / 02</p>
+          <p class="ix-bio-series">冰菓 · HYOUKA · 京都动画</p>
+          <h2 class="ix-bio-name">折木<span>·</span>奉太郎</h2>
+          <p class="ix-bio-en">Oreki Hōtarō</p>
+          <p class="ix-bio-quote">没必要的事不做，<br>不得不做的事，就尽快解决。</p>
+          <p class="ix-bio-text">节能主义者，神山高中古典部成员。平时懒得动，可一旦被「我很好奇」点燃，就能从零碎的线索里推出真相。也是这张名片的人格原型。</p>
+          <dl class="ix-facts">
+            <div><dt>作品</dt><dd>冰菓（米泽穗信《古典部》系列）</dd></div>
+            <div><dt>社团</dt><dd>神山高中 · 古典部</dd></div>
+            <div><dt>信条</dt><dd>节能主义</dd></div>
+          </dl>
+        </article>
+
+        <p class="ix-side-foot">©2026 He-TW</p>
+      </aside>
+
+      <div class="ix-divider" aria-hidden="true"></div>
+
+      <div class="ix-view">
+        <!-- 01 红莲：Spine 动态（引擎 / 模型 / 贴图 / 背景视频全部由 stage.js 进入后才下载） -->
+        <div class="ix-panel" data-ix="scarlet" hidden>
+          <div class="stage nk-stage" tabindex="0" aria-label="红莲：弑神 · 花无十日红" data-base="../assets/nikke/c472/" data-form="stand">
+            <video class="nk-bg" muted loop playsinline preload="none" aria-hidden="true">
+              <source src="../assets/nikke/c472/bg.webm" type="video/webm">
+              <source src="../assets/nikke/c472/bg.mp4" type="video/mp4">
+            </video>
+            <div class="nk-char nk-char--stand" role="img" aria-label="红莲：弑神 · 全身"></div>
+            <div class="nk-char nk-char--cover" role="img" aria-label="红莲：弑神 · 战斗"></div>
+            <div class="nk-char nk-char--aim" role="img" aria-label="红莲：弑神 · 战斗（瞄准）"></div>
+            <div class="nk-modes" role="group" aria-label="显示">
+              <button type="button" data-mode="stand" aria-pressed="true" title="全身">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.6" r="1.9"/><path d="M4.5 6.4L12 3.2l7.5 3.2"/><path d="M10.2 10.4h3.6l2.6 10.4H7.6z"/><path d="M12 10.4v10.4" opacity=".45"/></svg>
+                <span>全身</span>
+              </button>
+              <button type="button" data-mode="combat" aria-pressed="false" title="战斗">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 16.8C11 13.6 15.6 9 20.2 3.8"/><path d="M4.6 14.6l4.8 4.8"/><path d="M6.1 18L3.8 20.3"/><path d="M12.6 20.6A9.5 9.5 0 0 0 20.6 12" opacity=".55"/></svg>
+                <span>战斗</span>
+              </button>
+            </div>
+            <span class="nk-hint" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <!-- 02 折木：教室图拆成空间层次（同首页思路）：背景教室（人物已抹掉）→ 窗光 → 光尘 → 抠图人物 → 前景光尘，指针视差 -->
+        <div class="ix-panel" data-ix="oreki" hidden>
+          <div class="ix-scene ix-scene--room">
+            <img class="ix-scene-bg" data-src="../assets/interests/oreki-room.webp" alt="" aria-hidden="true" width="1728" height="2304" decoding="async">
+            <div class="ix-scene-light" aria-hidden="true"></div>
+            <canvas class="ix-dust ix-dust--back" aria-hidden="true"></canvas>
+            <img class="ix-scene-fg" data-src="../assets/interests/oreki-room-cutout.webp" alt="折木奉太郎站在古典部教室里，双手插兜" width="1728" height="2304" decoding="async">
+            <canvas class="ix-dust ix-dust--front" aria-hidden="true"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 加载页：进入详情、文件还没下完时盖住整屏 ========== -->
+    <div class="ix-loader" role="status" aria-live="polite" hidden>
+      <div class="ix-loader-inner">
+        <span class="ix-loader-kicker">NIKKE · SCARLET</span>
+        <strong class="ix-loader-title">红莲<span>：</span>弑神</strong>
+        <span class="ix-loader-bar" aria-hidden="true"><i></i></span>
+        <span class="ix-loader-meta"><span class="ix-loader-step">准备中</span><span class="ix-loader-pct">0%</span></span>
+        <button class="ix-loader-retry" type="button">重试</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bottom-band">
+    <p class="band-signature">淡看云烟随风去，笑拥晨光自怡然</p>
+    <p class="band-meta">© 2026 He-TW · 个人名片</p>
+  </footer>
+
+  <script>/* 双击打开（file://）时，"../" 这类目录链接会显示文件列表；本地补上 index.html，线上不受影响 */
+    if (location.protocol === 'file:') document.querySelectorAll('a[href]').forEach((a) => { const h = a.getAttribute('href'); if (h && /^(\.{1,2}\/)*([\w-]+\/)?$/.test(h)) a.setAttribute('href', h + 'index.html'); });</script>
+  <!-- 引擎 spine-player.min.js 和特效 stage-fx.js 不在这里加载：进入红莲详情后由 stage.js 下载 -->
+  <script src="../assets/interests.js?v=2.3" defer></script>
+  <script src="../assets/nikke/stage.js?v=2.1" defer></script>
+  <script src="../assets/pager.js?v=1.1" defer></script>
+</body>
+</html>

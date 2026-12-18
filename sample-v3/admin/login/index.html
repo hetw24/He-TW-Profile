@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#2C2E2F">
+  <meta name="robots" content="noindex, nofollow">
+  <title>设置 · 输入密码</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <style>
+    /* 设置页密码页：只用站内石墨灰 + 一点红；无外部字体 / 脚本 */
+    :root {
+      --bg: #2C2E2F; --deep: #1B1D1E; --panel: rgba(31, 34, 35, .78);
+      --text: #F0F0EE; --muted: #C2C6C4; --faint: #9A9F9D;
+      --line: rgba(240, 240, 238, .16); --line-strong: rgba(240, 240, 238, .30); --red: #d23a46;
+      --serif: "Newsreader", "Iowan Old Style", Georgia, "Noto Serif SC", "Songti SC", "STSong", serif;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+      --ease: cubic-bezier(.2, 0, 0, 1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); min-height: 100svh;
+      background: var(--bg); color: var(--text); font: 15px/1.6 var(--sans);
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 76% 28%, rgba(255,255,255,.07), transparent 56%),
+        repeating-linear-gradient(112deg, transparent 0 44px, rgba(255,255,255,.028) 44px 45px, transparent 45px 90px),
+        linear-gradient(180deg, #303334 0%, #292B2C 52%, #242627 100%);
+    }
+
+    /* 左：表单 */
+    .side { display: flex; flex-direction: column; justify-content: space-between; padding: 28px clamp(24px, 6vw, 88px) 28px; }
+    .brand { color: var(--text); font: 20px var(--serif); text-decoration: none; }
+    .brand i { color: var(--red); font-style: normal; }
+    .form-wrap { width: min(400px, 100%); animation: rise .7s var(--ease) both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    .eyebrow { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; color: var(--faint); font: 11px var(--mono); letter-spacing: .16em; }
+    .eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    h1 { margin: 0; font: 500 clamp(2.8rem, 5vw, 4.2rem)/1 var(--serif); letter-spacing: -.01em; }
+    h1 span { color: var(--red); }
+    .lede { margin: 14px 0 34px; color: var(--muted); font-family: var(--serif); }
+    label { display: block; margin-bottom: 8px; color: var(--faint); font: 11px var(--mono); letter-spacing: .14em; }
+    .field { position: relative; }
+    .field input {
+      width: 100%; height: 52px; padding: 0 52px 0 16px; border: 1px solid var(--line-strong); border-radius: 12px;
+      background: rgba(20, 21, 22, .55); color: var(--text); font: 16px var(--sans); letter-spacing: .08em; outline: none;
+      transition: border-color .2s, background .2s, box-shadow .2s;
+    }
+    .field input:focus { border-color: rgba(240,240,238,.55); background: rgba(20,21,22,.75); box-shadow: 0 0 0 4px rgba(240,240,238,.06); }
+    .field.bad input { border-color: var(--red); box-shadow: 0 0 0 4px rgba(210,58,70,.14); }
+    .eye {
+      position: absolute; top: 50%; right: 8px; width: 36px; height: 36px; margin-top: -18px; border: 0; border-radius: 9px;
+      background: none; color: var(--faint); cursor: pointer; display: grid; place-items: center;
+    }
+    .eye:hover { color: var(--text); background: rgba(240,240,238,.06); }
+    .eye svg { width: 18px; height: 18px; }
+    .shake { animation: shake .42s; }
+    @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+    .msg { min-height: 22px; margin: 10px 2px 0; color: #ff8a93; font-size: 13px; }
+    .go {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; margin-top: 8px;
+      border: 1px solid var(--red); border-radius: 12px; background: var(--red); color: #fff; font: 500 15px var(--sans); letter-spacing: .1em;
+      cursor: pointer; transition: background .2s, transform .2s;
+    }
+    .go:hover { background: #b9303b; }
+    .go:active { transform: scale(.99); }
+    .go:disabled { opacity: .6; cursor: wait; }
+    .go i { font-style: normal; transition: transform .25s var(--ease); }
+    .go:hover i { transform: translateX(4px); }
+    .foot { display: flex; justify-content: space-between; gap: 16px; color: var(--faint); font-size: 12px; }
+    .foot a { color: var(--muted); text-decoration: none; }
+    .foot a:hover { color: var(--text); }
+    .sig { font-family: var(--serif); letter-spacing: .06em; }
+
+    /* 右：人物（和首页同一张图：模糊背景 + 清晰前景，灰阶） */
+    .visual { position: relative; overflow: hidden; background: #1F2223; border-left: 1px solid var(--line); }
+    .visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+    .visual .bg { filter: blur(18px) grayscale(1) brightness(.5); transform: scale(1.12); }
+    .visual .fg { filter: grayscale(1) brightness(.82) contrast(1.05); -webkit-mask-image: radial-gradient(ellipse 70% 62% at 52% 38%, #000 40%, transparent 78%); mask-image: radial-gradient(ellipse 70% 62% at 52% 38%, #000 40%, transparent 78%); }
+    .visual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 0%, transparent 28%), linear-gradient(0deg, rgba(27,29,30,.9), transparent 40%); }
+    .visual .lock {
+      position: absolute; left: 32px; bottom: 28px; z-index: 1; display: flex; align-items: center; gap: 10px;
+      color: var(--faint); font: 11px var(--mono); letter-spacing: .16em;
+    }
+    .visual .lock i { width: 7px; height: 7px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 rgba(210,58,70,.45); animation: pulse 2.4s ease-out infinite; }
+    @keyframes pulse { 70%, 100% { box-shadow: 0 0 0 10px rgba(210,58,70,0); } }
+
+    /* ---- v2 组件：锁图标 / 浮动标签输入框 / 输入点阵 / 大写提示 / 按钮状态 ---- */
+    .lock-ico { width: 46px; height: 46px; margin-bottom: 22px; border: 1px solid var(--line); border-radius: 14px; display: grid; place-items: center; color: var(--muted); background: rgba(240,240,238,.03); position: relative; }
+    .lock-ico::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1px solid transparent; transition: border-color .3s; }
+    .lock-ico svg { width: 22px; height: 22px; overflow: visible; }
+    .lock-ico .shackle { transform-origin: 16px 10px; transition: transform .5s var(--ease); }
+    .open .lock-ico { color: var(--text); }
+    .open .lock-ico::after { border-color: rgba(240,240,238,.4); }
+    .open .lock-ico .shackle { transform: translateY(-3px) rotate(28deg); }
+    .bad-state .lock-ico { color: var(--red); }
+
+    .pw { position: relative; }
+    .pw input {
+      width: 100%; height: 60px; padding: 22px 92px 6px 46px; border: 1px solid var(--line-strong); border-radius: 14px;
+      background: rgba(20, 21, 22, .55); color: var(--text); font: 17px var(--sans); letter-spacing: .18em; outline: none;
+      transition: border-color .25s, background .25s, box-shadow .25s;
+    }
+    .pw input::placeholder { color: transparent; }
+    .pw .key { position: absolute; left: 15px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--faint); transition: color .25s; pointer-events: none; }
+    .pw .flabel {
+      position: absolute; left: 46px; top: 50%; margin: 0; transform: translateY(-50%); color: var(--faint); font: 14px var(--sans); letter-spacing: .02em; pointer-events: none;
+      transition: top .25s var(--ease), font-size .25s var(--ease), letter-spacing .25s, color .25s;
+    }
+    .pw input:focus ~ .flabel, .pw input:not(:placeholder-shown) ~ .flabel { top: 17px; font: 10px var(--mono); letter-spacing: .16em; }
+    .pw input:focus { border-color: rgba(240,240,238,.5); background: rgba(20,21,22,.78); box-shadow: 0 0 0 4px rgba(240,240,238,.05), 0 18px 40px -24px rgba(0,0,0,.8); }
+    .pw input:focus ~ .key { color: var(--text); }
+    .pw .line { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px; background: var(--red); transform: scaleX(0); transition: transform .45s var(--ease); }
+    .pw input:focus ~ .line { transform: scaleX(1); }
+    .pw .eye { right: 9px; }
+    .pw.bad input { border-color: var(--red); box-shadow: 0 0 0 4px rgba(210,58,70,.14); }
+    .pw.bad .key { color: var(--red); }
+
+    .meta { display: flex; justify-content: space-between; align-items: center; min-height: 26px; margin: 10px 2px 0; font-size: 12.5px; }
+    .meta .msg { margin: 0; min-height: 0; }
+    .caps { display: none; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid rgba(240,240,238,.2); border-radius: 6px; color: var(--muted); font: 10.5px var(--mono); letter-spacing: .1em; }
+    .caps.on { display: inline-flex; }
+    .kbd { color: var(--faint); font: 11px var(--mono); letter-spacing: .08em; }
+    .kbd b { display: inline-block; min-width: 20px; padding: 0 5px; margin-left: 4px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; color: var(--muted); font-weight: 400; text-align: center; }
+
+    .go { position: relative; overflow: hidden; height: 54px; border-radius: 14px; margin-top: 12px; }
+    .go::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.22) 50%, transparent 70%); transform: translateX(-120%); transition: transform .8s var(--ease); }
+    .go:hover::before { transform: translateX(120%); }
+    .go .spin { display: none; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .go.loading .spin { display: inline-block; }
+    .go.loading i, .go.done i { display: none; }
+    .go.done { background: #3a3d3e; border-color: rgba(240,240,238,.3); }
+    .note { margin: 14px 2px 0; color: var(--faint); font: 11px var(--mono); letter-spacing: .08em; display: flex; align-items: center; gap: 8px; }
+    .note::before { content: ""; width: 14px; height: 1px; background: var(--line-strong); }
+    body.leaving .form-wrap { opacity: 0; transform: translateY(-10px); transition: opacity .35s, transform .35s; }
+
+    /* 右侧：慢速雨丝 */
+    .visual .rain { position: absolute; inset: -20%; z-index: 1; pointer-events: none; opacity: .5;
+      background: repeating-linear-gradient(105deg, transparent 0 38px, rgba(255,255,255,.05) 38px 39px, transparent 39px 76px);
+      animation: rain 9s linear infinite; }
+    @keyframes rain { to { transform: translate3d(-76px, 120px, 0); } }
+
+    @media (max-width: 860px) {
+      body { grid-template-columns: 1fr; }
+      .visual { position: fixed; inset: 0; z-index: -1; border: 0; opacity: .35; }
+      .visual .lock { display: none; }
+      .side { min-height: 100svh; }
+    }
+    @media (prefers-reduced-motion: reduce) { .form-wrap, .shake, .visual .lock i, .visual .rain, .go .spin { animation: none; } .go::before { display: none; } }
+  </style>
+</head>
+<body>
+  <main class="side">
+    <a class="brand" href="/">He-TW<i>.</i></a>
+
+    <div class="form-wrap" id="wrap">
+      <div class="lock-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path class="shackle" d="M8 10V7a4 4 0 0 1 8 0v3"/><rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M12 14.2v2.6"/>
+        </svg>
+      </div>
+      <p class="eyebrow" id="eyebrow">PRIVATE · 设置</p>
+      <h1 id="title">设置<span>.</span></h1>
+      <p class="lede" id="lede">这里是网站的后台，需要密码才能进入。</p>
+
+      <form id="form" autocomplete="on">
+        <div class="pw" id="field">
+          <input id="pw" name="password" type="password" autocomplete="current-password" placeholder=" " required autofocus>
+          <svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3M16 7l3 3M14 9l2 2"/></svg>
+          <label class="flabel" for="pw">设置页密码</label>
+          <span class="line" aria-hidden="true"></span>
+          <button class="eye" type="button" id="eye" aria-label="显示密码">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="meta">
+          <p class="msg" id="msg" role="alert"></p>
+          <span class="caps" id="caps">⇪ 大写已开启</span>
+          <span class="kbd" id="kbd">按 <b>Enter</b></span>
+        </div>
+        <button class="go" type="submit" id="go"><span class="spin" aria-hidden="true"></span><span id="golabel">进入设置</span> <i>→</i></button>
+        <p class="note">登录后 7 天内免输入 · 只保护设置页</p>
+      </form>
+    </div>
+
+    <div class="foot">
+      <a href="/" id="back">← 返回网站</a>
+      <span class="sig">淡看云烟随风去，笑拥晨光自怡然</span>
+    </div>
+  </main>
+
+  <div class="visual" aria-hidden="true">
+    <img class="bg" src="/assets/character.webp" alt="" decoding="async">
+    <img class="fg" src="/assets/character.webp" alt="" decoding="async">
+    <div class="rain"></div>
+    <p class="lock"><i></i>PROTECTED · 受密码保护</p>
+  </div>
+
+  <script>
+  (() => {
+    const q = new URLSearchParams(location.search);
+    let next = q.get('next') || '/admin/';
+    if (!/^\/admin(\/|$)/.test(next)) next = '/admin/';   // 登录后只回到设置页
+    const form = document.getElementById('form');
+    const pw = document.getElementById('pw');
+    const field = document.getElementById('field');
+    const msg = document.getElementById('msg');
+    const go = document.getElementById('go');
+    document.getElementById('eye').addEventListener('click', (e) => {
+      const show = pw.type === 'password';
+      pw.type = show ? 'text' : 'password';
+      e.currentTarget.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+      drawDots(); pw.focus();
+    });
+    const wrap = document.getElementById('wrap');
+    const caps = document.getElementById('caps');
+    const kbd = document.getElementById('kbd');
+    const golabel = document.getElementById('golabel');
+    const drawDots = () => {};
+    const capsCheck = (e) => {
+      if (!e.getModifierState) return;
+      const on = e.getModifierState('CapsLock');
+      caps.classList.toggle('on', on); kbd.hidden = on || !!msg.textContent;
+    };
+    pw.addEventListener('keydown', capsCheck); pw.addEventListener('keyup', capsCheck);
+    const fail = (t) => {
+      msg.textContent = t; field.classList.add('bad'); wrap.classList.add('bad-state'); kbd.hidden = true;
+      field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake');
+      pw.select();
+    };
+    pw.addEventListener('input', () => { field.classList.remove('bad'); wrap.classList.remove('bad-state'); msg.textContent = ''; kbd.hidden = caps.classList.contains('on'); drawDots(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pw.value) return fail('请输入密码');
+      go.disabled = true; go.classList.add('loading'); golabel.textContent = '验证中';
+      try {
+        const r = await fetch('/api/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+          body: JSON.stringify({ password: pw.value }),
+        });
+        if (r.ok) {
+          go.classList.remove('loading'); go.classList.add('done'); golabel.textContent = '已解锁 ✓';
+          wrap.classList.add('open');
+          const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          setTimeout(() => { document.body.classList.add('leaving'); }, reduce ? 0 : 450);
+          setTimeout(() => location.replace(next), reduce ? 0 : 800);
+          return;
+        }
+        const j = await r.json().catch(() => ({}));
+        fail(j.error || (r.status === 429 ? '尝试次数太多，请稍后再试' : '密码不对'));
+      } catch (err) {
+        fail('连接失败，请检查网络');
+      }
+      go.disabled = false; go.classList.remove('loading'); golabel.textContent = '进入设置';
+    });
+  })();
+  </script>
+</body>
+</html>

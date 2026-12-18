@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#2C2E2F">
+  <title>He-TW · 个人名片</title>
+  <meta name="description" content="比起按部就班，更喜欢折腾与探索，在代码、技术和生活的缝隙里，寻找属于自己的无限可能">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <!-- Open Graph / Twitter：og:image 目前是相对路径；绑定域名后请改成绝对地址，如 https://你的域名/assets/og.jpg -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="He-TW · 个人名片">
+  <meta property="og:description" content="比起按部就班，更喜欢折腾与探索，在代码、技术和生活的缝隙里，寻找属于自己的无限可能">
+  <meta property="og:image" content="assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="He-TW：雨中仰望的少年">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="He-TW · 个人名片">
+  <meta name="twitter:description" content="比起按部就班，更喜欢折腾与探索，在代码、技术和生活的缝隙里，寻找属于自己的无限可能">
+  <meta name="twitter:image" content="assets/og.jpg">
+  <link rel="preload" as="image" href="assets/character-cutout.webp" type="image/webp" fetchpriority="high">
+  <link rel="stylesheet" href="assets/styles.css?v=3.0">
+  <link rel="stylesheet" href="assets/leibox.css?v=1.1">
+  <script src="assets/leibox.js?v=1.1" defer></script>
+  <script src="assets/script.js?v=1.1" defer></script>
+  <script>/* 跨页翻页过渡的方向（pager.js） */ addEventListener('pagereveal', (e) => { try { const d = sessionStorage.getItem('nk-pdir'); if (e.viewTransition && d) e.viewTransition.types.add(d); } catch (x) {} });</script>
+</head>
+<body class="is-paged is-home">
+  <div class="site-background" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="./">He-TW<span>.</span></a>
+    <nav class="nav-capsule" aria-label="主导航">
+      <a href="./" aria-current="page">介绍</a>
+      <a href="gallery/">兴趣</a>
+      <a href="works/">作品</a>
+      <a href="links/">联系</a>
+    </nav>
+    <div class="header-end">
+      <span class="header-note" aria-hidden="true">01 / 04 · 介绍</span>
+      <a class="header-gear" href="admin/" aria-label="设置" title="设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.04 2.34 2.34 0 0 0 0 3.83 2.34 2.34 0 0 1-2.33 4.04 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.04 2.34 2.34 0 0 0 0-3.83A2.34 2.34 0 0 1 6.35 6.05a2.34 2.34 0 0 0 3.32-1.91"/><circle cx="12" cy="12" r="3"/></svg></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="copy-top">
+          <p class="eyebrow">01 — PERSONAL CARD · 互联网名片</p>
+          <h1 id="hero-title" class="sig-title"><img class="sig-img" src="assets/signature.webp?v=2" alt="He-TW" width="1509" height="318" fetchpriority="high"></h1>
+          <p class="signature">淡看云烟随风去，<br>笑拥晨光自怡然</p>
+        </div>
+        <div class="copy-body">
+          <p class="intro-more">比起按部就班，更喜欢折腾与探索<span class="p-d">，</span><br class="br-d">在代码、技术和生活的缝隙里，寻找属于自己的<span class="nowrap">无限可能</span></p>
+        </div>
+        <div class="copy-bottom">
+          <a class="scroll-cue" href="gallery/"><span class="scroll-cue-line" aria-hidden="true"></span><span class="scroll-cue-text"><span aria-hidden="true">↓ </span>下滑 · 兴趣</span></a>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="人物示例：雨中的少年（可替换）">
+        <img class="character-bg" src="assets/character.webp" alt="" aria-hidden="true" width="736" height="1592" decoding="async">
+        <canvas class="rain-canvas rain-back" aria-hidden="true"></canvas>
+        <div class="character-glow" aria-hidden="true"></div>
+        <img class="character-fg" src="assets/character-cutout.webp" alt="He-TW：雨中仰望的少年（人物示例，可替换）" width="736" height="1592" fetchpriority="high" decoding="async">
+        <canvas class="rain-canvas rain-front" aria-hidden="true"></canvas>
+        <div class="rain-layer" aria-hidden="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottom-band">
+    <p class="band-meta">© 2026 He-TW · 个人名片</p>
+  </footer>
+  <script>/* 双击打开（file://）时，"../" 这类目录链接会显示文件列表；本地补上 index.html，线上不受影响 */
+    if (location.protocol === 'file:') document.querySelectorAll('a[href]').forEach((a) => { const h = a.getAttribute('href'); if (h && /^(\.{1,2}\/)*([\w-]+\/)?$/.test(h)) a.setAttribute('href', h + 'index.html'); });</script>
+  <script src="assets/pager.js?v=1.1" defer></script>
+</body>
+</html>

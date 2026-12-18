@@ -1,0 +1,209 @@
+{
+  "version": 2,
+  "updated": "2026-12-18 01:56:55",
+  "profile": {
+    "name": "He-TW",
+    "role": "大学生 · 正在做自己的个人网站",
+    "intro": "喜欢二次元、设计和前端。人格接近折木奉太郎：没必要的事不做，必须做的事尽快做。",
+    "motto": "淡看云烟随风去，笑拥晨光自怡然",
+    "mottoSecret": "累了就歇一会儿，节能也是一种主义～",
+    "mbti": "",
+    "status": "Available · 通常一两天内回复",
+    "email": ""
+  },
+  "hobbies": [
+    "追番，收集喜欢的角色（红莲、折木奉太郎）",
+    "琢磨网页设计和前端小动效",
+    ""
+  ],
+  "education": [
+    {
+      "name": "初中",
+      "period": "20XX – 20XX",
+      "note": "",
+      "image": ""
+    },
+    {
+      "name": "高中",
+      "period": "20XX – 20XX",
+      "note": "",
+      "image": ""
+    },
+    {
+      "name": "大学",
+      "period": "20XX – 至今",
+      "note": "",
+      "image": ""
+    }
+  ],
+  "tools": [
+    {
+      "group": "设计",
+      "items": [
+        {
+          "name": "Figma",
+          "desc": "设计工具",
+          "url": "https://www.figma.com/",
+          "icon": "si:figma"
+        },
+        {
+          "name": "生图工具",
+          "desc": "出图 / 素材",
+          "url": "",
+          "icon": "lu:sparkles"
+        }
+      ]
+    },
+    {
+      "group": "开发",
+      "items": [
+        {
+          "name": "VS Code",
+          "desc": "编辑器",
+          "url": "https://code.visualstudio.com/",
+          "icon": "lu:code"
+        },
+        {
+          "name": "Chrome",
+          "desc": "浏览器 / 调试",
+          "url": "https://www.google.com/chrome/",
+          "icon": "si:googlechrome"
+        },
+        {
+          "name": "Python",
+          "desc": "本地后台",
+          "url": "https://www.python.org/",
+          "icon": "si:python"
+        }
+      ]
+    },
+    {
+      "group": "效率",
+      "items": [
+        {
+          "name": "Notion",
+          "desc": "记录",
+          "url": "https://www.notion.so/",
+          "icon": "si:notion"
+        },
+        {
+          "name": "备忘录",
+          "desc": "随手记",
+          "url": "",
+          "icon": "lu:notebook-pen"
+        }
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "name": "",
+      "desc": "手机",
+      "url": "",
+      "icon": "lu:smartphone"
+    },
+    {
+      "name": "",
+      "desc": "电脑",
+      "url": "",
+      "icon": "lu:laptop"
+    },
+    {
+      "name": "",
+      "desc": "平板",
+      "url": "",
+      "icon": "lu:tablet"
+    },
+    {
+      "name": "",
+      "desc": "耳机",
+      "url": "",
+      "icon": "lu:headphones"
+    }
+  ],
+  "socials": [
+    {
+      "name": "GitHub",
+      "handle": "",
+      "url": "",
+      "icon": "si:github"
+    },
+    {
+      "name": "Bilibili",
+      "handle": "",
+      "url": "",
+      "icon": "si:bilibili"
+    },
+    {
+      "name": "Discord",
+      "handle": "",
+      "url": "",
+      "icon": "si:discord"
+    },
+    {
+      "name": "Telegram",
+      "handle": "",
+      "url": "",
+      "icon": "si:telegram"
+    }
+  ],
+  "gossips": [
+    {
+      "title": "最近在忙些什么…",
+      "body": "把这个网站一页一页做完：兴趣页的红莲舞台、作品页的本地后台都已经能用了。"
+    },
+    {
+      "title": "一些有趣的想法…",
+      "body": "想把更多喜欢的角色做成可以互动的小舞台。"
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-18",
+      "title": "联系页重做 + 设置页",
+      "body": "按 saneko.me/about 改成单栏正文 + 目录；图标、文字都能在后台改。",
+      "url": ""
+    },
+    {
+      "date": "2026-12-17",
+      "title": "作品页 + 本地后台",
+      "body": "作品可在后台增删改图，背景跟随当前作品。",
+      "url": ""
+    },
+    {
+      "date": "2026-12-16",
+      "title": "兴趣页",
+      "body": "红莲 Spine 舞台、折木教室分层视差。",
+      "url": ""
+    },
+    {
+      "date": "2026-12-16",
+      "title": "开始建站",
+      "body": "石墨灰配色、四页结构：介绍 / 兴趣 / 作品 / 联系。",
+      "url": ""
+    }
+  ],
+  "credits": [
+    {
+      "label": "框架",
+      "value": "纯 HTML / CSS / JS",
+      "url": ""
+    },
+    {
+      "label": "托管",
+      "value": "Cloudflare Workers（计划）",
+      "url": "https://workers.cloudflare.com/"
+    },
+    {
+      "label": "图标",
+      "value": "Simple Icons + Lucide",
+      "url": "https://simpleicons.org/"
+    },
+    {
+      "label": "后台",
+      "value": "本地 Python（上线换 Workers + KV）",
+      "url": ""
+    }
+  ],
+  "iconData": {}
+}

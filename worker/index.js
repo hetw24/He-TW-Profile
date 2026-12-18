@@ -1,0 +1,389 @@
+/**
+ * He-TW 个人名片 · Cloudflare Worker
+ *
+ * 静态页面全部来自 sample-v3/（Workers Static Assets）；这个 Worker 只处理：
+ *   1. 设置页密码：ADMIN_PASSWORD（必填，Secret）→ 只保护 /admin/*（设置页）和写接口；网站本身所有人都能看
+ *   2. 内容 API：GET/POST /api/works、/api/contact（存 KV，命名空间绑定名 CONTENT）
+ *   3. 前台数据：/assets/works-data.js、/assets/contact-data.js —— KV 里有就用 KV 的，没有就用仓库里的默认文件
+ *   4. 后台上传的图片 / 图标：存 KV（media:文件名），从 /media/文件名 读取
+ *
+ * 没有 R2 / D1 / 数据库；KV 免费额度对个人网站足够（读 10 万次/天，写 1000 次/天）。
+ */
+
+const COOKIE_ADMIN = 'hk_admin';
+const SESSION_DAYS = 7;
+const MAX_BODY = 12 * 1024 * 1024;          // 一次保存最多 12MB（含新上传的图片）
+const MAX_IMAGE = 3 * 1024 * 1024;          // 作品图 / 经历配图：单张 3MB
+const MAX_ICON = 300 * 1024;                // 上传图标：单个 300KB
+const LOGIN_LIMIT = 8;                      // 同一 IP 15 分钟内最多输错 8 次
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    try {
+      if (!env.ADMIN_PASSWORD && (path.startsWith('/admin') || path.startsWith('/api/'))) {
+        return text('后台未启用：请在 Cloudflare 里给这个 Worker 添加 Secret「ADMIN_PASSWORD」。', 503);
+      }
+
+      // ---- API ----
+      if (path === '/api/login' && request.method === 'POST') return login(request, env);
+      if (path === '/api/logout' && request.method === 'POST') return logout();
+      if (path === '/api/session') return json({ admin: !!(await readSession(request, env, COOKIE_ADMIN, 'admin')) });
+      if (path === '/api/works' || path === '/api/contact') {
+        if (!(await readSession(request, env, COOKIE_ADMIN, 'admin'))) return json({ error: '请先登录' }, 401);
+        const kind = path === '/api/works' ? 'works' : 'contact';
+        if (request.method === 'GET') return json(await loadData(env, kind, request), 200, { 'Cache-Control': 'no-store' });
+        if (request.method === 'POST') return saveData(request, env, kind);
+        return json({ error: 'method not allowed' }, 405);
+      }
+      if (path.startsWith('/api/')) return json({ error: 'not found' }, 404);
+
+      // ---- 后台页面：除了密码页都要登录 ----
+      if (path === '/admin' || (path.startsWith('/admin/') && !path.startsWith('/admin/login'))) {
+        if (!(await readSession(request, env, COOKIE_ADMIN, 'admin'))) {
+          return redirect('/admin/login/?next=' + encodeURIComponent(path));
+        }
+        const res = await env.ASSETS.fetch(request);
+        return withHeaders(res, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+      }
+
+      // ---- 前台数据（后台保存后立即生效，不需要重新部署）----
+      if (path === '/assets/contact-data.js' || path === '/assets/works-data.js') {
+        const kind = path.includes('contact') ? 'contact' : 'works';
+        const js = await env.CONTENT.get('js:' + kind);
+        if (js) {
+          return new Response(js, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', ETag: '"' + (await sha1(js)) + '"' } });
+        }
+        return env.ASSETS.fetch(request);
+      }
+
+      // ---- 后台上传的图片 / 图标 ----
+      if (path.startsWith('/media/')) {
+        const name = path.slice(7);
+        if (!/^[\w.-]+$/.test(name)) return text('not found', 404);
+        const { value, metadata } = await env.CONTENT.getWithMetadata('media:' + name, { type: 'arrayBuffer', cacheTtl: 86400 });
+        if (!value) return text('not found', 404);
+        return new Response(value, {
+          headers: {
+            'Content-Type': (metadata && metadata.type) || 'application/octet-stream',
+            'Cache-Control': 'public, max-age=31536000, immutable',   // 文件名带时间戳，换图就是新文件
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+          },
+        });
+      }
+
+      return env.ASSETS.fetch(request);
+    } catch (err) {
+      return json({ error: '服务器出错：' + (err && err.message ? err.message : String(err)) }, 500);
+    }
+  },
+};
+
+/* ================= 登录 / 会话 ================= */
+
+async function login(request, env) {
+  if (!sameOrigin(request)) return json({ error: '来源不对' }, 403);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rlKey = 'rl:' + ip;
+  const tries = parseInt((await env.CONTENT.get(rlKey)) || '0', 10);
+  if (tries >= LOGIN_LIMIT) return json({ error: '尝试次数太多，请 15 分钟后再试' }, 429);
+
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: '格式不对' }, 400); }
+  const given = String((body && body.password) || '');
+  if (!(await safeEqual(given, env.ADMIN_PASSWORD))) {
+    await env.CONTENT.put(rlKey, String(tries + 1), { expirationTtl: 900 });
+    await sleep(400);
+    return json({ error: '密码不对' }, 401);
+  }
+  const res = json({ ok: true });
+  res.headers.append('Set-Cookie', await makeCookie(env, COOKIE_ADMIN, 'admin'));
+  return res;
+}
+
+function logout() {
+  const res = json({ ok: true });
+  res.headers.append('Set-Cookie', COOKIE_ADMIN + '=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+  return res;
+}
+
+async function makeCookie(env, name, scope) {
+  const exp = Date.now() + SESSION_DAYS * 864e5;
+  const payload = scope + '.' + exp;
+  const sig = await hmac(env, payload);
+  return name + '=' + payload + '.' + sig + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400;
+}
+
+async function readSession(request, env, name, scope) {
+  const raw = getCookie(request, name);
+  if (!raw) return false;
+  const parts = raw.split('.');
+  if (parts.length !== 3 || parts[0] !== scope) return false;
+  if (!(Number(parts[1]) > Date.now())) return false;
+  return safeEqual(parts[2], await hmac(env, parts[0] + '.' + parts[1]));
+}
+
+function getCookie(request, name) {
+  const h = request.headers.get('Cookie') || '';
+  const m = h.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
+  return m ? m[1] : '';
+}
+
+// 会话签名密钥：有 SESSION_SECRET 就用它；没有就由密码派生（改密码 = 所有人重新登录）
+async function hmac(env, data) {
+  const secret = env.SESSION_SECRET || 'hk:' + env.ADMIN_PASSWORD;
+  const key = await crypto.subtle.importKey('raw', enc(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, enc(data)));
+}
+
+async function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !b) return false;
+  const [x, y] = await Promise.all([crypto.subtle.digest('SHA-256', enc(a)), crypto.subtle.digest('SHA-256', enc(b))]);
+  const p = new Uint8Array(x), q = new Uint8Array(y);
+  let d = 0;
+  for (let i = 0; i < p.length; i++) d |= p[i] ^ q[i];
+  return d === 0;
+}
+
+function sameOrigin(request) {
+  const o = request.headers.get('Origin');
+  return !o || o === new URL(request.url).origin;
+}
+
+/* ================= 读 / 写内容 ================= */
+
+async function loadData(env, kind, request) {
+  const v = await env.CONTENT.get('data:' + kind, { type: 'json' });
+  if (v) return v;
+  // KV 里还没有：用仓库里的默认内容
+  const res = await env.ASSETS.fetch(new Request(new URL('/assets/' + kind + '-data.json', request.url)));
+  return res.ok ? res.json() : (kind === 'works' ? { version: 1, items: [] } : { version: 2 });
+}
+
+async function saveData(request, env, kind) {
+  if (!sameOrigin(request)) return json({ error: '只允许本站后台访问' }, 403);
+  if (!(request.headers.get('Content-Type') || '').includes('application/json')) return json({ error: '格式不对' }, 415);
+  const len = Number(request.headers.get('Content-Length') || 0);
+  if (len > MAX_BODY) return json({ error: '提交内容太大' }, 413);
+  let payload;
+  try { payload = JSON.parse(await request.text()); } catch (e) { return json({ error: '格式不对' }, 400); }
+
+  const ctx = { env, uploads: [] };
+  let data, js;
+  try {
+    if (kind === 'works') {
+      const items = await cleanWorks(payload.items, ctx);
+      data = { version: 1, updated: nowText(), items };
+      js = '/* 由后台自动生成 */\nwindow.WORKS_DATA = ' + JSON.stringify(data) + ';\n';
+    } else {
+      const lib = await iconLib(env, request);
+      data = await cleanContact(payload, ctx, lib);
+      js = '/* 由后台自动生成 */\nwindow.CONTACT_DATA = ' + JSON.stringify(publicContact(data, lib)) + ';\n';
+    }
+  } catch (e) {
+    return json({ error: e.message || '保存失败' }, 400);
+  }
+  for (const u of ctx.uploads) await env.CONTENT.put('media:' + u.name, u.bytes, { metadata: { type: u.type } });
+  await env.CONTENT.put('data:' + kind, JSON.stringify(data));
+  await env.CONTENT.put('js:' + kind, js);
+  await cleanupMedia(env);
+  return json(data);
+}
+
+let LIB_CACHE = null;
+async function iconLib(env, request) {
+  if (LIB_CACHE) return LIB_CACHE;
+  const res = await env.ASSETS.fetch(new Request(new URL('/assets/icons-lib.json', request.url)));
+  LIB_CACHE = res.ok ? await res.json() : {};
+  return LIB_CACHE;
+}
+
+const s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+function cleanUrl(v) {
+  v = s(v, 500);
+  if (v && !/^(https?:\/\/|mailto:|\/|\.\.\/|\.\/|#)/.test(v)) v = 'https://' + v;
+  if (/^\s*javascript:/i.test(v)) v = '';
+  return v;
+}
+function nowText() {
+  return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' });   // 2026-12-18 10:00:00
+}
+
+/* 上传：已有的 media/ 路径原样保留；仓库里的 assets/ 路径原样保留；data:image/... 存进 KV */
+let seq = 0;
+async function keepOrUpload(value, ctx, prefix, kinds, limit) {
+  value = String(value || '');
+  if (!value) return '';
+  if (/^media\/[\w.-]+$/.test(value)) return value;
+  if (/^assets\/[\w./-]+$/.test(value) && !value.includes('..')) return value;
+  const m = value.match(new RegExp('^data:image/(' + kinds + ');base64,(.+)$', 's'));
+  if (!m) return '';
+  const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+  if (bytes.length > limit) throw new Error('图片太大（超过 ' + Math.round(limit / 1024) + ' KB）');
+  const ext = { jpeg: 'jpg', 'svg\\+xml': 'svg', 'svg+xml': 'svg' }[m[1]] || m[1];
+  const name = prefix + '-' + Date.now().toString(36) + (seq++).toString(36) + '.' + ext;
+  ctx.uploads.push({ name, bytes, type: 'image/' + m[1] });
+  return 'media/' + name;
+}
+
+async function cleanWorks(raw, ctx) {
+  if (!Array.isArray(raw)) throw new Error('items 必须是列表');
+  if (raw.length > 12) throw new Error('最多 12 个作品');
+  const LIM = { title: 40, sub: 80, desc: 300, link: 500, kanji: 2, year: 10 };
+  const used = new Set();
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    const it = raw[i] || {};
+    const title = s(it.title, 40);
+    if (!title) throw new Error('第 ' + (i + 1) + ' 个作品没有名称');
+    let id = String(it.id || '').replace(/[^\w-]/g, '') || 'w' + Date.now() + i;
+    while (used.has(id)) id += 'x';
+    used.add(id);
+    const o = { id };
+    for (const k in LIM) o[k] = s(it[k], LIM[k]);
+    o.link = cleanUrl(o.link);
+    o.image = await keepOrUpload(it.image, ctx, id, 'webp|jpeg|png', MAX_IMAGE);
+    for (const k of ['fx', 'fy']) o[k] = clampNum(it[k], 0, 100, 50);
+    o.fz = clampNum(it.fz, 100, 250, 115);
+    out.push(o);
+  }
+  return out;
+}
+function clampNum(v, lo, hi, d) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
+}
+
+function cleanSvgBody(body) {
+  return String(body || '').slice(0, 20000)
+    .replace(/<\s*(script|foreignObject|iframe|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+    .replace(/<\s*(script|foreignObject|iframe|style)[^>]*\/?>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|xlink:href)\s*=\s*("\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, '');
+}
+
+async function cleanContact(p, ctx, lib) {
+  if (!p || typeof p !== 'object') throw new Error('格式不对');
+  const icData = {};
+  const rawIc = p.iconData && typeof p.iconData === 'object' ? p.iconData : {};
+  Object.keys(rawIc).slice(0, 300).forEach((k) => {
+    const v = rawIc[k];
+    if (/^ic:[a-z0-9-]+:[a-z0-9-]+$/.test(k) && v && v.body) {
+      icData[k] = { body: cleanSvgBody(v.body), width: clampNum(v.width, 1, 4096, 24), height: clampNum(v.height, 1, 4096, 24) };
+    }
+  });
+  const icon = async (v) => {
+    v = String(v || '').trim();
+    if (/^(si|lu):/.test(v)) return lib[v] ? v : '';
+    if (v.startsWith('ic:')) return icData[v] ? v : '';
+    return keepOrUpload(v, ctx, 'i', 'svg\\+xml|png|webp', MAX_ICON);
+  };
+  const items = async (raw, n, keys) => {
+    const out = [];
+    for (const it of (Array.isArray(raw) ? raw : []).slice(0, n || 40)) {
+      if (!it || typeof it !== 'object') continue;
+      const o = {};
+      for (const k of keys) {
+        if (k === 'url') o[k] = cleanUrl(it[k]);
+        else if (k === 'icon') o[k] = await icon(it[k]);
+        else o[k] = s(it[k], k === 'body' || k === 'note' ? 300 : 80);
+      }
+      out.push(o);
+    }
+    return out;
+  };
+  const pr = p.profile || {};
+  const profile = {};
+  for (const k of ['name', 'role', 'intro', 'motto', 'mottoSecret', 'mbti', 'status', 'email']) profile[k] = s(pr[k], k === 'intro' ? 400 : 120);
+  if (profile.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(profile.email)) throw new Error('邮箱格式不对');
+  const education = [];
+  for (const [i, it] of (Array.isArray(p.education) ? p.education : []).slice(0, 12).entries()) {
+    if (it && typeof it === 'object') {
+      education.push({ name: s(it.name, 60), period: s(it.period, 40), note: s(it.note, 120), image: await keepOrUpload(it.image, ctx, 'e' + i, 'webp|jpeg|png', MAX_IMAGE) });
+    }
+  }
+  const tools = [];
+  for (const g of (Array.isArray(p.tools) ? p.tools : []).slice(0, 12)) {
+    if (g && typeof g === 'object') tools.push({ group: s(g.group, 30), items: await items(g.items, 40, ['name', 'desc', 'url', 'icon']) });
+  }
+  const out = {
+    version: 2,
+    updated: nowText(),
+    profile,
+    hobbies: (Array.isArray(p.hobbies) ? p.hobbies : []).filter((h) => typeof h === 'string').slice(0, 30).map((h) => s(h, 120)),
+    education,
+    tools,
+    devices: await items(p.devices, 40, ['name', 'desc', 'url', 'icon']),
+    socials: await items(p.socials, 40, ['name', 'handle', 'url', 'icon']),
+    gossips: await items(p.gossips, 20, ['title', 'body']),
+    history: await items(p.history, 60, ['date', 'title', 'body', 'url']),
+    credits: await items(p.credits, 20, ['label', 'value', 'url']),
+  };
+  const used = new Set((JSON.stringify(out).match(/"icon":"(ic:[^"]+)"/g) || []).map((m) => m.slice(8, -1)));
+  out.iconData = {};
+  used.forEach((k) => { if (icData[k]) out.iconData[k] = icData[k]; });
+  return out;
+}
+
+// 前台只带用到的图标（整个图标库约 100KB，不让访客下载）
+function publicContact(data, lib) {
+  const icons = {};
+  const walk = (o) => {
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (!o || typeof o !== 'object') return;
+    for (const k in o) {
+      const v = o[k];
+      if (k === 'icon' && typeof v === 'string') {
+        if (lib[v]) icons[v] = lib[v];
+        else if (data.iconData && data.iconData[v]) icons[v] = { v: data.iconData[v].body, w: data.iconData[v].width, h: data.iconData[v].height };
+      } else if (k !== 'iconData') walk(v);
+    }
+  };
+  walk(data);
+  const pub = Object.assign({}, data, { icons });
+  delete pub.iconData;
+  return pub;
+}
+
+// 删掉两边数据都不再引用的上传文件
+async function cleanupMedia(env) {
+  const all = (await env.CONTENT.get('data:works')) + '\n' + (await env.CONTENT.get('data:contact'));
+  let cursor;
+  do {
+    const page = await env.CONTENT.list({ prefix: 'media:', cursor });
+    for (const k of page.keys) {
+      const name = k.name.slice(6);
+      if (!all.includes('media/' + name)) await env.CONTENT.delete(k.name);
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+}
+
+/* ================= 小工具 ================= */
+function json(obj, status = 200, headers = {}) {
+  return new Response(JSON.stringify(obj), { status, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, headers) });
+}
+function text(t, status = 200) {
+  return new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+function redirect(to) {
+  return new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store' } });
+}
+function withHeaders(res, h) {
+  const r = new Response(res.body, res);
+  for (const k in h) r.headers.set(k, h[k]);
+  return r;
+}
+const enc = (t) => new TextEncoder().encode(t);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function b64url(buf) {
+  let str = '';
+  new Uint8Array(buf).forEach((b) => { str += String.fromCharCode(b); });
+  return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function sha1(t) {
+  const h = await crypto.subtle.digest('SHA-1', enc(t));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}

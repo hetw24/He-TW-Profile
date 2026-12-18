@@ -1,0 +1,135 @@
+# Deploys.md · 部署方案（GitHub 仓库 → Cloudflare Workers）
+
+> 版本 v1.0 · 2026-12-18
+> 一句话：把整个 `Home` 文件夹推到 GitHub 仓库（**公开**仓库也可以：密码只在 Cloudflare Secret 里，不在代码里），在 Cloudflare 里「导入仓库」，以后每次 `git push` 自动上线。
+> 网站内容（联系页、作品）在线上用 `/admin/` 改，存在 Cloudflare KV 里，**改内容不用重新部署**。
+
+---
+
+## 1. 整体结构
+
+```
+浏览器
+  │
+  ▼
+Cloudflare Workers（一个 Worker：he-tw-home）
+  ├─ 静态文件（sample-v3/ 里的页面、css、js、图片）→ 边缘直接返回，最快，不占 Worker 次数
+  └─ Worker 代码 worker/index.js，只处理这几类路径：
+       /api/*                      登录、读写内容
+       /admin、/admin/*            设置页（没登录 → 跳到密码页；网站其他页面不需要密码）
+       /media/*                    后台上传的图片 / 图标（存在 KV）
+       /assets/contact-data.js     联系页数据（KV 有就用 KV 的）
+       /assets/works-data.js       作品页数据（同上）
+  │
+  ▼
+Workers KV（命名空间绑定名 CONTENT）：存文字内容 + 后台上传的小图片
+```
+
+- 不用 R2、D1、数据库、GitHub OAuth。
+- 仓库里的 `sample-v3/assets/contact-data.json`、`works-data.json` 是**默认内容**：KV 里还没有数据时用它们；在线上后台保存一次后，以后都以 KV 为准。
+- `git push` 只更新页面和代码，**不会覆盖**你在线上后台改过的内容。
+
+## 2. 仓库里和部署有关的文件
+
+| 文件 | 作用 |
+|---|---|
+| `wrangler.jsonc` | Worker 配置：名字、静态目录 `./sample-v3`、KV 绑定、哪些路径先走 Worker |
+| `worker/index.js` | Worker 代码：设置页密码登录、会话 Cookie、内容 API、KV 读写、上传图片 |
+| `package.json` | 只声明 wrangler，Cloudflare 构建时用 `npx wrangler deploy` |
+| `sample-v3/.assetsignore` | 不上传的文件：本地后台脚本、离线预览用的大文件（约 7.8MB）、没用到的旧图 |
+| `sample-v3/_headers` | 缓存和安全头（模型一年、图片 30 天、css/js 一天、数据不缓存） |
+| `sample-v3/404.html` | 找不到页面时显示 |
+| `sample-v3/admin/login/` | 设置页的密码页 |
+| `.gitignore` | 不提交 `node_modules`、`.dev.vars`（本地密码）等 |
+| `.dev.vars.example` | 本地测试用的密码文件模板 |
+
+## 3. 环境变量（都用 **Secret** 类型）
+
+| 名称 | 必填 | 用途 |
+|---|---|---|
+| `ADMIN_PASSWORD` | **必填** | 设置页密码。点网站右上角小齿轮 → 密码页 → 输入它进入设置页 `/admin/`。没设置时设置页和写接口直接关闭。**只保护设置页，网站本身所有人都能正常访问** |
+| `SESSION_SECRET` | 可选 | 登录 Cookie 的签名密钥。不填时由密码自动派生；改密码 = 所有已登录的人都要重新登录 |
+
+- 登录有效期 7 天；Cookie 是 `HttpOnly + Secure + SameSite=Lax`，前端 JS 读不到。
+- 同一 IP 15 分钟内输错 8 次会被暂时拒绝。
+- 密码**绝对不要**写进仓库或 `wrangler.jsonc`；只在 Cloudflare 控制台设置。
+
+## 4. 第一次部署（全程网页操作，约 15 分钟）
+
+### 4.1 推到 GitHub 仓库
+1. GitHub → New repository → 名字随意（如 `he-tw-home`）→ 选 **Public**（公开）→ Create。公开前确认：没有 `.dev.vars`、没有任何写着密码的文件。
+2. 把整个 `Home` 文件夹推上去（用 GitHub Desktop 最简单：Add local repository → 选 `Home` → Publish，**取消**勾选 Keep this code private）。
+   仓库根目录要能直接看到 `wrangler.jsonc`、`worker/`、`sample-v3/`。
+
+### 4.2 创建 KV
+1. Cloudflare 控制台 → **Storage & Databases → Workers KV** → Create instance → 名字填 `he-tw-content`。
+2. 复制它的 **ID**（一串 32 位字母数字）。
+3. 打开仓库里的 `wrangler.jsonc`，把 `REPLACE_WITH_YOUR_KV_NAMESPACE_ID` 换成这个 ID，提交并推送。（ID 不是密码，放仓库里没问题）
+
+### 4.3 导入仓库
+1. Cloudflare 控制台 → **Workers & Pages → Create → Import a repository**（第一次会让你授权 GitHub，选「只授权这个仓库」即可）。
+2. 选中仓库后：
+   - **Project name**：`he-tw-home`（必须和 `wrangler.jsonc` 里的 `name` 一样）
+   - **Build command**：留空
+   - **Deploy command**：`npx wrangler deploy`
+   - **Root directory**：`/`
+3. Deploy。第一次会失败或后台打不开是正常的——还没设密码。
+
+### 4.4 设置密码
+1. 进入这个 Worker → **Settings → Variables and Secrets → Add**。
+2. Type 选 **Secret**，Name 填 `ADMIN_PASSWORD`，Value 填你的后台密码 → Deploy。
+3. 打开 `https://he-tw-home.<你的子域>.workers.dev/`，点右上角小齿轮，输入密码，能进后台就成功了。
+
+### 4.5 绑定自己的域名（可选）
+Worker → **Settings → Domains & Routes → Add → Custom domain** → 填 `你的域名`（域名要先托管在 Cloudflare）。HTTPS 自动开启。
+
+## 5. 日常怎么用
+
+| 想做的事 | 怎么做 | 需要重新部署吗 |
+|---|---|---|
+| 改联系页文字、社交账号、图标、经历配图 | 网站右上角齿轮 → 登录 → 联系页设置 → 保存 | 不用，保存即生效 |
+| 改作品 | 后台「作品」Tab → 保存 | 不用 |
+| 改页面样式、换大图、改代码 | 本地改好 → `git push` | 自动部署（约 1 分钟） |
+| 改密码 | Cloudflare → Variables and Secrets → 编辑 `ADMIN_PASSWORD` | 改完点 Deploy |
+| 退出后台 | 后台右上角「退出」 | — |
+
+- 本地预览照旧：双击 `本地预览.bat` 看页面，双击 `本地后台.bat` 在自己电脑上改内容（本地后台不需要密码，只能本机访问）。
+- 本地后台改的是仓库里的默认文件；线上后台改的是 KV。**以线上为准**的话，平时就在线上后台改。
+- 想在本地完整模拟线上（含密码页）：复制 `.dev.vars.example` 为 `.dev.vars` 填好密码，命令行运行 `npx wrangler dev`，打开 `http://127.0.0.1:8787`。
+
+## 6. 性能检查结果（v1.8）
+
+本地实测（首次打开、无缓存，未压缩字节）：
+
+| 页面 | 请求数 | 体积 | 最大的几项 |
+|---|---|---|---|
+| 介绍 | 9 | ~189 KB | 人物抠图 45KB、styles.css 45KB、人物图 30KB |
+| 兴趣 | 11 | ~397 KB | 红莲封面 153KB、折木封面 111KB；Spine 模型和视频**只在点进去后**才加载 |
+| 作品 | 8 | ~107 KB | styles.css 45KB |
+| 联系 | 10 | ~182 KB | styles.css、人物图、签名图 |
+
+已经做好的：
+- 没有外部字体、没有第三方脚本；联系页只内嵌用到的图标（图标库 100KB 只在后台加载）。
+- 静态文件由 Cloudflare 边缘直接返回，并自动 Brotli 压缩（css/js 实际传输约为上表的 1/4）。
+- 新增 `.assetsignore`：离线预览用的 `offline-*.js`（7.8MB）、本地脚本、没用到的旧图不再上传。
+- `_headers` 补全：兴趣 / 作品图片缓存 30 天；数据文件不缓存（后台保存后立即生效）；加安全头。
+- 后台上传的图片文件名带时间戳，可以放心长缓存一年。
+
+还能继续优化的（不急，按需做）：
+1. **兴趣页两张封面**（153KB + 111KB）：折叠时只显示一小条，可以用已有的 `*-thumb.webp` 做 `srcset`，手机上能省约 200KB。代价是展开瞬间可能先糊一下。
+2. **styles.css 45KB** 里有一些早期版本留下的规则，等正式版（Astro）时按页面拆分，每页能少 20KB 左右。
+3. **作品页背景大图**：上传前在后台自动压缩到 2000px 以内（目前限制单张 3MB）。
+
+## 7. 安全说明
+- 密码只在 Cloudflare Secret 里；对比密码用固定时间比较；错误次数限流。
+- 写接口检查 `Origin`（只允许本站后台调用），限制请求大小（总 12MB、单图 3MB、图标 300KB）。
+- 上传的 SVG / Iconify 图标会清理脚本和事件属性；`/media/` 返回时带 `nosniff` 和沙盒 CSP。
+- 前台渲染内容全部用 `textContent`，不会被内容里的 HTML 注入。
+- 后台页面 `noindex`，搜索引擎不收录。
+
+## 8. 常见问题
+- **打开后台显示「后台未启用」**：还没设置 `ADMIN_PASSWORD`，或设置后没点 Deploy。
+- **部署失败提示 KV namespace 不存在**：`wrangler.jsonc` 里的 KV ID 没换，或换错了。
+- **改了内容但页面没变**：浏览器强制刷新（Ctrl+F5）；数据文件本身不缓存。
+- **Worker 名字不一致报错**：Cloudflare 项目名必须和 `wrangler.jsonc` 的 `name` 一样（默认 `he-tw-home`，两边改成同一个即可）。
+- **想回滚**：Worker → Deployments → 选之前的版本 → Rollback。线上内容（KV）不受影响。

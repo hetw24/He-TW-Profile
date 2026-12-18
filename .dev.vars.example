@@ -1,0 +1,2 @@
+# 本地用 wrangler dev 测试时：复制成 .dev.vars（已在 .gitignore 里，不会提交）
+ADMIN_PASSWORD=换成你的后台密码

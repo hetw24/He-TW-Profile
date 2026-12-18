@@ -1,0 +1,420 @@
+/* ==========================================================================
+   leibox.css v1.0 — three LeiBox (https://ui.byunie.com) components,
+   re-implemented in plain CSS for this site (no fonts, no CDN, no build).
+
+   Sources and licenses (checked 2026-12-17):
+   - LeiBox catalog / repo https://github.com/leishifu666/LeiBox
+     Site notice: 「仅供学习使用。第三方设计、代码与素材的权利归原权利人所有，
+     使用须遵守其许可。」 Repo LICENSE.md: "MIT + Commons Clause License
+     Condition v1.0, Copyright (c) 2026 David Haz" (no selling or
+     redistributing the components themselves, incl. ported versions).
+   1. 流光描边 Border Beam — upstream border-beam@1.4.1 by Jakub Antalik,
+      MIT License, Copyright (c) 2026 Jakub Antalik
+      https://github.com/Jakubantalik/Libraries.dev/tree/main/packages/border-beam
+      Ported idea: @property-animated angle + conic-gradient stroke + mask ring.
+   2. 流体提示气泡 Fluid Tooltip — LeiBox original (src/lib/motion-core/
+      fluid-tooltip.mjs). Catalog: "Retain source notices and design-reference
+      attribution; no blanket license is assigned." GSAP tween replaced by CSS
+      transitions on a nav highlight pill.
+   3. 弹性图片手风琴 Image Accordion — adapted by LeiBox from Bencho
+      (https://bencho.dev/blocks/image-accordion) by Lorenzo Cabra,
+      MIT License, Copyright (c) 2026 Lorenzo Cabra. Pattern credited
+      upstream to Toggle Supply.
+   Used here for a personal, non-commercial site; notices retained.
+   ========================================================================== */
+
+:root {
+  --lb-red: #d23a46;          /* 站点红色点缀（与兴趣页舞台一致） */
+  --lb-red-rgb: 210 58 70;
+  --lb-ease: cubic-bezier(.16, 1, .3, 1);   /* ≈ GSAP expo.out */
+}
+
+/* --------------------------------------------------------------------------
+   1. 流光描边 Border Beam — 作品页 .wk-card（悬停/聚焦）与 .wk-more（当前作品常亮）
+   -------------------------------------------------------------------------- */
+
+@property --lb-beam-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@property --lb-beam-o {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes lb-beam-spin {
+  to { --lb-beam-angle: 360deg; }
+}
+
+/* 预览卡：描边画在卡片自己的 border 上（padding-box 盖住内部，border-box 露出流光）。
+   底色与 works.css 相同；原来的 1px 边线由第三层还原。 */
+.wk .wk-card,
+.wk .wk-card:hover {
+  border-color: transparent;
+}
+
+.wk .wk-card {
+  --lb-beam-o: 0;
+  background:
+    linear-gradient(160deg, #2E3132 0%, #1C1E1F 100%) padding-box,
+    conic-gradient(
+      from var(--lb-beam-angle),
+      transparent 0%, transparent 56%,
+      rgb(var(--lb-red-rgb) / calc(var(--lb-beam-o) * .22)) 62%,
+      rgb(var(--lb-red-rgb) / calc(var(--lb-beam-o) * .75)) 67.5%,
+      rgb(255 232 234 / calc(var(--lb-beam-o) * .95)) 70%,
+      rgb(var(--lb-red-rgb) / calc(var(--lb-beam-o) * .55)) 71.5%,
+      transparent 76%, transparent 100%
+    ) border-box,
+    linear-gradient(var(--line), var(--line)) border-box;
+  transition: --lb-beam-o .5s ease, transform .25s ease;
+}
+
+/* 卡内一圈很淡的红色内光，只贴着边缘（同 upstream ::before 的做法） */
+.wk .wk-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--lb-beam-angle),
+    transparent 0%, transparent 60%,
+    rgb(var(--lb-red-rgb) / .2) 69%,
+    transparent 78%, transparent 100%
+  );
+  -webkit-mask-image:
+    linear-gradient(#000, transparent 22px, transparent calc(100% - 22px), #000),
+    linear-gradient(to right, #000, transparent 22px, transparent calc(100% - 22px), #000);
+  mask-image:
+    linear-gradient(#000, transparent 22px, transparent calc(100% - 22px), #000),
+    linear-gradient(to right, #000, transparent 22px, transparent calc(100% - 22px), #000);
+  opacity: var(--lb-beam-o);
+  pointer-events: none;
+}
+
+.wk .wk-slide.is-active .wk-card {
+  animation: lb-beam-spin 3.4s linear infinite paused;
+}
+
+.wk .wk-slide.is-active .wk-card:is(:hover, :focus-visible) {
+  --lb-beam-o: 1;
+  animation-play-state: running;
+}
+
+/* 「查看项目」：当前作品上一直有一束慢速流光，悬停更亮 */
+.wk .wk-more {
+  --lb-beam-o: 0;
+  position: relative;
+  transition: border-color .2s ease, background .2s ease, --lb-beam-o .5s ease;
+}
+
+.wk .wk-more::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--lb-beam-angle),
+    transparent 0%, transparent 52%,
+    rgb(var(--lb-red-rgb) / .3) 60%,
+    rgb(var(--lb-red-rgb) / .85) 67%,
+    rgb(255 232 234 / .95) 70%,
+    rgb(var(--lb-red-rgb) / .6) 72%,
+    transparent 78%, transparent 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: var(--lb-beam-o);
+  pointer-events: none;
+}
+
+.wk .wk-slide.is-active .wk-more {
+  --lb-beam-o: .7;
+  animation: lb-beam-spin 4.2s linear infinite;
+}
+
+.wk .wk-slide.is-active .wk-more:is(:hover, :focus-visible) {
+  --lb-beam-o: 1;
+}
+
+/* 节能：标签页隐藏或作品区离开视口时暂停（leibox.js 设置这两个标记） */
+html[data-lb-hidden] .wk :is(.wk-card, .wk-more),
+.wk[data-lb-off] :is(.wk-card, .wk-more) {
+  animation-play-state: paused !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. 流体提示气泡 Fluid Tooltip — 顶部导航的深色胶囊，悬停/聚焦时滑动并拉伸
+   -------------------------------------------------------------------------- */
+
+.nav-capsule.lb-ft {
+  position: relative;
+}
+
+.nav-capsule.lb-ft a {
+  z-index: 1;
+}
+
+.lb-ft-pill {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: auto;
+  z-index: 0;
+  height: 30px;
+  border-radius: 999px;
+  background: #17191A;
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 240, 238, .08),
+    inset 0 1px 0 rgba(240, 240, 238, .06),
+    0 4px 14px rgba(0, 0, 0, .28);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    left var(--lb-ft-dl, .46s) var(--lb-ease),
+    right var(--lb-ft-dr, .46s) var(--lb-ease),
+    opacity .15s ease;
+}
+
+.lb-ft-pill[data-on] {
+  opacity: 1;
+}
+
+/* 停在当前页时，胶囊底部一小截红色刻度，代替原来的下划线 */
+.lb-ft-pill::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  margin-left: -6px;
+  border-radius: 2px;
+  background: var(--lb-red);
+  opacity: 0;
+  transform: scaleX(.3);
+  transition: opacity .2s ease, transform .3s var(--lb-ease);
+}
+
+.lb-ft-pill[data-rest]::after {
+  opacity: .9;
+  transform: none;
+}
+
+.nav-capsule.lb-ft a[aria-current="page"]::after {
+  display: none;
+}
+
+.nav-capsule.lb-ft a[data-lb-hint] {
+  color: var(--text);
+}
+
+/* --------------------------------------------------------------------------
+   3. 弹性图片手风琴 Image Accordion — 兴趣页「存档」
+   -------------------------------------------------------------------------- */
+
+.lb-archive {
+  margin-top: clamp(48px, 8vh, 88px);
+}
+
+.lb-archive-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lb-archive-head .eyebrow {
+  margin: 0 0 10px;
+}
+
+.lb-archive-head h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  font-weight: 500;
+  letter-spacing: -.01em;
+  line-height: 1;
+}
+
+.lb-archive-head h2 span {
+  color: var(--lb-red);
+}
+
+.lb-archive-note {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+.lb-acc {
+  --lb-acc-radius: 12px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: clamp(240px, 30vw, 380px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border-radius: var(--lb-acc-radius);
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.lb-acc-cell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--lb-acc-radius);
+  background: var(--bg-deep);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lb-acc-cell img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* 未展开时压暗，展开的那张亮起来 */
+.lb-acc-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(27, 29, 30, 0) 45%, rgba(27, 29, 30, .78) 100%),
+    rgba(27, 29, 30, .38);
+  transition: background-color .35s ease;
+  pointer-events: none;
+}
+
+.lb-acc-cell[data-open]::before {
+  background-color: rgba(27, 29, 30, 0);
+}
+
+.lb-acc-cap {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  left: 14px;
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lb-acc-cap b {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .14em;
+}
+
+.lb-acc-cap span {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .25s ease, transform .4s var(--lb-ease);
+}
+
+.lb-acc-cell[data-open] .lb-acc-cap span {
+  opacity: 1;
+  transform: none;
+}
+
+.lb-acc-cell[data-open] .lb-acc-cap b {
+  color: var(--lb-red);
+}
+
+.lb-acc-cell:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -3px;
+}
+
+/* 窄屏：改为横向滑动，一张约占 2/3 屏宽，不做弹性 */
+@media (max-width: 700px) {
+  .lb-archive-head {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .lb-acc {
+    height: clamp(260px, 92vw, 420px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    touch-action: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .lb-acc::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lb-acc-cell {
+    flex: 0 0 68% !important;
+    scroll-snap-align: start;
+  }
+
+  .lb-acc-cell::before {
+    background-color: rgba(27, 29, 30, .12);
+  }
+
+  .lb-acc-cap span {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   减少动态效果
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .wk .wk-card,
+  .wk .wk-more {
+    --lb-beam-angle: 210deg;   /* 静止的一段高光，代替流动 */
+    animation: none !important;
+    transition: border-color .2s ease, background .2s ease, transform .25s ease;
+  }
+
+  .lb-ft-pill,
+  .lb-ft-pill::after,
+  .lb-acc-cell::before,
+  .lb-acc-cap span {
+    transition: none;
+  }
+}

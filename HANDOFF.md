@@ -1,0 +1,330 @@
+# 项目交接说明（给下一个 AI 的提示词）
+
+> 把这个文件整份发给下一个 AI；它读完就能继续做。
+> 项目目录：`C:\Users\He-TW\Downloads\Project\Home`
+> 当前阶段：视觉样张已完成，**Astro 正式版 + Cloudflare Workers 后台尚未开始**。
+
+---
+
+## 1. 一句话背景
+
+做一个个人名片网站：**深灰 / 极简 / 多页路由 / 左侧衬线文字 + 右侧人物 + 仅右侧下雨 + 底部暗色带**。
+用户是前端零基础，只要成品，不需要教学；采用 Astro 静态前端 + Cloudflare Workers（静态资源 + 轻量 API）+ Workers KV 只存文字；**不用 Cloudflare Pages、不用 R2、不用 GitHub OAuth、不用数据库**。
+
+---
+
+## 2. 用户已确认的决定（照着做，不要再问）
+
+| 主题 | 决定 |
+|---|---|
+| 定位 | 个人名片 / 品牌，偏娱乐、美观的「互联网上的名片」 |
+| 人格 | **折木奉太郎**（《冰菓》）。注意不是承太郎、不是「丰太郎」 |
+| 喜欢的角色 | **红莲（弑神）**（《胜利女神：NIKKE》）；Gallery 主展位；Live2D 后期再接，目前只留舞台位 |
+| 签名 | **「淡看云烟随风去，笑拥晨光自怡然」**；介绍页、联系页、页脚都出现 |
+| 图片 | 不生成背景；**用同一张人物原图的背景模糊 + 清晰人物**；用户会自己用 AI agent 抠透明 PNG；雨只在右侧 |
+| 布局 | 首页左右双栏拼合：左侧灰色文字面板（文字填满，`space-between`），右侧人物面板（人物填满，背景模糊 + 清晰人物 + 指针轻微反向视差）；中间 1px 分隔 + 左灰到右图渐变；底部略暗色带 |
+| 颜色 | **只保留暗色**（明暗切换已砍掉）；**中性石墨灰**，不引入彩色；左面板 `#3A3D3E`、右面板 `#1F2223`、底带 `#1B1D1E`、底 `#2C2E2F`；强调色 `--accent: #A6ACAA`；分隔栏 `--divider` 跟随背景主色（换背景时改 `--accent` / `--divider`） |
+| 路由 | **多页**：`/` 介绍、`/gallery/` 兴趣、`/works/` 作品、`/links/` 联系；普通 `<a>` 跳转，不是单页锚点 |
+| 顶栏 | 导航胶囊**居中**，四个入口：介绍 / 兴趣 / 作品 / 联系；当前页显示细下划线；品牌在左，右侧 `PERSONAL CARD` 小字；**除了这个胶囊，其他页面里不要胶囊按钮 / 标签 / 卡片** |
+| 首页以外的页面 | 不再沿用首页的「左文字 + 分隔栏 + 右侧舞台」分栏；每页各自布局（见第 4 节） |
+| 属性条 / 数值 | **已删除**，不要再加「节能主义 92 / 好奇心 37」之类 |
+| 后台 | **Workers 轻量后台**：环境变量用户名 / 密码（Workers Secrets）+ 会话 Cookie + Workers KV 存一个 JSON；**只编辑文字**；图片 / GIF / 模型放仓库静态资源，后台上传不做 |
+| 资源 | 尽量省本机资源：无外部字体、无第三方脚本；雨是两层轻量 Canvas（v0.9，见第 6 节）；指针视差只在 `pointermove` 时更新 2 个 CSS 变量；`prefers-reduced-motion` 全部关闭 |
+
+---
+
+## 3. 当前文件与状态
+
+```
+Home/
+├─ SPEC.md                 # 设计规范 v0.8（含历史版本、组件、页面结构、后台方案）
+├─ PROMPTS.md              # 抠图提示词（中英文）+ rembg 命令 + 折木 / 红莲生图提示词
+├─ sample/                 # v0.4 旧样张（已废弃，可对比，不要改）
+└─ sample-v2/              # 当前样张 v0.8
+   ├─ index.html           # 介绍页：左文字面板 + 右人物面板 + 右侧雨 + 视差
+   ├─ gallery/index.html   # 兴趣页：顶部标题 + 16:9 大舞台 + 编号索引
+   ├─ works/index.html     # 作品页：左索引 + 主项目 + 预览卡片 + 动画（参考 novai.top）
+   ├─ links/index.html     # 联系页：参考 saneko.me/about 的信息结构
+   ├─ assets/
+   │  ├─ styles.css        # 全部样式（含 v0.8 作品动画）
+   │  ├─ script.js         # 首页右侧人物指针视差（仅 pointermove 更新 --px/--py）
+   │  └─ character.jpg     # 用户提供的人物原图（736×1592）
+   └─ screenshot-*.png     # 各页截图
+```
+
+- 样张是**纯静态 HTML / CSS + 少量内联 JS**，直接双击 `index.html` 可看；**不要动 sample/**。
+- 样张的 CSS 就是正式版视觉的基准：拆成 Astro 组件时保持颜色、字号、间距、动画一致。
+
+---
+
+## 4. 样张已完成的页面逻辑
+
+### 4.1 介绍 `/`（`sample-v2/index.html`）
+
+- 顶栏 → 左右双栏 `hero`（`min-height: calc(100vh - 74px - 64px)`）。
+- 左 `.hero-copy`：灰色 `#3A3D3E` 面板，`space-between` 三段：eyebrow + 名字 + 签名 ／ 简介两段 ／ `看看我的兴趣 →`。
+- 右 `.hero-visual`：`character.jpg` 两张图：`.character-bg`（模糊 18px + 灰阶 + 压暗 + `scale(1.12)`）、`.character-fg`（清晰 + 径向遮罩），最上 `.rain-layer`（单层 CSS 雨线，只动 `background-position`，1.8s 循环）。
+- 中间：1px 分隔 + 左灰到右图的渐变过渡。
+- JS：`assets/script.js` 监听 `.hero-visual` 的 `pointermove`，更新 `--px/--py`（±8 / ±6px），背景反向、前景同向；`prefers-reduced-motion` 或非精确指针设备时直接返回。
+- 底部 `.bottom-band`：左签名、右版权 + 版本。
+- 抠图完成后：把 `.character-fg` 的 `src` 换成透明 PNG、去掉径向遮罩遮罩即可（或保留轻微遮罩）。
+
+### 4.2 兴趣 `/gallery/`
+
+- 顶部 `page-heading`（eyebrow `02 / GALLERY` + H1 + 一句描述）。
+- 中间 `feature-stage`：16:9 的 `stage--wide` 舞台（当前「莲」字占位，标签 `Live2D · 待接入`），下方 `feature-caption`（红莲（弑神） / NIKKE · 黑红金 · 刀与余烬）。
+- 下方 `gallery-index`：01 红莲（弑神）NIKKE、02/03 待添加。
+- Live2D 后期接入：放 `public/live2d/redlotus/`，用 Cubism SDK / pixi-live2d-display；懒加载、静默、失败回退静态图、`prefers-reduced-motion` 显示静态图。
+
+### 4.3 作品 `/works/`（重点：要按 novai.top 的动画逻辑）
+
+- 布局：`works-heading`（`03 — SELECTED WORK` + `作品.` + 描述）→ `works-layout`：左侧 `works-rail`（竖线索引，`01 个人网站 v0.1` / `02 下一个作品`，圆点 + 连线，当前项高亮）+ 右侧 `works-feature`（`01 / 02` + 年份 + 展示区）。
+- 展示区 `.works-showcase > .works-track`：两个 `.works-panel` 绝对定位叠放；`.works-panel.is-active` 可见。当前每个面板 = `.work-text`（h2 / work-sub / work-desc / work-more）+ `.work-previews`（两张 `.work-shot` 卡：`.shot-kanji` + `.shot-caption`）。
+- **动画逻辑（必须保留）**：
+  - 点击索引 → 旧面板 `.is-leaving`（加 `.is-from-prev` / `.is-from-next`）+ 去掉 `.is-active`，320ms 后清理；新面板加 `.is-active`。
+  - 面板：`opacity 0→1` + `translateY(24px)→0`，0.5–0.6s，`cubic-bezier(0.2,0,0,1)`。
+  - 文字：`.work-text > *` 逐行 `translateY(26px)→0` + 淡入，stagger 0.08 / 0.14 / 0.2 / 0.26 / 0.32s。
+  - 预览卡：`translateY(34px) scale(.96) → 正常`，`--next` 卡从右侧 28px 移入，延迟 0.22 / 0.34s。
+  - 离场：按方向反向 `translateX(±22px) + translateY(16px) + scale(.97)`，0.3s。
+  - 更新 `.feature-count` / 年份 / 底部 `SELECTED WORK 01 / 02` / 索引高亮。
+  - 只用 CSS transition + class 切换；不用 rAF / 滚动监听 / 粒子；`prefers-reduced-motion` 全部关闭。
+- 视觉保持灰色，不要搬 novai 的荧光绿 / 深色照片背景。
+
+### 4.4 联系 `/links/`（参考 saneko.me/about 的信息结构）
+
+- 顶部 `links-heading`（`04 / LINKS` + `联系` + 说明）。
+- `contact-layout` 两栏：
+  - 左 `.contact-intro`（sticky）：`Available` 状态点 + 名字 + 身份 + Motto（签名）+ 事实列表（身份 / 兴趣 / MBTI / 状态）+ 快速联系邮箱。
+  - 右 `.contact-main`：分块 `contact-block`：**社交平台**（GitHub / Bilibili / X / Email，图标用灰阶小方块，不启用平台品牌色）→ **兴趣与状态** → **常用工具** → **最近在忙** → **关于本站** → **签名**（`.signature-slot-wide` 占位）。
+- 全部占位内容；之后由后台编辑。外链正式版加 `target="_blank" rel="noopener noreferrer"`。
+
+---
+
+## 5. 下一步任务（按顺序做）
+
+### T1：Astro 多页正式版
+
+- 在 `Home` 根目录初始化 Astro 项目（`npm create astro@latest` 或手写 `package.json`）：`astro`、`wrangler` 依赖即可；**无 UI 框架**。
+- 文件结构（参考 SPEC.md 第 7.4 节）：
+  - `src/pages/index.astro`、`src/pages/gallery/index.astro`、`src/pages/works/index.astro`、`src/pages/links/index.astro`
+  - `src/layouts/Base.astro`：`<html lang="zh-CN">`、meta、`color-scheme: dark`、`theme-color`、引入全局样式
+  - `src/components/TopBar.astro`、`BottomBand.astro`、`RainScene.astro`（或人物面板直接写在首页）
+  - `src/styles/tokens.css`、`global.css`：从 `sample-v2/assets/styles.css` 迁移
+  - `src/content/site.json`：默认文字内容
+  - `public/images/`（放 `character.jpg`；之后 `character-cutout.png`）、`public/live2d/redlotus/`、`public/favicon.svg`
+  - `public/admin/`（T2 的后台页面）
+  - `worker/index.js`（T2）
+  - `astro.config.mjs`、`wrangler.jsonc`、`package.json`
+- 默认内容先用占位（名字 `你的名字`、`@yourname`、`you@example.com`）；用户以后自己在后台改。
+- 首页与样张视觉一致；作品页动画与样张一致；响应式断点 980 / 700 / 560（样张已有）；移动端不能横向溢出。
+- 可访问性：`skip-link`、`aria-current="page"`、`aria-label`、`:focus-visible`、`prefers-reduced-motion`、图片 `alt`；`lang="zh-CN"`。
+- 性能：零外部字体 / 零第三方脚本；图片 `width/height` 或 `aspect-ratio`；`character.jpg` 可以压成 WebP（保留 jpg 也行）。
+
+### T2：Workers 轻量后台（只编辑文字）
+
+- 页面：`public/admin/index.html` + `admin.css` + `admin.js`（不用框架）。登录表单 → 编辑表单 → 保存 → 退出。
+- API（`worker/index.js`，同源，不需要 CORS）：
+  - `POST /api/admin/login`：校验 `ADMIN_USERNAME` / `ADMIN_PASSWORD`（Workers 环境变量 / Secrets）→ 签发 Cookie
+  - `POST /api/admin/logout`
+  - `GET /api/admin/content`、`PUT /api/admin/content`（需登录）→ 读 / 写 KV `CONTENT` 命名空间，key `site-content`
+  - `GET /api/content`（公开，只读）
+- 会话：HMAC 签名 Cookie（`SESSION_SECRET`），`HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`；用 Web Crypto（crypto.subtle）签名 / 校验。
+- 安全：写接口校验会话 + `Origin` + `Content-Type: application/json`；请求体限制 32–64KB；登录失败可简单限流；前端渲染后台文字必须用 `textContent` / `createElement`，禁止 `innerHTML`；密码只在环境变量，不进仓库。
+- 内容字段（`content` JSON）：`site`（name/title/description/signature/eyebrow/intro/tags/cta）、`character`（name/image/alt/status）、`gallery`（title/subtitle/tags/description/credit/enabled）、`projects`（title/description/status/tags/year/link/cover）、`links`（label/handle/url/icon）、`contact`（signatureGif/signatureGifAlt/email/facts/hobbies/tools/gossips/history）、`footer`（copyright/note…）。
+- 页面渲染：Astro 构建时把 `src/content/site.json` 写进 HTML；页面加载后 JS `GET /api/content` 拿最新文字并**只替换文字节点**（用 `data-content="key"` 标记）；失败保留默认内容。写一个 `src/scripts/content.js` 并在 Base 中引入。
+- 后台表单按内容块分组；保存后提示成功；刷新网站生效（不需要重建）。
+
+### T3：Cloudflare Workers 静态资源
+
+- `wrangler.jsonc`：
+  - `main: "worker/index.js"`
+  - `assets.directory = "./dist"`（可加 `assets.binding` / `not_found_handling` 按 wrangler 版本）
+  - `kv_namespaces: [{ binding: "CONTENT", id: "<你的 KV namespace id>" }]`
+- `npm run build` → `dist/`；`wrangler deploy`。
+- README 写清：本地预览、构建、创建 KV、`wrangler secret put ADMIN_USERNAME / ADMIN_PASSWORD / SESSION_SECRET`、部署。
+- 不使用 Pages / R2 / D1 / GitHub OAuth。
+
+### T4：素材（用户后续提供，不阻塞）
+
+- `character-cutout.png`（透明 PNG）：替换首页 `.character-fg`。
+- 红莲 Live2D：`public/live2d/redlotus/`，接入 canvas；失败回退封面。
+- 签名 GIF：`public/images/`，联系页替换 `.signature-slot-wide`；`<img>` 加 `alt`、`loading="lazy"`。
+- 背景图：如果以后加，用「人物原图 / 指定图」做模糊；分隔栏颜色 `--accent` 跟随主色。
+
+---
+
+## 6. 不能做的事 / 常见错误
+
+- 不要再加主题切换 / 浅色模式；不要恢复属性条、标签堆叠、卡片堆叠；不要恢复「米色小册子 / 印章 / 竖排 / 刀线 / 半调」。
+- 不要用 Cloudflare Pages；不要用 R2；不要加数据库；不要用 GitHub OAuth。
+- 不要在背景写生图提示词 / 生成背景；背景 = 原图模糊。
+- 不要把雨加到左侧；雨只在右侧 `.hero-visual`。
+- 不要用平台品牌色；保持中性灰。
+- 不要引入 React / Vue / Tailwind；样式继续手写 CSS。
+- 动画只保留样张里那套（作品页切换 + 首页微视差 + 右侧雨）；其他页面不要加滚动动画 / 粒子 / 自动播放。
+- 不自动播放声音 / 视频。
+- 中文正文不用斜体。
+
+---
+
+## 7. 验收清单
+
+- `npm run build` 成功；`wrangler deploy` 成功（或本地 `wrangler dev` 可跑）。
+- `/`、`/gallery/`、`/works/`、`/links/` 四个路由都能访问；顶栏导航胶囊居中、当前页有下划线、移动端不横向溢出。
+- 首页：左文字填满、右人物填满（背景模糊 + 清晰人物）、右侧雨、指针移动时轻微视差、无 JS 时也正常显示。
+- 作品页：点击 01 / 02 索引，动画与样张一致；`prefers-reduced-motion` 下无动画。
+- 联系页：平台链接占位、不启用平台色、灰阶。
+- `/admin/`：登录 → 改文字 → 保存 → 刷新首页看到新文字；未登录访问 `/api/admin/content` 返回 401；Cookie `HttpOnly`。
+- 控制台无报错；无外部字体 / 第三方脚本请求。
+- `SPEC.md`、`PROMPTS.md`、`README.md` 与实现一致。
+
+---
+
+## 8. 交接注意事项
+
+- 用户会自己用 AI agent 抠透明人物图；抠图提示词在 `PROMPTS.md` 第 1 节。收到透明 PNG 后替换 `.character-fg`。
+- 用户会自己处理域名；不绑定也先用 Workers 默认域名。
+- 用户偏好「先看样张再确认」；但当前样张已确认到 v0.8，可以直接进入正式版；若他要看新截图，用无头 Chrome / Playwright 截图（本机已装 Chrome，Playwright 可用 `channel="chrome"` 启动）。
+- 保留 `sample/` 与 `sample-v2/` 作为参考，不要删除。
+- 本项目所有改动尽量保持「少依赖、少资源、无外部字体」。
+
+---
+
+## 9. 可直接粘贴给下一个 AI 的开场提示
+
+```text
+你会接手一个个人名片网站项目。工作目录：C:\Users\He-TW\Downloads\Project\Home
+请先完整阅读 SPEC.md、PROMPTS.md、sample-v2/ 下的 index.html / gallery/index.html / works/index.html / links/index.html 以及 assets/styles.css，再开始。
+
+已确认的方向：
+- 深灰/极简/暗色单主题/多页路由（/、/gallery/、/works/、/links/）
+- 首页左右双栏：左灰色文字面板（衬线文字填满）+ 右人物面板（同一张人物原图：背景模糊 + 前景清晰 + 指针微视差）+ 雨只在右侧 + 底部暗色带
+- 作品页按 novai.top 的动画逻辑：左索引 + 面板淡入上移 + 文字逐行上滑 + 预览卡片错峰上滑缩放 + 方向性离场（只用 CSS transition + 少量 JS）
+- 联系页按 saneko.me/about 的信息结构：左简介 + 右侧社交/兴趣/工具/动态/关于本站/签名 GIF；平台链接保留但灰阶
+- 技术：Astro + Cloudflare Workers 静态资源 + Workers KV（只存文字）+ 环境变量用户名 / 密码的后台；不用 Pages / R2 / GitHub OAuth / 数据库；后台只编辑文字，图片模型放仓库
+- 用户零前端基础，只要成品，不需要教学；资源占用要小，无外部字体/第三方脚本
+
+请按 SPEC.md 的 T1（Astro 多页正式版）→ T2（Workers 轻量后台 + KV）→ T3（wrangler 静态资源配置 + README）顺序完成。保持样张的视觉与动画一致；不要改 sample/ 旧样张；不要恢复已删除的属性条、明暗切换、胶囊标签/卡片等。完成后自测四个路由、作品切换动画、后台登录/保存/刷新、移动端不溢出，并给我变更说明与下一步待办。
+```
+
+---
+
+## 10. 当前未完成 / 待用户提供
+
+- [ ] Astro 正式版（T1）
+- [ ] Workers 后台 + KV（T2）
+- [ ] `wrangler.jsonc` / 部署说明（T3）
+- [ ] 透明抠图 `character-cutout.png`（用户提供）
+- [ ] 红莲 Live2D 模型（用户后期提供）
+- [ ] 签名 GIF（用户提供）
+- [ ] 真实名字 / 社交账号 / 邮箱 / 域名（用户自己填）
+
+---
+
+## 6. v0.9 更新（sample-v3/，首页人物分层空间 + Canvas 雨）
+
+- 新样张目录：`sample-v3/`（从 sample-v2 复制，只改了首页右侧人物面板；其他三页没动）。`sample-v2/` 保留作对比。
+- 用户决定：雨从「单层 CSS 动画」改为**轻量 Canvas 代码雨**，并要求有一点 3D 空间感。
+- 新素材：`assets/character-cutout.webp`（62KB）+ `character-cutout.png`（备用），透明背景，**画布尺寸与 character.jpg 完全一致（736×1592）**，所以和模糊背景用同样的 `object-fit: cover; object-position` 就能逐像素对齐。原图人物右侧和底部本来就出画，这两边在画面边缘被裁掉，不会露出直边。
+- 层级（z-index 从下到上，括号里是指针视差倍数）：
+  1. `.character-bg` 模糊灰阶背景（-1）
+  2. `canvas.rain-back` 后景雨：多、细、慢、淡，轻微模糊（-0.5）
+  3. `.character-glow` 中性灰白径向光晕（0.6），不引入彩色
+  4. `picture > img.character-fg` 抠图人物（1），灰阶 + 柔和投影 + 底部线性渐隐遮罩 + 7s 轻微呼吸（CSS `translate`，不与视差的 `transform` 冲突）
+  5. `canvas.rain-front` 前景雨：少、粗、快、亮，底部偶尔溅起椭圆水花（2.2）
+  6. `::before / ::after` 拼合渐变与上下压暗
+- `assets/script.js`：保留原来的视差逻辑（只在 pointermove 更新 `--px/--py`，精确指针设备才启用）；新增两层雨，每滴雨只用深度 z 决定长度 / 速度 / 亮度 / 粗细。省资源：DPR 上限 1.5、约 30fps、面板离开视口或标签页隐藏时暂停；`prefers-reduced-motion` 时只画一帧静止的雨。脚本启动成功后给 `.hero-visual` 加 `.has-canvas-rain`，隐藏旧的 CSS 雨；JS 不可用时旧 CSS 雨仍是后备。
+- 迁移到 Astro 时：右侧面板做成 `RainScene.astro`，脚本放 `src/scripts/rain-scene.js`；可调参数在 `createRain(...)` 的 `density / alpha / wind / zMin / zMax`。
+
+## 7. v0.9 作品页重做（sample-v3/works/，替代第 4.3 节的动画逻辑）
+
+- 用户反馈 v0.8 「模仿 novai 不够像」，要求「在尽可能简约、节省性能的情况下复刻」。第 4.3 节「不用滚动监听」的约束由此**作废**，以本节为准。
+- 结构（`works/index.html` + `assets/works.css` + `assets/works.js`，类名统一 `wk-` 前缀；styles.css 里旧的 `.works-*` 样式保留未删，新页面不再使用）：
+  - `.wk`：高度 = `100vh + (作品数 - 1) × 35vh`；内层 `.wk-sticky` 钉住一屏。
+  - 顶行 `eyebrow + 细线 + A FEW THINGS I’VE MADE`；标题「作品.」缩小到约 56px，保留全站衬线体。
+  - 左侧固定索引 `.wk-index`（竖线 + 圆点，垂直居中，≤980px 隐藏）。
+  - `.wk-track`：6 个 `.wk-slide` 横排，整体 `translateX(var(--i) × -100%)`，0.85s `cubic-bezier(.16,1,.3,1)`。
+  - 每张 slide：左窄栏（细线 → 计数「01 / 06」→ 标题 → 英文小标 → 一句介绍 → 圆角描边「查看项目」）+ 右下两张预览卡（**下一个、下下个**，循环），卡片比文字慢半拍（非当前 slide 的卡组额外偏移 ±14vw），切换后划过一次反光。
+  - 底部 `SELECTED WORK · 6 段进度短线 · 计数`。
+- 交互：纵向滚动每 35vh 切一个，往回滚倒退；点预览卡 / 点索引立即切换，并瞬时把页面滚到对应位置；不自动播放。
+- 性能：滚动监听为 passive + rAF 节流，只在跨段时改一次 `--i` 和 class；动画全部是 CSS transform / opacity；非当前 slide 设 `inert`；`prefers-reduced-motion` 关闭过渡和反光。
+- 内容是 6 个占位作品，迁移到 Astro 时由 `site.json` 的 `projects` 生成；预览卡将来放真实截图（替换 `.wk-card-kanji`）。
+
+## 8. 兴趣页 · 红莲：弑神 动态立绘（sample-v3/gallery/）
+
+- 用户要求：只要「全身」「战斗」两个形态，**点击人物本身**（WebGL 读像素判断点中不透明处；键盘 Enter/空格）1→2、2→1 切换，右下角只有状态提示，没有按钮，不切换时待机；不要射击、不要点人物互动、不要语音和 3D。全部自托管并压缩（部署在 Cloudflare）。
+- 来源：GameKee 详情 API `https://v3.gamekee.com/api/games/nikke/catalog-entries/ick4xz?view=detail`（CDN 防盗链，需带 Referer: https://v3.gamekee.com/ 下载）。贴图是原始图集，无水印。
+- 文件（`assets/nikke/`）：
+  - `spine-player.min.js/.css`：官方 @esotericsoftware/spine-player 4.1.56（素材是 Spine 4.1.20，已用 spine-core 在 node 里验证能解析）。
+  - `c472/stand/`、`c472/cover/`：`model.skel.gz`（gzip，浏览器里用 DecompressionStream 解压；若服务器已自动解压也兼容）、`model.atlas`（页名改为 model.webp）、`model.webp`（质量 90，exact 保留 PMA）。全身 ≈2.6MB，战斗 ≈0.5MB，战斗在第一次切换时才下载。
+  - 动画名：全身 `idle`（还有 action/表情等，未用）；战斗 `cover_idle`，进入时先播 `to_cover`（0.2s）。两套骨骼之间没有原生过渡动作，用 0.45s 淡入淡出。
+  - `c472/bg.webm`（VP9）+ `bg.mp4`（H.264）+ `bg-poster.webp`：游戏原场景（3 个蒙皮网格 + 21.33s idle 动画曲线）离线渲染成 720×924、640 帧的无缝循环视频；渲染脚本 /workspace/work/c472/render_bg.py（numba 软件光栅，正交相机 x∈[-6,6], y∈[-0.3,15.1]，背景层单独先画，未还原雾和粒子特效）。
+  - `stage.js` / `stage.css`：进入视口才加载；离开视口或切后台就停；人物 30fps、只画当前形态（stopRequestAnimationFrame + 手动 drawFrame）；prefers-reduced-motion 时视频不播、人物静止。
+- 舞台在桌面端是 16:9（视频 object-fit: cover），手机端改为 4:5。
+- 版权：角色与场景属于 SHIFT UP，仅限个人非商用展示，页面上应注明出处。
+
+## 9. v1.2 优化（2026-12-17）
+
+- 红莲骨骼瘦身：用 spine-core 读出每个动画在 .skel 里的字节范围，只保留用到的动画再拼回（动画在文件末尾，其他数据不动）。全身只留 `idle`：skel.gz 1.81MB → 380KB；战斗留 `cover_idle` + `to_cover`：144KB → 129KB。脚本 /workspace/work/c472/strip.js，原版备份 stand_full.skel.gz。
+- 删除未用文件：`character-cutout.png`（首页直接用 webp）、`spine-player.min.css`（需要的几条并进 stage.css）。
+- `styles.css` 删掉页面里已不存在的类的规则（旧 .works-*、.page-hero、.entry、.stage .kanji 等），37KB → 27KB；原版备份 /workspace/work/styles.v1.1.css。
+- 新增 `sample-v3/_headers`：/assets/nikke/* 一年 immutable（换素材要换文件夹名），/assets/:file 一天 + stale-while-revalidate。
+- 兴趣页首屏下载合计约 2.4MB（原来约 3.9MB）。
+- 本地预览：双击 index.html 时 stage.js 自动改用 assets/nikke/c472/offline-{stand,cover}.js（base64 内嵌 + spine rawDataURIs），线上不加载，可不部署。另有 本地预览.bat。
+
+## 10. v1.3 修正（2026-12-17）
+
+- 浏览器里人物贴图错乱：GameKee 的 SD 包贴图只有 2048×1024，图集却写着 4096×2048。node 里的 CPU 渲染看起来正常，但浏览器里画出来是乱的。现在改用 catalogDisplay.hdSpines 的 HD 素材，图集和贴图尺寸一致：全身 dp-12263，掩体 dp-10245，瞄准 dp-10243。
+- 骨骼恢复完整，不再裁剪动画（1.2 的裁剪已撤回）。
+- 全身形态：idle 是形态一（披袍），idle_02 是形态二（拔刀）。action（10.03s）是完整的 1→2→1，按段播放：1→2 播 0–4.8s 后接 idle_02，2→1 播 7.0s 到结尾后接 idle。点击人物触发，其余时间待机。
+- 战斗形态：点击人物在掩体和瞄准之间切换。先在当前骨骼播 to_aim / to_cover，结束时瞬间换到另一套骨骼，再播它的同名过渡，然后待机。不播 aim_fire / reload / hit。两套骨骼原点不同，瞄准的视口比掩体右移 450。
+- 右侧竖排「全身 / 战斗」按钮负责两者之间的切换（淡入淡出）。
+- 离线预览文件 offline-*.js 的格式改为 {skel: gzip 的 base64, atlas: data URI, webp: data URI}。
+- 体积：全身 webp 1.98MB + skel.gz 1.81MB，掩体 0.91MB + 0.14MB，瞄准 0.84MB + 0.13MB。
+- 预览工具：/workspace/work/c472/dump.js 和 rspine.py，用 spine-core 计算顶点，再用 numba 软件光栅出 PNG，用来核对姿势和视口。
+
+## 11. v1.4 联系页重做 + 联系页设置（2026-12-18）
+
+- 参照 saneko.me/about 重做 `/links/`：紧凑首屏（标题 + 身份 + 状态 + 邮箱/复制 + 社交图标一排）→ 单栏正文（最大 720px）+ 右侧 sticky 目录（滚动高亮、已读标记，≤980px 隐藏）。
+- 小节：关于（简介 / Motto + 悬停显示的悄悄话 / MBTI）→ 爱好 → 经历（图片卡，灰阶模糊）→ 工具（分组容器，单项悬停显框）→ 设备 → 社交 → 最近（`<details>` 折叠）→ 关于本站（时间轴 + 技术栈两列）→ 签名收尾。
+- 内容全部来自 `assets/contact-data.js`（由后台从 `contact-data.json` 生成，只内嵌用到的图标）；`contact.js` 只用 createElement/textContent 渲染。空条目线上隐藏，本地（file:// / localhost / 127.0.0.1）显示淡色「待填写」。
+- 图标：`assets/icons-lib.json`（Simple Icons 品牌 + Lucide 通用，约 130 个，带中文别名便于搜索）；取值 `si:xxx` / `lu:xxx` / `assets/icons/上传文件` / 空=首字母。全部按石墨灰显示，上传图标自动灰阶。许可证见 `assets/ICONS-LICENSE-*`。
+- 设置页：`/admin/contact/`（和作品后台顶部 Tab 切换）。资料、社交、爱好、经历（可传配图）、工具（分组）、设备、最近、关于本站、技术栈；增删、上下移、图标选择器（搜索 / 品牌 / 通用 / 上传 / 清除）、Ctrl+S 保存、未保存离开提醒。
+- 本地后台新增 `GET/POST /api/contact`；上传图标存 `assets/icons/`（≤300KB，svg/png/webp），经历配图存 `assets/contact/`；保存时清理没用到的文件并更新 `links/index.html` 里 `contact-data.js?v=`。
+- 迁移到 Astro / Workers 时：`/api/contact` 换成 Worker + KV，数据结构不变。
+
+## 12. v1.5 三页标题位置统一（2026-12-18）
+
+- 问题：兴趣 / 作品 / 联系三页的左边距、标题顶部位置、标题字号各不相同，切页时内容跳动、割裂。
+- 现在三页共用 styles.css 末尾的变量：`--page-left`（13vw，最大 200px；≤980px 时 6vw）、`--page-right`、`--page-top`（88px；≤980px 时 124px）、`--page-title`（clamp(2.8rem, 5vw, 4.4rem)）、`--page-title-gap`。
+- 三页统一为「eyebrow — 细线 — 右侧小字」→ 大标题 → 一句说明；兴趣页改为顶部对齐（不再上下居中），手风琴高度自动填满剩余空间。
+- 实测 1440 / 1100 / 390 宽度下，三页 eyebrow、标题、说明的位置完全一致。新页面请直接用 `.pg-top / .pg-rule / .pg-note / .pg-title / .pg-lede` 和上面这些变量。
+
+## 13. v1.6 联系页右侧名片 + Iconify 图标（2026-12-18）
+
+- 联系页改成整页两栏：左「首屏 + 正文」，右侧整列 sticky（名片 + 目录），从标题那一行开始就填满右侧，不再空。名片：人物图（character.webp，灰阶）+ 名字 + 座右铭 + 社交图标；≤980px 右栏隐藏，社交图标回到邮箱旁边；窗口矮于 760px 时名片隐藏图片。
+- 图标：设置页的图标选择器新增「Iconify 全库」（在线搜索 20 万+ 图标，可按图标集筛选；中文会先用内置别名翻成英文，比如「b站」→ bilibili）。选中的图标数据存进 contact-data.json 的 `iconData`（只保留用到的），值写作 `ic:集合:名字`；网站本身不连 Iconify。后台保存时会清理 SVG（去掉 script / 事件属性 / foreignObject）。彩色图标（如 logos）在页面上自动灰阶。
+- 内置图标（si: / lu:）和上传仍可用，离线也能选。
+
+## 14. v1.7 联系页正文节奏（2026-12-18）
+
+- 关于：整宽卡片（简介 + Motto / MBTI / 现在 三个信息格子）。
+- 爱好 | 社交：两张半宽卡片并排、等高（≤620px 变单列）。
+- 经历：整宽大图卡，有图时 16:6（手机 16:9），时间在名字上方。
+- 工具 + 设备合并成「工具与设备」一张卡，分组变成下划线标签，一次只显示一组（解决卡片多了冗长的问题）。
+- 关于本站：时间轴放进卡片；悬停 / 键盘聚焦时整行右移放大、圆点放大变红；默认只显示最近 4 条，其余「显示更早的 N 条」。
+- 每节标题前加编号（01、02…），和目录一致；去掉节与节之间的分隔线，节奏靠卡片和留白。
+
+## 15. v1.8 Workers 部署版 + 密码页 + 齿轮入口（2026-12-18）
+
+- 部署：GitHub 私有仓库 → Cloudflare Workers Builds（`npx wrangler deploy`）。新增 `wrangler.jsonc`、`worker/index.js`、`package.json`、`.gitignore`、`.dev.vars.example`、`sample-v3/.assetsignore`、`sample-v3/404.html`，`_headers` 补全。详细步骤见 **Deploys.md**。
+- 线上内容存 KV（绑定名 CONTENT）：`data:works` / `data:contact`（后台读写）、`js:*`（前台数据）、`media:*`（后台上传的图片 / 图标，经 `/media/文件名` 访问）。KV 为空时用仓库里的默认 json。
+- 环境变量：`ADMIN_PASSWORD`（必填，只保护设置页；网站本身公开）、`SESSION_SECRET`（可选）。用户明确：不要整站密码。
+- 密码页 `admin/login/`：左表单右人物（灰阶模糊 + 清晰前景），红色仅按钮 / 圆点；错误抖动提示；登录后只跳回设置页。
+- 四个页面顶栏右侧加小齿轮（页码旁边，手机在右上角），进入 `/admin/`；后台加「退出」按钮，未登录自动跳密码页。本地后台不需要密码。
+- 联系页经历：初中 / 高中 / 大学三栏横排（手机横向滑动）。
+- 密码页 v2（用户嫌组件单调）：锁图标（成功时锁扣打开）、浮动标签输入框 + 钥匙图标 + 聚焦红色下划线、大写锁定提示、Enter 键提示、按钮扫光 / 验证中转圈 / 「已解锁 ✓」后淡出跳转、右侧慢速雨丝。只保护设置页。
+
+## 16. 仓库清理（2026-12-18，改为公开仓库）
+- 删除：`sample/`、`sample-v2/`（早期样张）、`sample-v3/assets/nikke/c472/offline-*.js`（双击 html 离线看 Spine 用，约 7.8MB；现在统一用「本地预览.bat」）、`assets/character.jpg`、`assets/archive/`（未引用）。
+- 新增 README.md、LICENSE（MIT，仅代码）。

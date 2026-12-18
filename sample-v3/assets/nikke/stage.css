@@ -1,0 +1,180 @@
+/* 兴趣页 · 红莲：弑神 舞台（全站仍是灰色，只有舞台里是游戏原画的颜色） */
+.nk-stage {
+  display: block;
+  background: #120708;
+  isolation: isolate;
+}
+
+.nk-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  pointer-events: none;
+}
+
+.nk-char {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .45s ease;
+  pointer-events: none;
+}
+
+.nk-char.is-on { opacity: 1; }
+.nk-char.is-instant { transition: none; }
+
+/* 代替 spine-player.min.css（26KB 控件样式用不到），只留必须的几条 */
+.nk-char .spine-player-hidden { display: none; }
+.nk-char .spine-player-error { position: absolute; left: 20px; bottom: 44px; color: rgba(240, 240, 238, .55); font-size: 12px; }
+.nk-char .spine-player {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+}
+
+.nk-char canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.nk-stage.is-hot { cursor: pointer; }
+.nk-stage:focus-visible { outline: 1px solid rgba(240, 240, 238, .6); outline-offset: -1px; }
+
+.nk-modes {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid rgba(240, 240, 238, .12);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(28, 29, 31, .62), rgba(16, 17, 18, .62));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.nk-modes button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 52px;
+  padding: 9px 0 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(240, 240, 238, .5);
+  font: 500 10px/1 var(--font-sans);
+  letter-spacing: .18em;
+  text-indent: .18em;
+  cursor: pointer;
+  transition: color .2s ease, background .2s ease, border-color .2s ease;
+}
+
+.nk-modes svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nk-modes button:hover { color: rgba(240, 240, 238, .9); background: rgba(240, 240, 238, .05); }
+.nk-modes button:focus-visible { outline: 1px solid rgba(240, 240, 238, .6); outline-offset: 2px; }
+
+.nk-modes button[aria-pressed="true"] {
+  color: #f4f1ee;
+  border-color: rgba(240, 240, 238, .18);
+  background: rgba(240, 240, 238, .1);
+}
+
+/* 选中项左侧一道细红线，取自场景里的红莲色 */
+.nk-modes button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: -7px;
+  height: 2px;
+  border-radius: 2px;
+  background: #d23a46;
+  box-shadow: 0 0 8px rgba(210, 58, 70, .8);
+}
+
+@media (max-width: 700px) {
+  .nk-modes { left: 10px; bottom: 10px; padding: 4px; }
+  .nk-modes button { width: 44px; padding: 7px 0 6px; }
+  .nk-modes svg { width: 19px; height: 19px; }
+}
+
+.nk-hint {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2;
+  color: rgba(240, 240, 238, .6);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  pointer-events: none;
+}
+
+
+@media (max-width: 700px) {
+  .nk-stage.stage--wide { aspect-ratio: 4 / 5; }
+}
+
+/* 未就绪时先藏起按钮和提示，只显示加载层 */
+.nk-modes, .nk-hint { opacity: 0; transition: opacity .4s ease .15s; }
+.nk-modes { pointer-events: none; }
+.nk-stage.is-ready .nk-modes { opacity: 1; pointer-events: auto; }
+.nk-stage.is-ready .nk-hint { opacity: 1; }
+
+
+
+/* 刀气特效层（stage-fx.js 生成）：纯黑底视频，screen 叠加在人物之上、按钮和提示之下 */
+.nk-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+
+.nk-fx.is-on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-fx { display: none; }
+}
+
+/* ==== 剑气（stage-fx.js：.nk-fx--qi / .nk-qi-flash）—— 战斗模式每刀一次，块内规则只属于剑气 ==== */
+.nk-fx.nk-fx--qi { transition: opacity .06s linear; }
+.nk-qi-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(ellipse 42% 30% at var(--qx, 55%) var(--qy, 60%), rgba(255, 70, 70, .22), rgba(255, 40, 50, .08) 45%, rgba(0, 0, 0, 0) 75%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nk-qi-flash { display: none; }
+}
+/* ==== 剑气 end ==== */

@@ -1,0 +1,10 @@
+# 这些文件不上传到 Cloudflare（只在自己电脑上用，或已经不用）
+.assetsignore
+本地后台.py
+本地后台.bat
+本地预览.bat
+__pycache__
+assets/nikke/c472/offline-*.js
+assets/character.jpg
+assets/archive/
+assets/ICONS-LICENSE-*
