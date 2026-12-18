@@ -351,3 +351,12 @@ Home/
 - `assets/app.css`：隐藏非当前栏目、切换滑入动画、loading 期间暂停入场动画。
 - 胶囊红色刻度改画在当前链接上（leibox.css v1.2），胶囊滑走时不消失。
 - 测过：只有 1 次文档请求；boot 后切栏目 0 个新请求；#links 直达、旧 /works/ 跳转、浏览器后退、折木详情进出、作品翻页与边缘切换、离线刷新都正常。
+
+## 20. v2.2 设置页预存（2026-12-18，用户：管理员页面也要预存储）
+- sw.js v3：不再跳过 /admin；install 时尝试存 /admin/login/、/admin/、/admin/contact/、icons-lib.json（未登录时后两个会被 302，跳过）。
+- app.js：loading 结束后空闲时请求 /api/session，已登录就 postMessage('warm-admin') 让 SW 补存设置页。
+- 设置页导航也是本地优先 + 后台更新；Worker 的 302 不会被缓存（opaqueredirect）。未登录打开缓存的设置页 → /api 返回 401 → 页面自己跳到密码页。
+- wrangler dev 实测：登录后打开 /admin/contact/ 由 SW 返回，DOMContentLoaded 约 69ms；退出后打开 /admin/ 跳到 /admin/login/?next=%2Fadmin%2F。
+
+## 21. 设备排在工具前面（2026-12-18）
+- contact.js v2.5：「设备与工具 / Devices & Tools」卡片，第一个标签是「设备」，后面是工具分组；设置页里「设备」也移到「工具」前面。

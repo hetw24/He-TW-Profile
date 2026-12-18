@@ -2,19 +2,21 @@
    第一次打开网站后，浏览器空闲时把这个单页（介绍 / 兴趣 / 作品 / 联系）
    用到的样式、脚本、图片全部存到本地；下次打开直接从本地读，断网也能看。
    - 红莲动态（assets/nikke/c472/ 模型、贴图、背景视频 + Spine 引擎）不预存，仍然点进去才加载（延迟加载）
-   - 设置页（/admin）、接口（/api）永远走网络，不缓存
+   - 接口（/api）永远走网络，不缓存；设置页的界面框架预存（v3），资料仍然登录后才能读写
    - 内容数据（contact-data.js / works-data.js）优先拿最新的，断网时用本地那份
    - 其它文件：先用本地的（秒开），同时在后台悄悄更新，下次打开就是新版
    改了网站后不用管这里；想让所有访客立刻丢掉旧缓存，把 VERSION 加一即可。 */
-const VERSION = 'v2';
+const VERSION = 'v4';
 const CACHE = 'he-tw-' + VERSION;
 const PAGES = ['/'];   // v2：整站只有一个页面
+// v3：设置页的页面框架也预存（只是界面代码，公开仓库里本来就有；资料读写都走 /api，仍然要密码）。
+// 没登录时这两个地址会被跳到密码页，那就先不存，登录后打开一次或回到首页时再补存。
+const ADMIN = ['/admin/login/', '/admin/', '/admin/contact/', '/assets/icons-lib.json'];
 const DATA = /\/assets\/(contact|works)-data\.js$/;
 
 const skip = (url) =>
   url.origin !== self.location.origin ||
   url.pathname.startsWith('/api/') ||
-  url.pathname === '/admin' || url.pathname.startsWith('/admin/') ||
   url.pathname === '/sw.js' ||
   url.pathname.startsWith('/assets/nikke/c472/') ||    // 红莲模型、贴图、背景视频：延迟加载，不预存
   url.pathname.endsWith('/spine-player.min.js');       // 动态引擎同上（舞台的样式和小脚本照常预存）
@@ -70,6 +72,7 @@ self.addEventListener('install', (event) => {
       }
     }
     await Promise.all([...more].map(grab));
+    await Promise.all(ADMIN.map((p) => grab(new URL(p, self.location.origin).href)));
     await self.skipWaiting();
   })());
 });
@@ -78,6 +81,21 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const k of await caches.keys()) if (k.startsWith('he-tw-') && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
+  })());
+});
+
+/* ---------- 首页确认已登录后发来 warm-admin：补存设置页 ---------- */
+self.addEventListener('message', (event) => {
+  if (event.data !== 'warm-admin') return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all(ADMIN.map(async (p) => {
+      try {
+        const href = new URL(p, self.location.origin).href;
+        const res = await fetch(href, { cache: 'no-cache', credentials: 'same-origin' });
+        if (res.ok && !res.redirected) await cache.put(href, res);
+      } catch (e) { /* ignore */ }
+    }));
   })());
 });
 

@@ -126,7 +126,7 @@
 
   /* ---------- 正文 ----------
      节奏：关于（整宽卡片）→ 爱好 | 社交（并排两张半宽卡片）→ 经历（整宽大图卡）
-           → 工具与设备（标签切换，一次只显示一组）→ 最近（折叠）→ 关于本站（时间轴，较早的收起） */
+           → 设备与工具（标签切换，一次只显示一组）→ 最近（折叠）→ 关于本站（时间轴，较早的收起） */
   const art = document.getElementById('ab-article');
   const sections = [];
   function section(id, zh, en, build, opts) {
@@ -213,9 +213,9 @@
     if (list.childNodes.length) b.appendChild(list);
   });
 
-  section('gear', '工具与设备', 'Tools & Devices', (b) => {
+  section('gear', '设备与工具', 'Devices & Tools', (b) => {
     const groups = (D.tools || []).map((g) => ({ name: g.group || '工具', items: (g.items || []).map((it) => entry(it, it.desc)).filter(Boolean) }));
-    groups.push({ name: '设备', items: (D.devices || []).map((it) => entry(it, it.desc, it.desc ? it.desc + ' · 待填写' : '')).filter(Boolean) });
+    groups.unshift({ name: '设备', items: (D.devices || []).map((it) => entry(it, it.desc, it.desc ? it.desc + ' · 待填写' : '')).filter(Boolean) });  // 设备排在工具前面
     const live = groups.filter((g) => g.items.length);
     if (!live.length) return;
     if (live.length === 1) { b.appendChild(groupBox(live[0].items)); return; }

@@ -225,8 +225,21 @@
       body.classList.add('is-booted');
       window.dispatchEvent(new Event('resize'));
       syncEdge();
+      warmAdmin();
     }, wait);
   });
+
+  // ---------- 已登录设置页的话，空闲时把设置页也存到本地（点齿轮秒开） ----------
+  function warmAdmin() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    const run = () => fetch('/api/session', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !d.admin) return;
+        navigator.serviceWorker.ready.then((reg) => { if (reg.active) reg.active.postMessage('warm-admin'); });
+      }).catch(() => {});
+    if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 5000 }); else setTimeout(run, 3000);
+  }
 
   // ---------- 离线缓存：浏览器空闲后注册 /sw.js ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
