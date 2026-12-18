@@ -17,7 +17,8 @@
     return n;
   };
   const filled = (v) => String(v == null ? '' : v).trim() !== '';
-  const assetUrl = (v) => (/^https?:\/\//.test(v) ? v : '../' + v);
+  const BASE = window.HK_BASE != null ? window.HK_BASE : '../';   // 单页时为 ''（相对网站根目录）
+  const assetUrl = (v) => (/^https?:\/\//.test(v) ? v : BASE + v);
   const extLink = (a, url) => {
     a.href = url;
     if (/^https?:/.test(url)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
@@ -302,7 +303,6 @@
     a.addEventListener('click', (e) => {
       e.preventDefault();
       s.sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-      history.replaceState(null, '', '#' + s.id);
     });
     li.appendChild(a); toc.appendChild(li);
     return a;
@@ -312,6 +312,7 @@
   const measure = () => { tops = sections.map((s) => s.sec.getBoundingClientRect().top + scrollY); };
   let lastCur = -1;
   const spy = () => {
+    if (document.body.dataset.page && document.body.dataset.page !== 'links') return;
     const line = scrollY + innerHeight * 0.3;
     let cur = 0;
     tops.forEach((t, i) => { if (t <= line) cur = i; });

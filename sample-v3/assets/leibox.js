@@ -117,6 +117,11 @@
     listen(nav, 'keydown', function (e) { if (e.key === 'Escape') { cancelLeave(); place(current, false); } });
 
     function refit() { if (at) place(at, true); else place(current, true); }
+    // 单页切换（app.js）：当前栏目变了，胶囊滑过去
+    listen(doc, 'hk:nav', function () {
+      current = links.filter(function (a) { return a.getAttribute('aria-current') === 'page'; })[0] || null;
+      cancelLeave(); place(current, false);
+    });
     if ('ResizeObserver' in window) new ResizeObserver(refit).observe(nav);
     else listen(window, 'resize', refit);
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(refit);

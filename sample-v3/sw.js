@@ -1,14 +1,14 @@
 /* sw.js · 本地阅读（Service Worker）
-   第一次打开任意一页后，浏览器空闲时把四个页面（介绍 / 兴趣 / 作品 / 联系）
-   和它们用到的样式、脚本、图片全部存到本地；之后切页直接从本地读，断网也能看。
+   第一次打开网站后，浏览器空闲时把这个单页（介绍 / 兴趣 / 作品 / 联系）
+   用到的样式、脚本、图片全部存到本地；下次打开直接从本地读，断网也能看。
    - 红莲动态（assets/nikke/c472/ 模型、贴图、背景视频 + Spine 引擎）不预存，仍然点进去才加载（延迟加载）
    - 设置页（/admin）、接口（/api）永远走网络，不缓存
    - 内容数据（contact-data.js / works-data.js）优先拿最新的，断网时用本地那份
    - 其它文件：先用本地的（秒开），同时在后台悄悄更新，下次打开就是新版
    改了网站后不用管这里；想让所有访客立刻丢掉旧缓存，把 VERSION 加一即可。 */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'he-tw-' + VERSION;
-const PAGES = ['/', '/gallery/', '/works/', '/links/'];
+const PAGES = ['/'];   // v2：整站只有一个页面
 const DATA = /\/assets\/(contact|works)-data\.js$/;
 
 const skip = (url) =>

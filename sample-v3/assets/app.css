@@ -1,0 +1,18 @@
+/* app.css v1.0 · 单页：四个栏目在同一个页面里，只显示当前栏目 */
+main[data-view][hidden] { display: none !important; }
+
+/* 栏目切换：新栏目从下方 / 上方滑入（只用 opacity + transform，开销很小） */
+@keyframes hk-in-up   { from { opacity: 0; transform: translate3d(0, 6vh, 0); } to { opacity: 1; transform: none; } }
+@keyframes hk-in-down { from { opacity: 0; transform: translate3d(0, -6vh, 0); } to { opacity: 1; transform: none; } }
+main.hk-in-up   { animation: hk-in-up .55s cubic-bezier(.2, 0, 0, 1) both; }
+main.hk-in-down { animation: hk-in-down .55s cubic-bezier(.2, 0, 0, 1) both; }
+
+/* 首页底栏只显示版权（和以前一致） */
+body.is-home .band-signature { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  main.hk-in-up, main.hk-in-down { animation: none; }
+}
+
+/* loading 盖着的时候先不播入场动画（签名书写等），揭开后再开始，避免错过 */
+body:not(.is-booted) main *, body:not(.is-booted) main *::before, body:not(.is-booted) main *::after { animation-play-state: paused !important; }

@@ -206,9 +206,25 @@ html[data-lb-hidden] .wk :is(.wk-card, .wk-more),
   transform: none;
 }
 
+/* v1.2：红色刻度固定在「当前栏目」的文字下方，胶囊滑走时也不消失（之前画在胶囊上，胶囊一动就没了） */
+.lb-ft-pill::after { display: none; }
 .nav-capsule.lb-ft a[aria-current="page"]::after {
-  display: none;
+  content: "";
+  position: absolute;
+  top: auto;
+  right: auto;
+  bottom: 3px;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  margin-left: -6px;
+  border-radius: 2px;
+  background: var(--lb-red);
+  opacity: .9;
+  animation: lb-tick .35s var(--lb-ease) both;
 }
+@keyframes lb-tick { from { opacity: 0; transform: scaleX(.3); } to { opacity: .9; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nav-capsule.lb-ft a[aria-current="page"]::after { animation: none; } }
 
 .nav-capsule.lb-ft a[data-lb-hint] {
   color: var(--text);

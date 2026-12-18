@@ -4,7 +4,7 @@
       · 红莲：Spine 动态，由 nikke/stage.js 下载并汇报进度（window.IxLoader）
       · 折木：教室图拆层（抹掉人物的背景 + 窗光 + 两层光尘 + 抠图人物 + 指针视差）
    3. 「返回兴趣」/ Esc / 浏览器后退 → 回到第一屏；已经下载过的不会再下
-   4. 详情屏里不触发整站翻页（pager.js），滚轮只滚左栏 */
+   4. 详情屏里不触发整站翻页（app.js），滚轮只滚左栏 */
 (function () {
   'use strict';
   var body = document.body;
@@ -115,7 +115,7 @@
   });
   detail.querySelector('.ix-back').addEventListener('click', function () {
     if (pushed && history.state && history.state.ix) { pushed = false; history.back(); }
-    else { try { history.replaceState({}, '', location.pathname + location.search); } catch (x) {} leave(); }
+    else { try { history.replaceState({}, '', '#gallery'); } catch (x) {} leave(); }
   });
   window.addEventListener('popstate', function () {
     var h = location.hash.slice(1);
@@ -123,7 +123,12 @@
     else if (current) leave();
   });
 
-  /* ---------- 详情屏里：拦下整站翻页（pager.js 在本脚本之后注册，同一目标上可以 stopImmediatePropagation） ---------- */
+  // 单页切换（app.js）：离开「兴趣」栏目时收起详情
+  window.addEventListener('hk:view', function (e) {
+    if (e.detail && e.detail.view !== 'gallery' && current) { pushed = false; leave(); }
+  });
+
+  /* ---------- 详情屏里：拦下整站翻页（app.js 在本脚本之后注册，同一目标上可以 stopImmediatePropagation） ---------- */
   function inDetail() { return body.dataset.view === 'detail'; }
   ['wheel', 'touchstart', 'touchmove', 'touchend'].forEach(function (type) {
     window.addEventListener(type, function (e) { if (inDetail()) e.stopImmediatePropagation(); }, { passive: true });

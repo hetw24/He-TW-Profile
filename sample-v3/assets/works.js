@@ -15,7 +15,7 @@
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const P = (n) => String(n).padStart(2, '0');
     const n = data.length;
-    const base = section.dataset.base || '../';
+    const base = section.dataset.base != null ? section.dataset.base : '../';
     const num = (v) => (Number.isFinite(+v) ? Math.max(0, Math.min(100, +v)) : 50);
     const pos = (w) => {
       const p = num(w.fx == null ? 50 : w.fx) + '% ' + num(w.fy == null ? 50 : w.fy) + '%';
@@ -96,8 +96,10 @@
   }
 
   // 作品区占满视口时才接管滑动；滚到页脚附近就让浏览器正常滚
-  const paged = document.body.classList.contains('is-paged');
+  const paged = true;   // v2.0 单页：作品栏目始终是整屏
+  const mine = () => !document.body.dataset.page || document.body.dataset.page === 'works';
   function engaged() {
+    if (!mine()) return false;          // 其它栏目显示时不拦截
     if (paged) return true;            // 整屏页面：任何位置的滑动都用来翻作品
     const r = section.getBoundingClientRect();
     const top = header ? header.offsetHeight : 0;
@@ -185,8 +187,16 @@
     if (setIndex(Number(target.dataset.go))) lockedAt = performance.now();
   });
 
-  // 从「联系」往回翻过来：停在最后一个作品（pager.js 写的方向标记）
+  // 从「联系」往回翻过来：停在最后一个作品（旧多页版的方向标记；单页版见文末 hk:view）
   let start = 0;
   try { if (sessionStorage.getItem('nk-pdir') === 'up') start = total - 1; } catch (e) { /* ignore */ }
   setIndex(start);
+
+  // 单页切换（app.js）：从「联系」往回翻进来停在最后一个，从「兴趣」往下翻进来回到第一个
+  window.addEventListener('hk:view', (e) => {
+    if (!e.detail || e.detail.view !== 'works') return;
+    if (e.detail.dir < 0) setIndex(total - 1);
+    else if (e.detail.dir > 0) setIndex(0);
+    lockedAt = performance.now();
+  });
 })();

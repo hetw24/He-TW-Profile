@@ -342,3 +342,12 @@ Home/
 - 策略：数据 js 网络优先（2 秒超时回落本地）；其余本地优先 + 后台更新。改 VERSION 可强制换新。
 - 测过：首访后缓存 28 个文件，断网四页都 200、无坏图。没有用 speculation rules prerender（会提前执行 pager 的回到底部逻辑）。
 - v2.1：名片图片之前在窗口高度 <760px 时被隐藏（笔记本 / 缩放 125% 常见），改为始终显示：图片高 clamp(112px,24vh,240px)，矮屏收紧目录，侧栏超出可单独滚动。
+
+## 19. v2.1 单页（2026-12-18，用户：删掉四个路由，像 novai.top 一样；loading 预加载；胶囊红线）
+- 原多页备份：/workspace/work/removed/mpa/（不在仓库）。
+- `index.html`：四个 `<main data-view="home|gallery|works|links">`，非当前的加 `hidden`；`<head>` 后的内联脚本按 #hash 先设好 body class（避免闪首页）；`window.HK_BASE = ''`。
+- `assets/app.js`（替代 pager.js）：切换栏目（body class：home=is-paged is-home，gallery=is-paged is-interests，works=is-paged is-works，links=is-contact；`body.dataset.page`）、pushState #hash、popstate、到顶 / 底蓄力翻栏目、开场 loading（Image + decode，跳过 nikke/c472）、注册 sw.js。派发 `hk:view`（detail {view, dir}）和 `hk:nav`。
+- 各脚本适配：works.js 只在 page=works 时拦滚轮、`hk:view` dir<0 停最后一个；interests.js 离开栏目收起详情、返回写 #gallery；contact.js 资源前缀 HK_BASE、目录不再改 hash；leibox.js 监听 `hk:nav` 移动胶囊。
+- `assets/app.css`：隐藏非当前栏目、切换滑入动画、loading 期间暂停入场动画。
+- 胶囊红色刻度改画在当前链接上（leibox.css v1.2），胶囊滑走时不消失。
+- 测过：只有 1 次文档请求；boot 后切栏目 0 个新请求；#links 直达、旧 /works/ 跳转、浏览器后退、折木详情进出、作品翻页与边缘切换、离线刷新都正常。
