@@ -178,3 +178,43 @@
   .nk-qi-flash { display: none; }
 }
 /* ==== 剑气 end ==== */
+
+
+/* ---------- v2.2 手机：静态分层场景（stage.js 的 lite()），电脑端不受影响 ---------- */
+.nk-stage.is-lite .nk-char { display: none; }
+.nk-lite-bg, .nk-petals, .nk-lite-fig { position: absolute; pointer-events: none; }
+.nk-lite-bg {
+  inset: -3%;
+  width: 106%;
+  max-width: none;
+  height: 106%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  filter: blur(1.5px);
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+.nk-petals { inset: 0; width: 100%; height: 100%; }
+.nk-petals--front { z-index: 1; }
+.nk-lite-fig {
+  left: 2%;
+  width: 96%;
+  max-width: none;
+  object-fit: contain;
+  object-position: 50% 100%;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transition: opacity .45s ease;
+}
+.nk-lite-fig--stand { top: 5%; bottom: 2%; height: 93%; }
+.nk-lite-fig--cover, .nk-lite-fig--aim { top: 24%; bottom: 6%; height: 70%; }
+.nk-stage.is-ready .nk-lite-bg { opacity: 1; }
+.nk-lite-fig.is-on { opacity: 1; }
+.nk-stage.is-lite.is-ready .nk-lite-fig.is-on { animation: nk-breathe 5.3s ease-in-out infinite; will-change: transform; }
+@keyframes nk-breathe {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -.5%, 0) scale(1.006); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nk-stage.is-lite.is-ready .nk-lite-fig.is-on { animation: none; }
+}

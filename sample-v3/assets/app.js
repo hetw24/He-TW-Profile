@@ -1,4 +1,4 @@
-/* app.js v1.0 · 单页
+/* app.js v1.1 · 单页（v1.1 移动端：顶栏滚动后实色底 body.hk-scrolled；触屏不再「到底继续滑动翻栏目」，改为右下角「下一栏」按钮）
    整个网站只有这一个页面：介绍 / 兴趣 / 作品 / 联系 四个栏目都在里面，切换时不重新打开网页。
    1. 开场 loading：把除红莲动态（Live2D / Spine）以外的图片全部下载并解码完，再进入
    2. 栏目切换：点导航、或在栏目顶 / 底继续滑动；地址栏只改 #gallery / #works / #links，浏览器前进后退可用
@@ -20,6 +20,7 @@
   const note = document.querySelector('.header-note');
   const root = document.scrollingElement || document.documentElement;
 
+  const COARSE = window.matchMedia('(pointer: coarse)').matches;   // 触屏（手机 / 平板）
   let cur = window.HK_START || 'home';
   let switchedAt = 0;
 
@@ -59,6 +60,7 @@
     window.dispatchEvent(new CustomEvent('hk:view', { detail: { view: v, dir: opts.dir || 0 } }));
     window.dispatchEvent(new Event('resize'));      // 刚显示出来的栏目重新量尺寸（雨、目录、手风琴）
     syncEdge();
+    onScroll();
   }
   VIEWS.forEach((v) => mains[v] && mains[v].addEventListener('animationend', () => mains[v].classList.remove('hk-in-up', 'hk-in-down')));
 
@@ -138,12 +140,41 @@
     if (edge) window.addEventListener('wheel', edgeWheel, { passive: false });
     else { window.removeEventListener('wheel', edgeWheel, { passive: false }); gesture.armed = false; }
   }
+  // 顶栏实色底 + 「下一栏」按钮：滚动时每帧最多算一次
+  let scrolled = null;
+  function onScroll() {
+    const s = root.scrollTop > 8;
+    if (s !== scrolled) { scrolled = s; body.classList.toggle('hk-scrolled', s); }
+    syncNext();
+  }
   let edgeTick = false;
   window.addEventListener('scroll', () => {
     if (edgeTick) return; edgeTick = true;
-    requestAnimationFrame(() => { edgeTick = false; syncEdge(); });
+    requestAnimationFrame(() => { edgeTick = false; syncEdge(); onScroll(); });
   }, { passive: true });
-  window.addEventListener('resize', syncEdge, { passive: true });
+  window.addEventListener('resize', () => { syncEdge(); onScroll(); }, { passive: true });
+
+  // 触屏：到页面底部时右下角出现「下一栏 · 作品 →」，点一下切过去（首页已有「下滑 · 兴趣」，不重复）
+  let next = null;
+  if (COARSE) {
+    next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'pg-next';
+    next.addEventListener('click', () => {
+      const t = target(1);
+      if (t) show(t, { dir: 1, push: true });
+    });
+    body.appendChild(next);
+  }
+  function syncNext() {
+    if (!next) return;
+    const t = target(1);
+    const on = !!t && cur !== 'home' && root.scrollHeight - (root.scrollTop + window.innerHeight) < 80;
+    if (on) next.innerHTML = '下一栏 · ' + LABEL[t] + ' <b aria-hidden="true">→</b>';
+    next.classList.toggle('is-on', on);
+    body.classList.toggle('hk-next-on', on);
+    next.tabIndex = on ? 0 : -1;
+  }
 
   // 触摸
   let t0 = null;
@@ -152,14 +183,14 @@
     t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, top: atTop(), bottom: atBottom(), used: false };
   }, { passive: true });
   window.addEventListener('touchmove', (e) => {
-    if (!t0) return;
+    if (!t0 || COARSE) return;   // 触屏改用「下一栏」按钮，避免误触
     if (e.defaultPrevented) { t0.used = true; return; }
     const dy = e.touches[0].clientY - t0.y;
     const dir = dy < 0 ? 1 : -1;
     if ((dir > 0 ? t0.bottom : t0.top) && atEdge(dir) && target(dir) && Math.abs(dy) > 12) showHint(dir, Math.abs(dy) / 120);
   }, { passive: true });
   window.addEventListener('touchend', (e) => {
-    if (!t0 || t0.used) { t0 = null; return; }
+    if (!t0 || t0.used || COARSE) { t0 = null; return; }
     const t = e.changedTouches[0];
     const dy = t.clientY - t0.y, dx = t.clientX - t0.x;
     const dir = dy < 0 ? 1 : -1;
@@ -225,6 +256,7 @@
       body.classList.add('is-booted');
       window.dispatchEvent(new Event('resize'));
       syncEdge();
+      onScroll();
       warmAdmin();
     }, wait);
   });

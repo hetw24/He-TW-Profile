@@ -360,3 +360,21 @@ Home/
 
 ## 21. 设备排在工具前面（2026-12-18）
 - contact.js v2.5：「设备与工具 / Devices & Tools」卡片，第一个标签是「设备」，后面是工具分组；设置页里「设备」也移到「工具」前面。
+
+## 22. v2.2 手机端红莲改静态分层（2026-12-18）
+- 原因：手机上 Spine（引擎 + 骨骼 + 贴图约 4MB + WebGL）加 2.4MB 背景视频太卡，用户实测人物不出现。
+- stage.js v2.2：`(pointer: coarse) and (max-width: 1024px)` 时走 lite()：模糊背景封面 + 两层红色花瓣（canvas 30fps）+ 预渲染立绘（c472/lite/stand-1/stand-2/cover/aim.webp，约 1.1MB，先下收刀那张，其余空闲再下）+ 轻微呼吸动画。点人物切收刀/出鞘或掩体/瞄准，「全身 / 战斗」按钮照常可用。不下载 Spine 引擎、骨骼和背景视频。地址加 `?lite` 可在电脑上预览手机版。
+- 电脑端不变（仍是 Spine 动态）。
+- 立绘由 spine-player 在无头浏览器里按舞台视口渲染透明帧（idle / idle_02 / cover_idle / aim_idle 第 0 帧）后裁切导出。
+- stage.css v2.3（注意加 max-width:none，否则全站 img 规则会把背景宽度压回 100%）；sw VERSION v5。
+
+## 23. 移动端优化 v2.3（2026-12-18，assets/mobile.css v1.2 + app.js v1.3）
+- 新文件 assets/mobile.css（最后加载，只在 ≤980px / 触屏生效，电脑端不变）。
+- 顶栏：手机上品牌·胶囊·齿轮一行（约 62px，原两行 112px）；页面滚动后 body.hk-scrolled → 实色石墨灰底（无毛玻璃）。
+- 作品页：≤980px 预览卡片紧跟简介；≤700px 作品页隐藏底部座右铭，翻页短线靠左。
+- 联系页：名片改横向小名片放在标题区与正文之间（.ab-main display:contents 参与排序）；目录改一行可横滑的圆角标签；经历无图时改紧凑条。「悄悄话」灰条是有意的，点一下显示。
+- 点击区：导航、齿轮、品牌用透明伪元素撑到 ≥44px；小标签字号 ≥11px。
+- 触屏：不再「到顶 / 底继续滑动翻栏目」（易误触），改为到页面底部时右下角「下一栏 · xx →」按钮（.pg-next，app.js 只在 pointer: coarse 创建）；首页仍用「下滑 · 兴趣」。
+- 安全区：viewport-fit=cover + env(safe-area-inset-*)；高度用 svh。
+- 首页人物：原图比例与手机屏幕几乎一致，脸靠左是原画构图，未改。
+- 测试：/workspace/work/shots.py（390 / 360 / 768 截图 + 点击区 / 小字统计）、mobint.py（交互）。sw VERSION v6。

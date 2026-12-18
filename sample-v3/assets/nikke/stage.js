@@ -1,4 +1,5 @@
 /* 兴趣页 · 红莲：弑神 舞台
+   - v2.2：手机（触屏且宽度 ≤ 1024）不加载 Spine，改为静态分层（见下方 lite()），电脑端不变
    - 背景：离线渲染的 21.3 秒无缝循环视频（游戏原场景）
    - 人物：Spine 4.1（GameKee 同款 HD 素材），右侧「全身 / 战斗」两个按钮切换
      · 全身：点击人物 → 形态 1（披袍）播放过渡动画变成形态 2（拔刀），再点击 → 过渡回形态 1；不点就待机
@@ -85,6 +86,169 @@
     close: () => mine() && IX.close(),
     fail: (t) => mine() && IX.fail(t)
   } : { open: NOOP, set: NOOP, close: NOOP, fail: NOOP };
+
+  // ---------- v2.2 手机（触屏且宽度 ≤ 1024）：不加载 Spine，改为静态分层场景（同折木的做法） ----------
+  // 背景封面（轻微模糊）→ 后层花瓣 → 人物抠图（预渲染的 4 个姿势，点人物切换、交叉淡入）→ 前层花瓣
+  // 只下载约 0.36MB（封面 + 收刀立绘），其余三张就绪后空闲时再下；电脑端仍是 Spine 动态
+  const LITE = window.matchMedia('(pointer: coarse) and (max-width: 1024px)').matches || /[?&]lite\b/.test(location.search);
+  if (LITE) { lite(); return; }
+
+  function lite() {
+    stage.classList.add('is-lite');
+    if (video) video.remove();  // 背景视频（2.4MB）也不下载
+    const L = base + 'lite/';
+    const mk = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
+    const bg = mk('img', 'nk-lite-bg');
+    bg.alt = ''; bg.decoding = 'async'; bg.dataset.src = base + 'bg-poster.webp';
+    const back = mk('canvas', 'nk-petals nk-petals--back');
+    const front = mk('canvas', 'nk-petals nk-petals--front');
+    const figs = {};
+    ['stand-1', 'stand-2', 'cover', 'aim'].forEach((k) => {
+      const im = mk('img', 'nk-lite-fig nk-lite-fig--' + k.split('-')[0]);
+      im.alt = ''; im.decoding = 'async'; im.dataset.src = L + k + '.webp';
+      figs[k] = im;
+    });
+    const before = stage.querySelector('.nk-modes');
+    [bg, back, figs['stand-1'], figs['stand-2'], figs.cover, figs.aim, front].forEach((n) => stage.insertBefore(n, before));
+    [bg, back, front].concat(Object.values(figs)).forEach((n) => n.setAttribute('aria-hidden', 'true'));
+
+    const pending = new Map();
+    const get = (im) => {
+      if (!pending.has(im)) {
+        pending.set(im, new Promise((res, rej) => {
+          im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => res(im));
+          im.onerror = () => { pending.delete(im); im.removeAttribute('src'); rej(new Error('img')); };
+          im.src = im.dataset.src;
+        }));
+      }
+      return pending.get(im);
+    };
+
+    let liteMode = 'stand', form = 1, pose = 'cover', ready = false, started = false, visible = false;
+    const key = () => (liteMode === 'stand' ? 'stand-' + form : pose);
+    function paint() {
+      Object.keys(figs).forEach((k) => figs[k].classList.toggle('is-on', k === key()));
+      modeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === liteMode)));
+      hint.textContent = '花无十日红 · ' + (liteMode === 'stand' ? (form === 1 ? '收刀' : '出鞘') : (pose === 'cover' ? '掩体' : '瞄准'));
+    }
+    async function go(next) {
+      const was = [liteMode, form, pose];
+      next();
+      try { await get(figs[key()]); paint(); }
+      catch (e) { [liteMode, form, pose] = was; }
+    }
+
+    function boot() {
+      loader.open('载入图片');
+      let got = 0;
+      const step = (w) => () => { got += w; loader.set(got * 0.96, '载入图片'); };
+      loader.set(0.05, '载入图片');
+      Promise.all([get(bg).then(step(0.2)), get(figs['stand-1']).then(step(0.8))]).then(() => {
+        ready = true;
+        stage.classList.add('is-ready');
+        paint();
+        petals.init();
+        loader.close();
+        if (visible) petals.start();
+        const rest = () => ['stand-2', 'cover', 'aim'].forEach((k) => get(figs[k]).catch(() => {}));
+        window.requestIdleCallback ? requestIdleCallback(rest, { timeout: 2000 }) : setTimeout(rest, 600);
+      }).catch(() => { started = false; loader.fail('加载失败 · 点击重试'); });
+    }
+
+    modeButtons.forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (ready && b.dataset.mode !== liteMode) go(() => { liteMode = b.dataset.mode; });
+    }));
+    const toggle = () => go(() => { if (liteMode === 'stand') form = form === 1 ? 2 : 1; else pose = pose === 'cover' ? 'aim' : 'cover'; });
+    stage.addEventListener('click', (e) => { if (ready && !e.target.closest('.nk-modes')) toggle(); });
+    stage.addEventListener('keydown', (e) => {
+      if (!ready || e.target !== stage || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault(); toggle();
+    });
+    document.addEventListener('ix:retry', (e) => {
+      if (e.detail !== 'scarlet') return;
+      if (!ready) { started = true; boot(); } else loader.close();
+    });
+
+    // 两层花瓣：红色花瓣斜向飘落、轻微翻转；DPR ≤ 1.5、约 30fps，看不见 / 切后台就停
+    const petals = (() => {
+      const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      let layers = [], raf = 0, last = 0, acc = 0, running = false;
+      function layer(cv, o) {
+        const ctx = cv.getContext('2d');
+        let w = 1, h = 1, list = [], t = 0;
+        const reset = (m, any) => {
+          m.z = rnd(o.zMin, o.zMax); m.s = o.size * (0.55 + m.z);
+          m.x = any ? rnd(-0.1, 1.1) * w : rnd(0.1, 1.3) * w;
+          m.y = any ? rnd(0, h) : -12;
+          m.vx = -rnd(8, 22) * (0.5 + m.z); m.vy = rnd(14, 30) * (0.5 + m.z);
+          m.r = rnd(0, 6.28); m.vr = rnd(-1.4, 1.4); m.ph = rnd(0, 6.28);
+          m.c = Math.random() < 0.7 ? '214, 48, 70' : '255, 150, 165';
+          m.a = o.alpha * rnd(0.5, 1);
+          return m;
+        };
+        return {
+          resize() {
+            const r = cv.getBoundingClientRect();
+            w = Math.max(1, r.width); h = Math.max(1, r.height);
+            cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            list = []; for (let i = 0, n = Math.round(w * h * o.density / 10000); i < n; i++) list.push(reset({}, true));
+          },
+          draw(dt) {
+            t += dt;
+            ctx.clearRect(0, 0, w, h);
+            for (const m of list) {
+              m.x += (m.vx + Math.sin(t * 0.9 + m.ph) * 10) * dt;
+              m.y += m.vy * dt;
+              m.r += m.vr * dt;
+              if (m.y > h + 14 || m.x < -14) reset(m, false);
+              const flip = Math.abs(Math.cos(t * 1.3 + m.ph));
+              ctx.save();
+              ctx.translate(m.x, m.y); ctx.rotate(m.r); ctx.scale(1, 0.35 + 0.65 * flip);
+              ctx.fillStyle = 'rgba(' + m.c + ', ' + m.a.toFixed(3) + ')';
+              ctx.beginPath(); ctx.ellipse(0, 0, m.s, m.s * 0.55, 0, 0, 6.2832); ctx.fill();
+              ctx.restore();
+            }
+          }
+        };
+      }
+      function tick(now) {
+        if (!running) return;
+        const dt = Math.min((now - last) / 1000, 0.1); last = now; acc += dt;
+        if (acc >= 1 / 30) { layers.forEach((l) => l.draw(Math.min(acc, 0.1))); acc = 0; }
+        raf = requestAnimationFrame(tick);
+      }
+      return {
+        init() {
+          if (layers.length || !back.getContext) return;
+          layers = [
+            layer(back, { zMin: 0, zMax: 0.5, density: 0.5, alpha: 0.55, size: 3 }),
+            layer(front, { zMin: 0.7, zMax: 1, density: 0.08, alpha: 0.8, size: 5.5 })
+          ];
+          const resize = () => { layers.forEach((l) => l.resize()); if (!running) layers.forEach((l) => l.draw(0)); };
+          if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+          resize();
+        },
+        start() {
+          if (running || !layers.length || reduce || document.hidden) return;
+          running = true; last = performance.now(); raf = requestAnimationFrame(tick);
+        },
+        stop() { running = false; cancelAnimationFrame(raf); }
+      };
+    })();
+
+    new IntersectionObserver((entries) => {
+      visible = entries[0].isIntersecting && !document.hidden;
+      if (visible && !started) { started = true; boot(); }
+      if (ready) visible ? petals.start() : petals.stop();
+    }, { rootMargin: '120px' }).observe(stage);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) petals.stop();
+      else if (visible && ready) petals.start();
+    });
+  }
 
   // 一组下载共用一条进度条：每个文件按权重计入
   function tracker(total, label) {
