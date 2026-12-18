@@ -50,7 +50,7 @@
       box.appendChild(svg);
     } else if (filled(key) && /^(assets|media)\//.test(key)) {
       const img = el('img');
-      img.src = assetUrl(key); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+      img.src = assetUrl(key); img.alt = '';
       box.appendChild(img);
       box.classList.add('is-img');
     } else {
@@ -199,7 +199,7 @@
       if (!filled(e.name) && !local) return;
       const card = el('div', 'ab-edu-card' + (filled(e.image) ? ' has-img' : ''));
       if (filled(e.image)) {
-        const img = el('img'); img.src = assetUrl(e.image); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        const img = el('img'); img.src = assetUrl(e.image); img.alt = ''; img.decoding = 'async';
         card.appendChild(img);
       }
       const cap = el('div', 'ab-edu-cap');
@@ -307,10 +307,16 @@
     li.appendChild(a); toc.appendChild(li);
     return a;
   });
+  // 各节位置只在加载 / 改变窗口大小时量一次，滚动时只比较数字，不触发重新排版
+  let tops = [];
+  const measure = () => { tops = sections.map((s) => s.sec.getBoundingClientRect().top + scrollY); };
+  let lastCur = -1;
   const spy = () => {
-    const line = innerHeight * 0.3;
+    const line = scrollY + innerHeight * 0.3;
     let cur = 0;
-    sections.forEach((s, i) => { if (s.sec.getBoundingClientRect().top <= line) cur = i; });
+    tops.forEach((t, i) => { if (t <= line) cur = i; });
+    if (cur === lastCur) return;
+    lastCur = cur;
     links.forEach((a, i) => {
       a.classList.toggle('is-on', i === cur);
       a.classList.toggle('is-read', i < cur);
@@ -321,23 +327,13 @@
     if (ticking) return; ticking = true;
     requestAnimationFrame(() => { spy(); ticking = false; });
   }, { passive: true });
-  spy();
+  const remeasure = () => { measure(); lastCur = -1; spy(); };
+  addEventListener('resize', remeasure, { passive: true });
+  addEventListener('load', remeasure);
+  document.querySelectorAll('.ab-sec details').forEach((d) => d.addEventListener('toggle', remeasure));
+  document.querySelectorAll('.ab-tabbar button, .ab-more').forEach((b) => b.addEventListener('click', () => requestAnimationFrame(remeasure)));
+  measure(); spy();
 
-  /* ---------- 入场：进入视口时依次淡入上移 ---------- */
-  const anims = document.querySelectorAll('.ab-anim');
-  if (reduce || !('IntersectionObserver' in window)) {
-    anims.forEach((n) => n.classList.add('is-in'));
-  } else {
-    let k = 0;
-    const io = new IntersectionObserver((list) => {
-      list.forEach((e) => {
-        if (!e.isIntersecting) return;
-        e.target.style.transitionDelay = Math.min(k++, 6) * 70 + 'ms';
-        e.target.classList.add('is-in');
-        io.unobserve(e.target);
-      });
-      k = 0;
-    }, { rootMargin: '0px 0px -8% 0px' });
-    anims.forEach((n) => io.observe(n));
-  }
+  /* ---------- 入场：v1.9 改为一次全部显示（不再滚到哪里才淡入，避免下拉时卡顿） ---------- */
+  document.querySelectorAll('.ab-anim').forEach((n) => n.classList.add('is-in'));
 })();

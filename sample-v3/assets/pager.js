@@ -69,6 +69,9 @@
   const THRESHOLD = 90;          // 在尽头累计这么多像素就翻页（鼠标滚一格约 100）
   let lastWheel = 0, lastMag = 0;
   let gesture = { armed: false, dir: 0, acc: 0 };
+  // v1.1 性能：平时只挂「被动」监听（不拦截滚动，浏览器不用等 JS 就能滚）；
+  // 只有页面真的滚到顶 / 底时，才临时挂上可以拦截的监听，用来蓄力翻页。
+  let curMag = 0;
   window.addEventListener('wheel', (e) => {
     const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (!d || e.ctrlKey) return;
@@ -77,16 +80,36 @@
     const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? window.innerHeight : 1;
     const mag = Math.abs(d * unit);
     const fresh = now - lastWheel > 180 || mag > lastMag * 1.6 + 4 || dir !== gesture.dir;
-    lastWheel = now; lastMag = mag;
-    if (fresh) gesture = { armed: atEdge(dir) && !!target(dir), dir, acc: 0 };
+    lastWheel = now; lastMag = mag; curMag = mag;
+    if (fresh) gesture = { armed: edgeNow && atEdge(dir) && !!target(dir), dir, acc: 0 };
+  }, { passive: true });
+  function edgeWheel(e) {
+    if (!e.deltaY && !e.deltaX) return;
+    if (e.ctrlKey) return;
     if (e.defaultPrevented) { gesture.armed = false; return; }   // 被作品翻页用掉了
     if (!gesture.armed) return;
-    if (!atEdge(dir)) { gesture.armed = false; return; }
+    if (!atEdge(gesture.dir)) { gesture.armed = false; return; }
     e.preventDefault();
-    gesture.acc += mag;
-    showHint(dir, gesture.acc / THRESHOLD);
-    if (gesture.acc >= THRESHOLD) { gesture.armed = false; go(dir); }
-  }, { passive: false });
+    gesture.acc += curMag;
+    showHint(gesture.dir, gesture.acc / THRESHOLD);
+    if (gesture.acc >= THRESHOLD) { gesture.armed = false; go(gesture.dir); }
+  }
+  let edgeNow = false;
+  function syncEdge() {
+    const edge = (atTop() && !!prevA) || (atBottom() && !!nextA);
+    if (edge === edgeNow) return;
+    edgeNow = edge;
+    if (edge) window.addEventListener('wheel', edgeWheel, { passive: false });
+    else { window.removeEventListener('wheel', edgeWheel, { passive: false }); gesture.armed = false; }
+  }
+  let edgeTick = false;
+  window.addEventListener('scroll', () => {
+    if (edgeTick) return; edgeTick = true;
+    requestAnimationFrame(() => { edgeTick = false; syncEdge(); });
+  }, { passive: true });
+  window.addEventListener('resize', syncEdge, { passive: true });
+  window.addEventListener('load', syncEdge);
+  syncEdge();
 
   // ---------- 触摸 ----------
   let t0 = null;

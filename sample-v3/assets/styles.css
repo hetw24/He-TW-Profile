@@ -2164,3 +2164,8 @@ body {
   .header-end { position: absolute; top: 12px; right: clamp(16px, 4vw, 56px); }
 }
 @media (prefers-reduced-motion: reduce) { .header-gear:hover { transform: none; } }
+
+/* v1.9 滚动性能：固定背景单独成层（滚动时不重绘）；顶栏胶囊不用实时模糊（backdrop-filter 每帧都要重算） */
+.site-background { transform: translateZ(0); contain: strict; }
+.site-header { transform: translateZ(0); }
+.nav-capsule { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(34, 36, 37, .9); }

@@ -28,7 +28,7 @@
       const cap = String(w.sub || '').replace(/\s+—\s+/g, ' · ');
       const src = img(w);
       return '<button class="wk-card' + (src ? ' has-img' : '') + '" type="button" data-go="' + k + '" aria-label="查看项目 ' + esc(w.title) + '">' +
-        (src ? '<img class="wk-card-img" style="object-position:' + pos(w) + '" src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '') +
+        (src ? '<img class="wk-card-img" style="object-position:' + pos(w) + '" src="' + esc(src) + '" alt="" decoding="async">' : '') +
         '<span class="wk-card-bar" aria-hidden="true"><i></i><i></i><i></i></span>' +
         (src ? '' : '<span class="wk-card-kanji" aria-hidden="true">' + esc(w.kanji || String(w.title || '').charAt(0)) + '</span>') +
         '<span class="wk-card-caption"><strong>' + esc(w.title) + '</strong><span>' + esc(cap) + '</span></span></button>';

@@ -344,3 +344,11 @@ a.ab-entry:hover .ab-arrow { opacity: 1; transform: translate(2px, -2px); }
   .ab-edu::-webkit-scrollbar { display: none; }
   .ab-edu-card, .ab-edu-card.has-img { aspect-ratio: 3 / 4; scroll-snap-align: start; }
 }
+
+/* v1.9 性能：正文一次显示完，只在打开页面时整体淡入一次 */
+.ab-anim, .ab-anim.is-in { opacity: 1; transform: none; transition: none; }
+.ab-page { animation: ab-page-in .5s var(--ease-out) both; }
+@keyframes ab-page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.ab-side, .ab-card { contain: layout paint; }
+.ab-sec { contain: layout; }
+@media (prefers-reduced-motion: reduce) { .ab-page { animation: none; } }

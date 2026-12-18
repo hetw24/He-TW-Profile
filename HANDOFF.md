@@ -329,3 +329,9 @@ Home/
 - 删除：`sample/`、`sample-v2/`（早期样张）、`sample-v3/assets/nikke/c472/offline-*.js`（双击 html 离线看 Spine 用，约 7.8MB；现在统一用「本地预览.bat」）、`assets/character.jpg`、`assets/archive/`（未引用）。
 - 新增 README.md、LICENSE（MIT，仅代码）。
 - 公开仓库安全检查（2026-12-18）：KV 改为自动创建（wrangler.jsonc 不写 id，package.json 要求 wrangler ≥4.45）；去掉 HANDOFF 里的本机路径和素材下载接口细节；Worker 500 错误不再把内部错误返回给访客；README 加「公开仓库注意事项」。图片 / 视频无 EXIF / 定位信息；仓库无邮箱、token、密钥。
+
+## 17. v1.9 滚动性能（2026-12-18，用户反馈下拉卡顿、希望一次加载完）
+- pager.js v1.1：滚轮监听改为被动；只有到顶 / 底时才挂可拦截监听（edgeWheel）。
+- styles.css：`.nav-capsule` 去掉 backdrop-filter（改 rgba(34,36,37,.9)）；`.site-background`、`.site-header` 单独成层。
+- 联系页：去掉滚动淡入（全部 is-in）、图片 eager、预加载 character / signature；整页 `.ab-page` 打开时淡入一次；目录位置缓存；`.ab-side` / `.ab-card` contain。作品卡图片也改 eager。
+- 不要再加 content-visibility / 懒加载 / 滚动触发动画（用户要一次加载完）。
