@@ -2,7 +2,7 @@
    mobile.css v1.0 · 移动端优化（2026-12-18）
    只在窄屏（≤ 980px）/ 触屏上生效，电脑端外观不变。放在所有样式最后加载。
    1 顶栏一行 + 滚动后实色底   2 作品页卡片紧跟简介   3 联系页名片 / 目录 / 经历
-   5 点击区 ≥ 44px            6 小字 ≥ 11px          7 「下一栏」按钮（app.js）
+   5 点击区 ≥ 44px            6 小字 ≥ 11px          7 触屏拉一下切栏目（app.js v1.4）
    8 刘海屏安全区 + 稳定视口高度
    ========================================================================== */
 
@@ -63,7 +63,9 @@ body.is-paged .bottom-band { padding-bottom: max(10px, env(safe-area-inset-botto
   .wk-foot { font-size: 11px; }
   .wk-card-caption span { font-size: 10.5px; }
 
-  /* ---------- 8 视口高度：用 svh（地址栏伸缩时不跳） ---------- */
+  /* ---------- 8 视口高度：一屏的栏目（首页 / 作品）用 dvh 正好填满可见区域，不会露出下面的空白 ---------- */
+  body { min-height: 100svh; min-height: 100dvh; }
+  body.is-home .hero, .wk-sticky { height: 100svh; height: 100dvh; }
   .ix-pick { min-height: 100svh; }
   .ab-side { max-height: none; }
 
@@ -162,39 +164,41 @@ body.is-paged .bottom-band { padding-bottom: max(10px, env(safe-area-inset-botto
     justify-content: flex-start;
     padding-left: var(--wk-left);
   }
-  /* 「下一栏」出现时，底部座右铭先让开（窄屏会叠在一起） */
-  body.hk-next-on .band-signature { opacity: 0; }
 }
 
-/* ---------- 7 「下一栏」按钮：触屏上代替「到底继续滑动翻栏目」（app.js 只在触屏创建） ---------- */
-.pg-next {
-  position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  z-index: 21;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line-strong, rgba(240, 240, 238, .16));
-  border-radius: 999px;
-  background: rgba(30, 32, 33, .94);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  letter-spacing: .04em;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
-  opacity: 0;
-  transform: translateY(10px);
-  pointer-events: none;
-  transition: opacity .25s ease, transform .3s var(--ease-out, ease);
-  -webkit-tap-highlight-color: transparent;
+/* ---------- 7 触屏切栏目：在栏目顶 / 底再拉一下（app.js v1.4），拖动时页面跟手 ---------- */
+@media (pointer: coarse) {
+  /* 关掉浏览器自己的回弹 / 下拉刷新，免得和「拉一下切栏目」打架、露出空白 */
+  html, body { overscroll-behavior-y: none; }
 }
-.pg-next.is-on { opacity: 1; transform: none; pointer-events: auto; }
-.pg-next b { color: #d23a46; font-weight: 500; }
-.pg-next:active { transform: scale(.97); }
-body[data-view="detail"] .pg-next { display: none; }
+.pg-peek {
+  position: fixed;
+  right: 0;
+  left: 0;
+  z-index: 19;                 /* 在顶栏 / 底栏下面 */
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  height: var(--h, 0px);
+  padding: 0 clamp(20px, 6vw, 56px);
+  overflow: hidden;
+  background: #1b1d1e;
+  pointer-events: none;
+}
+.pg-peek.is-on { display: flex; }
+body.hk-drag .bottom-band { opacity: 0; }
+.pg-peek.is-back { transition: height .32s cubic-bezier(.2, 0, 0, 1); }
+.pg-peek[data-dir="down"] { bottom: 0; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.pg-peek[data-dir="up"] { top: var(--header-space, 62px); border-bottom: 1px solid var(--line); }
+.pg-peek p { margin: 0; white-space: nowrap; }
+.pg-peek-eye { color: var(--text-faint); font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em; }
+.pg-peek-title { color: var(--text); font-family: var(--font-serif); font-size: 2rem; line-height: 1.1; opacity: calc(.35 + var(--p, 0) * .65); }
+.pg-peek-title span { color: #d23a46; }
+.pg-peek-tip { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 12px; letter-spacing: .08em; }
+.pg-peek-tip i { position: relative; width: 48px; height: 1px; background: var(--line-strong, rgba(240, 240, 238, .16)); overflow: hidden; }
+.pg-peek-tip i::after { content: ""; position: absolute; inset: 0; background: #d23a46; transform: scaleX(var(--p, 0)); transform-origin: left; }
+.pg-peek.is-ready .pg-peek-tip { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
-  .pg-next, .site-header, .site-header::before { transition: none; }
+  .site-header, .site-header::before { transition: none; }
 }

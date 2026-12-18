@@ -1,4 +1,4 @@
-/* app.js v1.1 · 单页（v1.1 移动端：顶栏滚动后实色底 body.hk-scrolled；触屏不再「到底继续滑动翻栏目」，改为右下角「下一栏」按钮）
+/* app.js v1.4 · 单页（v1.1 顶栏滚动后实色底 body.hk-scrolled；v1.4 触屏在栏目顶 / 底「再拉一下」切栏目，页面跟手）
    整个网站只有这一个页面：介绍 / 兴趣 / 作品 / 联系 四个栏目都在里面，切换时不重新打开网页。
    1. 开场 loading：把除红莲动态（Live2D / Spine）以外的图片全部下载并解码完，再进入
    2. 栏目切换：点导航、或在栏目顶 / 底继续滑动；地址栏只改 #gallery / #works / #links，浏览器前进后退可用
@@ -20,7 +20,6 @@
   const note = document.querySelector('.header-note');
   const root = document.scrollingElement || document.documentElement;
 
-  const COARSE = window.matchMedia('(pointer: coarse)').matches;   // 触屏（手机 / 平板）
   let cur = window.HK_START || 'home';
   let switchedAt = 0;
 
@@ -145,7 +144,6 @@
   function onScroll() {
     const s = root.scrollTop > 8;
     if (s !== scrolled) { scrolled = s; body.classList.toggle('hk-scrolled', s); }
-    syncNext();
   }
   let edgeTick = false;
   window.addEventListener('scroll', () => {
@@ -154,50 +152,90 @@
   }, { passive: true });
   window.addEventListener('resize', () => { syncEdge(); onScroll(); }, { passive: true });
 
-  // 触屏：到页面底部时右下角出现「下一栏 · 作品 →」，点一下切过去（首页已有「下滑 · 兴趣」，不重复）
-  let next = null;
-  if (COARSE) {
-    next = document.createElement('button');
-    next.type = 'button';
-    next.className = 'pg-next';
-    next.addEventListener('click', () => {
-      const t = target(1);
-      if (t) show(t, { dir: 1, push: true });
-    });
-    body.appendChild(next);
+  // 触摸（v1.4）：在栏目顶 / 底「再拉一下」切栏目，页面跟着手指走
+  //   · 首页、作品页本身就是一屏，直接上滑即可；长页面（兴趣 / 联系）先滑到底，再新起一次上滑
+  //   · 拉过约 1/6 屏松手就切过去，不够就弹回；作品页先翻完作品，再翻栏目
+  //   · 监听都是被动的（不拖慢正常滚动），回弹交给 CSS overscroll-behavior: none
+  let t0 = null, dragMain = null;
+  const EN = { home: 'PERSONAL CARD', gallery: 'INTERESTS', works: 'SELECTED WORK', links: 'CONTACT' };
+  const PULL = () => Math.min(140, window.innerHeight * 0.16);
+  // 拖动时从屏幕边缘推出来的「下一栏」预告条，填住页面让出来的位置（不露空白）
+  const peek = document.createElement('div');
+  peek.className = 'pg-peek';
+  peek.setAttribute('aria-hidden', 'true');
+  peek.innerHTML = '<p class="pg-peek-eye"></p><p class="pg-peek-title"></p><p class="pg-peek-tip"><i></i><span></span></p>';
+  body.appendChild(peek);
+  const [peekEye, peekTitle, peekTip] = peek.children;
+  const peekBar = peekTip.firstChild, peekText = peekTip.lastChild;
+  function dragTo(px, dir) {
+    if (!dragMain) return;
+    const t = target(dir);
+    const p = Math.min(1, px / PULL());
+    const off = Math.min(px * .75, PULL() * 1.15);                       // 页面让出的距离（带阻尼）
+    if (peek.dataset.for !== t + dir) {
+      peek.dataset.for = t + dir;
+      peek.dataset.dir = dir > 0 ? 'down' : 'up';
+      peekEye.textContent = String(VIEWS.indexOf(t) + 1).padStart(2, '0') + ' — ' + EN[t];
+      peekTitle.innerHTML = LABEL[t] + '<span>.</span>';
+      peek.classList.add('is-on');
+      body.classList.add('hk-drag');
+    }
+    peek.style.setProperty('--h', off.toFixed(1) + 'px');
+    peek.style.setProperty('--p', p.toFixed(3));
+    peek.classList.toggle('is-ready', p >= 1);
+    peekText.textContent = p >= 1 ? '松手进入' : (dir > 0 ? '继续上滑' : '继续下拉');
+    dragMain.style.transform = 'translate3d(0,' + (dir > 0 ? -off : off).toFixed(1) + 'px,0)';
   }
-  function syncNext() {
-    if (!next) return;
-    const t = target(1);
-    const on = !!t && cur !== 'home' && root.scrollHeight - (root.scrollTop + window.innerHeight) < 80;
-    if (on) next.innerHTML = '下一栏 · ' + LABEL[t] + ' <b aria-hidden="true">→</b>';
-    next.classList.toggle('is-on', on);
-    body.classList.toggle('hk-next-on', on);
-    next.tabIndex = on ? 0 : -1;
+  function dragEnd(go2) {
+    const m = dragMain;
+    dragMain = null;
+    if (!m) return;
+    peek.dataset.for = '';
+    body.classList.remove('hk-drag');
+    if (go2) {
+      m.style.transform = '';
+      peek.classList.remove('is-on', 'is-ready');
+      peek.style.setProperty('--h', '0px');
+      return;
+    }
+    m.style.transition = 'transform .32s cubic-bezier(.2,0,0,1)';
+    m.style.transform = '';
+    peek.classList.add('is-back');
+    peek.style.setProperty('--h', '0px');
+    setTimeout(() => { m.style.transition = ''; peek.classList.remove('is-on', 'is-ready', 'is-back'); }, 340);
   }
-
-  // 触摸
-  let t0 = null;
   window.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) { t0 = null; return; }
-    t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, top: atTop(), bottom: atBottom(), used: false };
+    if (e.touches.length !== 1 || body.dataset.view === 'detail') { t0 = null; return; }
+    t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, top: atTop(), bottom: atBottom(), dir: 0, used: false };
   }, { passive: true });
   window.addEventListener('touchmove', (e) => {
-    if (!t0 || COARSE) return;   // 触屏改用「下一栏」按钮，避免误触
-    if (e.defaultPrevented) { t0.used = true; return; }
-    const dy = e.touches[0].clientY - t0.y;
-    const dir = dy < 0 ? 1 : -1;
-    if ((dir > 0 ? t0.bottom : t0.top) && atEdge(dir) && target(dir) && Math.abs(dy) > 12) showHint(dir, Math.abs(dy) / 120);
+    if (!t0 || t0.used) return;
+    if (e.defaultPrevented) { t0.used = true; dragEnd(false); return; }   // 作品页正在翻作品
+    const dy = e.touches[0].clientY - t0.y, dx = e.touches[0].clientX - t0.x;
+    if (!t0.dir) {
+      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy)) { t0.used = true; return; }      // 横滑交给卡片
+      const dir = dy < 0 ? 1 : -1;
+      if (!(dir > 0 ? t0.bottom : t0.top) || !target(dir) || !settled()) { t0.used = true; return; }
+      t0.dir = dir;
+      dragMain = mains[cur];
+    }
+    if (!atEdge(t0.dir)) { t0.used = true; dragEnd(false); return; }
+    const px = t0.dir > 0 ? Math.max(0, -dy) : Math.max(0, dy);
+    dragTo(px, t0.dir);
   }, { passive: true });
-  window.addEventListener('touchend', (e) => {
-    if (!t0 || t0.used || COARSE) { t0 = null; return; }
-    const t = e.changedTouches[0];
-    const dy = t.clientY - t0.y, dx = t.clientX - t0.x;
-    const dir = dy < 0 ? 1 : -1;
-    const startedAtEdge = dir > 0 ? t0.bottom : t0.top;
-    t0 = null;
-    if (Math.abs(dy) > 120 && Math.abs(dy) > Math.abs(dx) * 1.5 && startedAtEdge && atEdge(dir)) go(dir);
-  }, { passive: true });
+  const touchDone = (e) => {
+    if (!t0) return;
+    const s0 = t0; t0 = null;
+    if (!s0.dir || s0.used) { dragEnd(false); return; }
+    const t = e.changedTouches && e.changedTouches[0];
+    const dy = t ? t.clientY - s0.y : 0;
+    const ok = e.type === 'touchend' && (s0.dir > 0 ? -dy : dy) >= PULL();
+    dragEnd(ok);
+    if (ok) go(s0.dir);
+  };
+  window.addEventListener('touchend', touchDone, { passive: true });
+  window.addEventListener('touchcancel', touchDone, { passive: true });
 
   // 键盘：在尽头按 PageDown / ↓ / 空格
   window.addEventListener('keydown', (e) => {
