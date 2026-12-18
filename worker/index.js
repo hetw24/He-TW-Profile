@@ -76,7 +76,8 @@ export default {
 
       return env.ASSETS.fetch(request);
     } catch (err) {
-      return json({ error: '服务器出错：' + (err && err.message ? err.message : String(err)) }, 500);
+      console.error(err);   // 详细错误只写进 Cloudflare 日志，不返回给访客
+      return json({ error: '服务器出错，请稍后再试' }, 500);
     }
   },
 };

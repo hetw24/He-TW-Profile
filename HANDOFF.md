@@ -1,7 +1,7 @@
 # 项目交接说明（给下一个 AI 的提示词）
 
 > 把这个文件整份发给下一个 AI；它读完就能继续做。
-> 项目目录：`C:\Users\He-TW\Downloads\Project\Home`
+> 项目目录：本仓库根目录
 > 当前阶段：视觉样张已完成，**Astro 正式版 + Cloudflare Workers 后台尚未开始**。
 
 ---
@@ -193,7 +193,7 @@ Home/
 ## 9. 可直接粘贴给下一个 AI 的开场提示
 
 ```text
-你会接手一个个人名片网站项目。工作目录：C:\Users\He-TW\Downloads\Project\Home
+你会接手一个个人名片网站项目。工作目录：本仓库根目录
 请先完整阅读 SPEC.md、PROMPTS.md、sample-v2/ 下的 index.html / gallery/index.html / works/index.html / links/index.html 以及 assets/styles.css，再开始。
 
 已确认的方向：
@@ -253,7 +253,7 @@ Home/
 ## 8. 兴趣页 · 红莲：弑神 动态立绘（sample-v3/gallery/）
 
 - 用户要求：只要「全身」「战斗」两个形态，**点击人物本身**（WebGL 读像素判断点中不透明处；键盘 Enter/空格）1→2、2→1 切换，右下角只有状态提示，没有按钮，不切换时待机；不要射击、不要点人物互动、不要语音和 3D。全部自托管并压缩（部署在 Cloudflare）。
-- 来源：GameKee 详情 API `https://v3.gamekee.com/api/games/nikke/catalog-entries/ick4xz?view=detail`（CDN 防盗链，需带 Referer: https://v3.gamekee.com/ 下载）。贴图是原始图集，无水印。
+- 来源：游戏官方素材（© SHIFT UP），仅作个人非商业展示。
 - 文件（`assets/nikke/`）：
   - `spine-player.min.js/.css`：官方 @esotericsoftware/spine-player 4.1.56（素材是 Spine 4.1.20，已用 spine-core 在 node 里验证能解析）。
   - `c472/stand/`、`c472/cover/`：`model.skel.gz`（gzip，浏览器里用 DecompressionStream 解压；若服务器已自动解压也兼容）、`model.atlas`（页名改为 model.webp）、`model.webp`（质量 90，exact 保留 PMA）。全身 ≈2.6MB，战斗 ≈0.5MB，战斗在第一次切换时才下载。
@@ -274,7 +274,7 @@ Home/
 
 ## 10. v1.3 修正（2026-12-17）
 
-- 浏览器里人物贴图错乱：GameKee 的 SD 包贴图只有 2048×1024，图集却写着 4096×2048。node 里的 CPU 渲染看起来正常，但浏览器里画出来是乱的。现在改用 catalogDisplay.hdSpines 的 HD 素材，图集和贴图尺寸一致：全身 dp-12263，掩体 dp-10245，瞄准 dp-10243。
+- 浏览器里人物贴图错乱：GameKee 的 SD 包贴图只有 2048×1024，图集却写着 4096×2048。node 里的 CPU 渲染看起来正常，但浏览器里画出来是乱的。现在改用 HD 版素材，图集和贴图尺寸一致。
 - 骨骼恢复完整，不再裁剪动画（1.2 的裁剪已撤回）。
 - 全身形态：idle 是形态一（披袍），idle_02 是形态二（拔刀）。action（10.03s）是完整的 1→2→1，按段播放：1→2 播 0–4.8s 后接 idle_02，2→1 播 7.0s 到结尾后接 idle。点击人物触发，其余时间待机。
 - 战斗形态：点击人物在掩体和瞄准之间切换。先在当前骨骼播 to_aim / to_cover，结束时瞬间换到另一套骨骼，再播它的同名过渡，然后待机。不播 aim_fire / reload / hit。两套骨骼原点不同，瞄准的视口比掩体右移 450。
@@ -328,3 +328,4 @@ Home/
 ## 16. 仓库清理（2026-12-18，改为公开仓库）
 - 删除：`sample/`、`sample-v2/`（早期样张）、`sample-v3/assets/nikke/c472/offline-*.js`（双击 html 离线看 Spine 用，约 7.8MB；现在统一用「本地预览.bat」）、`assets/character.jpg`、`assets/archive/`（未引用）。
 - 新增 README.md、LICENSE（MIT，仅代码）。
+- 公开仓库安全检查（2026-12-18）：KV 改为自动创建（wrangler.jsonc 不写 id，package.json 要求 wrangler ≥4.45）；去掉 HANDOFF 里的本机路径和素材下载接口细节；Worker 500 错误不再把内部错误返回给访客；README 加「公开仓库注意事项」。图片 / 视频无 EXIF / 定位信息；仓库无邮箱、token、密钥。

@@ -76,10 +76,9 @@ npx wrangler dev                 # 打开 http://127.0.0.1:8787
 简要步骤（详细见 **[Deploys.md](./Deploys.md)**）：
 
 1. Fork / 推送本仓库到你的 GitHub。
-2. Cloudflare 控制台创建一个 **Workers KV**，把 ID 填进 `wrangler.jsonc` 的 `kv_namespaces`。
-3. **Workers & Pages → Create → Import a repository**，Deploy command 填 `npx wrangler deploy`。
-4. Worker → **Settings → Variables and Secrets** 添加 Secret：`ADMIN_PASSWORD`。
-5. 打开网站，点右上角齿轮，输入密码即可进入设置页。
+2. **Workers & Pages → Create → Import a repository**，Deploy command 填 `npx wrangler deploy`。KV 会在第一次部署时自动创建（配置里不写 ID）。
+3. Worker → **Settings → Variables and Secrets** 添加 Secret：`ADMIN_PASSWORD`。
+4. 打开网站，点右上角齿轮，输入密码即可进入设置页。
 
 ### 环境变量
 
@@ -88,7 +87,15 @@ npx wrangler dev                 # 打开 http://127.0.0.1:8787
 | `ADMIN_PASSWORD` | ✅ | 设置页密码（Secret 类型）。不设置时设置页与写接口关闭 |
 | `SESSION_SECRET` | | 登录 Cookie 签名密钥；不填则由密码派生，改密码即全部下线 |
 
-> ⚠️ 这是公开仓库：**不要**把密码写进任何文件；`.dev.vars` 已在 `.gitignore` 里。KV 的 ID 不是密钥，可以提交。
+> ⚠️ 这是公开仓库：**不要**把密码写进任何文件；`.dev.vars` 已在 `.gitignore` 里；KV 不写 ID，部署时自动创建。
+
+## ✦ 公开仓库注意事项
+
+- 仓库里**没有任何密钥**：设置页密码只在 Cloudflare Secret；KV 不写 ID，部署时自动创建。
+- 真实的邮箱、社交账号、近况请在**线上设置页**填写（存进 KV），不要写进仓库里的 `contact-data.json`，这样仓库一直是干净的模板。
+- 页面上的所有文字（包括 Motto 旁边鼠标悬停才显示的「悄悄话」）都会发给访客浏览器，不要放真正的隐私。
+- 建议在 GitHub 仓库 Settings → Code security 打开 **Secret scanning** 和 **Push protection**，误提交密钥时会被拦下。
+- 绑定自己的域名后，可以在 Worker → Settings → Domains & Routes 关掉 `workers.dev` 地址。
 
 ## ✦ 技术说明
 

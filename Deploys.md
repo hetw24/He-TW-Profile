@@ -33,7 +33,7 @@ Workers KV（命名空间绑定名 CONTENT）：存文字内容 + 后台上传�
 
 | 文件 | 作用 |
 |---|---|
-| `wrangler.jsonc` | Worker 配置：名字、静态目录 `./sample-v3`、KV 绑定、哪些路径先走 Worker |
+| `wrangler.jsonc` | Worker 配置：名字、静态目录 `./sample-v3`、KV 绑定（不含 ID，部署时自动创建）、哪些路径先走 Worker |
 | `worker/index.js` | Worker 代码：设置页密码登录、会话 Cookie、内容 API、KV 读写、上传图片 |
 | `package.json` | 只声明 wrangler，Cloudflare 构建时用 `npx wrangler deploy` |
 | `sample-v3/.assetsignore` | 不上传的文件：本地后台脚本、离线预览用的大文件（约 7.8MB）、没用到的旧图 |
@@ -61,10 +61,9 @@ Workers KV（命名空间绑定名 CONTENT）：存文字内容 + 后台上传�
 2. 把整个 `Home` 文件夹推上去（用 GitHub Desktop 最简单：Add local repository → 选 `Home` → Publish，**取消**勾选 Keep this code private）。
    仓库根目录要能直接看到 `wrangler.jsonc`、`worker/`、`sample-v3/`。
 
-### 4.2 创建 KV
-1. Cloudflare 控制台 → **Storage & Databases → Workers KV** → Create instance → 名字填 `he-tw-content`。
-2. 复制它的 **ID**（一串 32 位字母数字）。
-3. 打开仓库里的 `wrangler.jsonc`，把 `REPLACE_WITH_YOUR_KV_NAMESPACE_ID` 换成这个 ID，提交并推送。（ID 不是密码，放仓库里没问题）
+### 4.2 KV 不用手动创建
+`wrangler.jsonc` 里的 KV 绑定故意**没有写 ID**。第一次部署时 Cloudflare 会自动创建一个名为 `he-tw-home-content` 的 KV 并绑定到 Worker，ID 只在你的 Cloudflare 账号里能看到，不会进仓库；以后每次部署继续用同一个。
+（就算别人知道 KV 的 ID 也读写不了，必须登录你的 Cloudflare 账号或拿到你的 API Token 才行。）
 
 ### 4.3 导入仓库
 1. Cloudflare 控制台 → **Workers & Pages → Create → Import a repository**（第一次会让你授权 GitHub，选「只授权这个仓库」即可）。
@@ -129,7 +128,7 @@ Worker → **Settings → Domains & Routes → Add → Custom domain** → 填 `
 
 ## 8. 常见问题
 - **打开后台显示「后台未启用」**：还没设置 `ADMIN_PASSWORD`，或设置后没点 Deploy。
-- **部署失败提示 KV namespace 不存在**：`wrangler.jsonc` 里的 KV ID 没换，或换错了。
+- **部署提示 KV 已存在（already exists）**：通常是第一次部署中途失败、KV 已建好但 Worker 没上传成功。到 Storage & Databases → Workers KV 删掉 `he-tw-home-content`（里面还没内容）再重新部署即可。
 - **改了内容但页面没变**：浏览器强制刷新（Ctrl+F5）；数据文件本身不缓存。
 - **Worker 名字不一致报错**：Cloudflare 项目名必须和 `wrangler.jsonc` 的 `name` 一样（默认 `he-tw-home`，两边改成同一个即可）。
 - **想回滚**：Worker → Deployments → 选之前的版本 → Rollback。线上内容（KV）不受影响。
