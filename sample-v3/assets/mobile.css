@@ -242,3 +242,9 @@ body.hk-drag .bottom-band { opacity: 0; }
   .nv-quote blockquote { font-size: 15px; }
   .nv-wx > span:nth-child(3) { display: none; }
 }
+@media (max-width: 980px) {
+  .nv-search { gap: 8px; padding: 0 10px; }
+  .nv-search-cmd, .nv-search-k { display: none; }
+  .nv-search input { font-size: 16px; }
+  .nv-eng button { width: 34px; height: 28px; }
+}

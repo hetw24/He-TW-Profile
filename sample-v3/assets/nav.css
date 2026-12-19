@@ -57,7 +57,7 @@
 .nv-cmd b { color: var(--text); font-weight: 400; }
 
 /* ---------- 顶部：头像 + 时钟 + 天气 | 正在听 ---------- */
-.nv-hd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 40px; align-items: center; padding-bottom: 26px; border-bottom: 1px dashed var(--nv-line); }
+.nv-hd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 40px; align-items: center; padding-bottom: 20px; }
 .nv-who { display: flex; align-items: center; gap: 26px; min-width: 0; }
 .nv-av { position: relative; flex: none; width: 96px; height: 96px; }
 .nv-av img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 4.7%; filter: grayscale(1) contrast(1.05); box-shadow: 0 0 0 2px var(--nv-deep), 0 0 0 3px rgba(210, 58, 70, .7); }
@@ -95,7 +95,45 @@
 @keyframes nv-eq { from { height: 3px; } to { height: 10px; } }
 
 /* ---------- 主体：链接运行情况 | 古拉说 + 命令行 ---------- */
-.nv-mn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 40px; padding-top: 24px; }
+.nv-mn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 40px; padding-top: 20px; }
+
+/* ---------- 搜索框：$ search [google|bing|baidu] ______ ---------- */
+.nv-search { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 16px; border: 1px solid var(--nv-line); border-radius: 8px; background: rgba(255, 255, 255, .02); transition: border-color .15s; }
+.nv-search:focus-within { border-color: rgba(210, 58, 70, .55); }
+.nv-search-cmd { color: var(--text); font-weight: 400; }
+.nv-eng { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--nv-line); border-radius: 6px; }
+.nv-eng button { display: grid; place-items: center; width: 30px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--nv-dim); cursor: pointer; transition: color .15s, background-color .15s; }
+.nv-eng svg { width: 14px; height: 14px; }
+.nv-eng button:hover { color: var(--text-muted); }
+.nv-eng button[aria-checked="true"] { background: rgba(210, 58, 70, .18); color: var(--text); }
+.nv-eng button:focus-visible { outline: 1px solid rgba(210, 58, 70, .6); outline-offset: 1px; }
+.nv-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--text); font: 14px var(--font-mono); caret-color: var(--nv-red); }
+.nv-search input::placeholder { color: var(--nv-dim); }
+.nv-search input::-webkit-search-cancel-button { display: none; }
+.nv-search-k { color: var(--nv-dim); font: 11px var(--font-mono); white-space: nowrap; }
+
+/* ---------- 电脑：整个导航页放进一屏，不出现滚动条 ---------- */
+@media (min-width: 981px) and (min-height: 700px) {
+  body.is-navp { height: 100vh; height: 100svh; min-height: 0; padding-top: 0; overflow: hidden; overscroll-behavior: none; }
+  body.is-navp .bottom-band { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; padding: 10px clamp(20px, 4vw, 56px); border-top: 0; background: none; pointer-events: none; }
+  body.is-navp .bottom-band a { pointer-events: auto; }
+  body.is-navp .band-signature { font-size: .82rem; }
+  body.is-navp .band-meta { font-size: 11px; line-height: 1.5; }
+  body.is-navp #nav-main { height: 100%; min-height: 0; padding-top: calc(var(--header-space, 76px) + 8px); padding-bottom: 52px; gap: 10px; }
+}
+@media (min-width: 981px) and (min-height: 700px) and (max-height: 860px) {
+  .nv-body { padding-top: 16px; padding-bottom: 14px; }
+  .nv-hd { padding-bottom: 14px; }
+  .nv-av { width: 80px; height: 80px; }
+  .nv-clock { font-size: 50px; }
+  .nv-mn { padding-top: 14px; }
+  .nv-row { padding-top: 5px; padding-bottom: 5px; }
+  .nv-gura img { width: 112px; }
+  .nv-quote { padding: 10px 16px; }
+  .nv-quote blockquote { font-size: 16px; }
+  .nv-chips { margin-top: 10px; }
+  .nv-prompt { margin-top: 10px; }
+}
 .nv-list { margin-top: 10px; }
 .nv-grp { margin: 14px 0 2px; color: var(--nv-sun); }
 .nv-grp:first-child { margin-top: 0; }

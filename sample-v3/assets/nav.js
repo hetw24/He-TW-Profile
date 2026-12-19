@@ -1,4 +1,4 @@
-/* nav.js v1.1 · v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
+/* nav.js v1.2 · v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
    - 时钟：访客本机时间，每秒走
    - 天气：先用网易定位（国内 IP 走直连，开了 VPN 也大多能拿到真实城市），失败再用 ipinfo；坐标交给 Open-Meteo 查天气。30 分钟内不重复查
    - 正在听：本站 Worker 的 /api/nowplaying（代理 ListenBrainz），30 秒刷新一次，只在本栏目可见时刷新
@@ -258,10 +258,48 @@
     try { localStorage.setItem('hk-quote', JSON.stringify(v)); } catch (e) { /* ignore */ }
   }
 
+  /* ================= 搜索（谷歌 / 必应 / 百度，记住上次选的） ================= */
+  const ENGINES = {
+    google: 'https://www.google.com/search?q=',
+    bing: 'https://www.bing.com/search?q=',
+    baidu: 'https://www.baidu.com/s?wd=',
+  };
+  const engBox = $('nv-eng'), qIn = $('nv-q-in');
+  let eng = 'google';
+  try { if (ENGINES[localStorage.getItem('hk-engine')]) eng = localStorage.getItem('hk-engine'); } catch (e) { /* ignore */ }
+  function setEng(e, save) {
+    if (!ENGINES[e]) return;
+    eng = e;
+    engBox.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.eng === e)));
+    if (save) try { localStorage.setItem('hk-engine', e); } catch (err) { /* ignore */ }
+  }
+  setEng(eng);
+  function search(q, e) {
+    q = String(q || '').trim();
+    if (!q) return false;
+    window.open(ENGINES[e || eng] + encodeURIComponent(q), '_blank', 'noopener');
+    return true;
+  }
+  engBox.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-eng]');
+    if (b) { setEng(b.dataset.eng, true); qIn.focus(); }
+  });
+  qIn.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && !e.shiftKey) {   // Tab 轮换引擎
+      e.preventDefault();
+      const ks = Object.keys(ENGINES);
+      setEng(ks[(ks.indexOf(eng) + 1) % ks.length], true);
+    } else if (e.key === 'Escape') qIn.blur();
+  });
+  $('nv-search').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (search(qIn.value)) qIn.select();
+  });
+
   /* ================= 命令行 ================= */
   const input = $('nv-in'), ghost = $('nv-ghost'), out = $('nv-out'), mode = main.querySelector('.nv-mode');
   const gura = $('nv-gura');
-  const CMDS = ['cd', 'open', 'ls', 'help', 'whoami', 'fortune', 'weather', 'date', 'clear', 'gura', 'sudo', 'exit'];
+  const CMDS = ['cd', 'open', 'ls', 'help', 'google', 'bing', 'baidu', 'whoami', 'fortune', 'weather', 'date', 'clear', 'gura', 'sudo', 'exit'];
   const lines = [];
   function print(html) {
     lines.push(html);
@@ -293,8 +331,14 @@
         else { select(links.indexOf(l)); print('正在打开 ' + esc(l.name) + '/ …'); }
         break;
       }
+      case 'g': case 'google': case 'bing': case 'bd': case 'baidu': {
+        const e2 = { g: 'google', google: 'google', bing: 'bing', bd: 'baidu', baidu: 'baidu' }[c.toLowerCase()];
+        if (!arg) { setEng(e2, true); print('搜索引擎换成 ' + e2); }
+        else { search(arg, e2); print('用 ' + e2 + ' 搜索：' + esc(arg)); }
+        break;
+      }
       case 'ls': print(links.map((l) => esc(l.name) + '/').join('  ') || '（空）'); break;
-      case 'help': print('cd 名字 打开链接 · ls 列出 · fortune 换一句 · weather 刷新天气\nwhoami · date · clear · 还有几个彩蛋'); break;
+      case 'help': print('cd 名字 打开链接 · ls 列出 · g/bing/bd 关键词 搜索\nfortune 换一句 · weather 刷新天气 · whoami · date · clear'); break;
       case 'whoami': {
         const c2 = window.CONTACT_DATA && window.CONTACT_DATA.profile;
         print(esc((c2 && c2.name) || 'He-TW') + ' — ' + esc((c2 && c2.motto) || '淡看云烟随风去，笑拥晨光自怡然'));
@@ -351,6 +395,7 @@
     else if (e.key === 'Enter' && cur >= 0 && t === document.body) { e.preventDefault(); open(links[cur]); }
     else if (/^[1-9]$/.test(e.key) && links[+e.key - 1]) { select(+e.key - 1); open(links[+e.key - 1]); }
     else if (e.key === '/' || e.key === ':') { e.preventDefault(); input.focus(); }
+    else if (e.key === 's') { e.preventDefault(); qIn.focus(); }
   });
 
   /* ================= 启动 ================= */
