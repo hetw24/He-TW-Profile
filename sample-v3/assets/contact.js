@@ -77,12 +77,41 @@
     return a;
   }
 
+  /* ---------- 图片显示范围（v2.6）：缩放 z + 中心点 x/y，和设置页的预览框同一套算法 ---------- */
+  function cropImg(src, c) {
+    c = c || {};
+    const z = Math.min(4, Math.max(1, +c.z || 1));
+    const x = Math.min(100, Math.max(0, c.x == null ? 50 : +c.x));
+    const y = Math.min(100, Math.max(0, c.y == null ? 50 : +c.y));
+    const img = el('img', 'hk-crop'); img.src = assetUrl(src); img.alt = ''; img.decoding = 'async';
+    img.style.objectPosition = x + '% ' + y + '%';
+    img.style.transformOrigin = x + '% ' + y + '%';
+    img.style.setProperty('--z', z);
+    return img;
+  }
+  function crestImg(src, name) {
+    const img = el('img', 'ab-crest'); img.src = assetUrl(src); img.alt = filled(name) ? name + ' 校徽' : ''; img.decoding = 'async';
+    return img;
+  }
+
+  /* ---------- 名片 banner：选中的一段经历（学校 / 公司）的校徽 + 名字，放在座右铭上面（v2.7：不做卡片、校徽保留颜色） ---------- */
+  (() => {
+    const e = (D.education || [])[P.cardEdu];
+    if (!Number.isInteger(P.cardEdu) || !e || !filled(e.name)) return;
+    const motto = document.querySelector('.ab-card-motto');
+    if (!motto) return;
+    const t = el('p', 'ab-card-school');
+    if (filled(e.crest)) t.appendChild(crestImg(e.crest, e.name));
+    t.appendChild(el('span', '', e.name));
+    motto.parentNode.insertBefore(t, motto);
+  })();
+
   /* ---------- 首屏 ---------- */
   document.querySelectorAll('[data-k]').forEach((n) => {
     const v = P[n.dataset.k];
     if (filled(v)) n.textContent = v; else n.hidden = true;
   });
-  if (!filled(P.status)) document.querySelector('.ab-status').hidden = true;
+  if (!filled(P.status) && !window.HK_CLASS_STATUS) document.querySelector('.ab-status').hidden = true;
 
   const mail = document.getElementById('ab-mail');
   const copy = document.getElementById('ab-copy');
@@ -170,7 +199,7 @@
       m.appendChild(document.createTextNode(' ')); m.appendChild(sp);
     }
     tile('MBTI', P.mbti);
-    tile('现在', P.status);
+    const nowTile = tile('现在', P.status); if (nowTile) nowTile.dataset.liveStatus = '';
     if (tiles.childNodes.length) card.appendChild(tiles);
     if (card.childNodes.length) b.appendChild(card);
   });
@@ -198,11 +227,10 @@
     const list = el('div', 'ab-edu');
     (D.education || []).forEach((e) => {
       if (!filled(e.name) && !local) return;
-      const card = el('div', 'ab-edu-card' + (filled(e.image) ? ' has-img' : ''));
-      if (filled(e.image)) {
-        const img = el('img'); img.src = assetUrl(e.image); img.alt = ''; img.decoding = 'async';
-        card.appendChild(img);
-      }
+      const now = /至今|现在|now|present/i.test(String(e.period || ''));   // 正在就读 / 在职：图片默认彩色
+      const card = el('div', 'ab-edu-card' + (filled(e.image) ? ' has-img' : '') + (now ? ' is-now' : ''));
+      if (filled(e.image)) card.appendChild(cropImg(e.image, e.crop));
+      if (filled(e.crest)) { card.appendChild(crestImg(e.crest, e.name)); card.classList.add('has-crest'); }
       const cap = el('div', 'ab-edu-cap');
       if (filled(e.period)) cap.appendChild(el('time', '', e.period));
       cap.appendChild(el('b', '', e.name || '待填写'));

@@ -80,6 +80,29 @@
 
     .img-btn { position: relative; display: grid; place-items: center; width: 120px; height: 76px; margin-top: 18px; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--field) center/cover no-repeat; color: var(--faint); font-size: 12px; cursor: pointer; }
     .img-btn:hover { border-color: var(--red); }
+    .img-col { display: grid; gap: 6px; align-content: start; width: 120px; }
+    .img-col .img-btn { margin-top: 18px; }
+    .img-ops { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .crest-btn:not(.has) { width: auto; padding: 0 10px; }
+    .crest-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 3px; border: 1px dashed var(--line-strong); border-radius: 8px; background: var(--field); color: var(--faint); font-size: 12px; cursor: pointer; }
+    .crest-btn.has { border-style: solid; }
+    .crest-btn img { width: 100%; height: 100%; object-fit: contain; }
+    .crest-btn:hover { border-color: var(--red); }
+    .btn.mini { height: 30px; padding: 0 10px; font-size: 12px; }
+    .inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .inline select { height: 38px; min-width: 220px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; }
+    .cropper { display: grid; grid-template-rows: auto 1fr auto; width: min(620px, 100%); max-height: 100%; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--panel); overflow: hidden; }
+    .crop-body { display: grid; gap: 8px; padding: 14px 18px; overflow: auto; }
+    .crop-tip { margin: 4px 0 0; color: var(--faint); font-size: 12px; }
+    .crop-frame { position: relative; justify-self: center; border-radius: 12px; overflow: hidden; background: #222; }
+    .crop-frame img { width: 100%; height: 100%; object-fit: cover; }
+    .crop-map { position: relative; justify-self: center; max-width: 100%; cursor: crosshair; touch-action: none; user-select: none; }
+    .crop-map img { display: block; max-width: 100%; max-height: 220px; border-radius: 8px; opacity: .6; pointer-events: none; }
+    .crop-box { position: absolute; border: 2px solid var(--red); border-radius: 4px; box-shadow: 0 0 0 9999px rgba(10,11,12,.35); pointer-events: none; }
+    .crop-map { overflow: hidden; border-radius: 8px; }
+    .crop-zoom { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .crop-zoom input { flex: 1; accent-color: var(--red); }
+    .crop-zoom output { width: 44px; color: var(--faint); font-variant-numeric: tabular-nums; }
     .img-btn.has { border-style: solid; color: transparent; }
 
     .group { margin-bottom: 18px; padding: 16px; border: 1px solid var(--line-strong); border-radius: 14px; }
@@ -166,8 +189,8 @@
         fields: [F.icon, F.name('平台', 'GitHub'), { k: 'handle', l: '账号名', em: '显示在名字下面', ph: '@yourname' }, F.url],
         blank: { name: '', handle: '', url: '', icon: '' } },
       { id: 'hobbies', zh: '爱好', en: 'Hobbies', hint: '一行一条。', strings: true },
-      { id: 'education', zh: '经历', en: 'Education', hint: '页面上按顺序横排成三栏（建议：初中、高中、大学）。可以给每一段配一张图（比如学校照片），会做成灰阶卡片背景。',
-        fields: [{ k: 'image', type: 'image' }, { k: 'name', l: '学校 / 阶段', ph: '某某大学' }, { k: 'period', l: '时间', ph: '2022 – 至今' }, { k: 'note', l: '备注', em: '专业等', ph: '计算机科学' }],
+      { id: 'education', zh: '经历', en: 'Education', hint: '页面上按顺序横排成三栏（建议：初中、高中、大学）。可以给每一段配一张背景图（学校 / 公司照片，可点「显示范围」缩放选取），右上角可放校徽或公司 logo（建议上传已抠好的透明 PNG）。「资料」里可以选一段放到名片上。',
+        fields: [{ k: 'image', type: 'image' }, { k: 'name', l: '学校 / 公司', ph: '某某大学' }, { k: 'period', l: '时间', ph: '2022 – 至今' }, { k: 'note', l: '备注', em: '专业等', ph: '计算机科学' }],
         blank: { name: '', period: '', note: '', image: '' } },
       { id: 'devices', zh: '设备', en: 'Devices', hint: '「名称」填型号，「说明」填用途。名称留空的条目线上不显示。',
         fields: [F.icon, F.name('型号', 'iPhone 15 Pro'), F.desc('说明', '主力手机'), F.url],
@@ -186,7 +209,7 @@
         blank: { label: '', value: '', url: '' } },
     ];
     const PROFILE = [
-      ['name', '名字', ''], ['role', '一句话身份', '显示在大标题下面'], ['email', '邮箱', '留空则不显示'], ['status', '状态', '红点后面那行小字'],
+      ['name', '名字', ''], ['role', '一句话身份', '显示在大标题下面'], ['email', '邮箱', '留空则不显示'], ['status', '状态', '红点后面那行小字；会接在课表状态后面'],
       ['motto', '座右铭 Motto', ''], ['mottoSecret', '悄悄话', '鼠标悬停在座右铭后面才显示，可留空'], ['mbti', 'MBTI', '可留空'],
     ];
 
@@ -227,6 +250,13 @@
       let left = '<span class="no">' + String(i + 1).padStart(2, '0') + '</span>';
       if (lead && lead.type === 'icon') left = '<button class="ico-btn" type="button" data-icon="' + path + '" title="换图标">' + iconPreview(item.icon, item.name) + '</button>';
       if (lead && lead.type === 'image') left = '<button class="img-btn' + (item.image ? ' has' : '') + '" type="button" data-image="' + path + '" style="' + (item.image ? 'background-image:url(&quot;' + esc(item.image.startsWith('data:') ? item.image : '../../' + item.image) + '&quot;)' : '') + '">上传配图</button>';
+      if (lead && lead.type === 'image') left = '<div class="img-col">' + left +
+        '<div class="img-ops">' +
+          '<button class="crest-btn' + (item.crest ? ' has' : '') + '" type="button" data-crest="' + path + '" title="' + (item.crest ? '换校徽 / logo' : '上传校徽 / logo（透明 PNG）') + '">' +
+            (item.crest ? '<img alt="" src="' + esc(item.crest.startsWith('data:') ? item.crest : '../../' + item.crest) + '">' : '+ 校徽') + '</button>' +
+          (item.crest ? '<button class="btn icon" type="button" data-clearcrest="' + path + '" title="去掉校徽">⌫</button>' : '') +
+          (item.image ? '<button class="btn mini" type="button" data-crop="' + path + '|crop|' + (4 / 3.4) + '">显示范围</button>' : '') +
+        '</div></div>';
       return '<div class="row">' + left +
         '<div class="fields" style="--n:' + nCols + '">' + plain.map((f) => fieldHtml(f, path, item[f.k])).join('') + '</div>' +
         '<div class="ops">' +
@@ -242,13 +272,27 @@
         '<button class="btn dashed add" type="button" data-add="' + listPath + '|' + sec.id + '">+ 添加一条</button>';
     }
 
+    /* 名片 banner：选一段经历（学校 / 公司），用它的背景图 + 校徽 + 名字，放在名片座右铭上面 */
+    function cardEduHtml() {
+      const list = (data.education || []).map((e, i) => [i, e]).filter(([, e]) => String(e.name || '').trim());
+      const cur = Number.isInteger(data.profile.cardEdu) ? data.profile.cardEdu : -1;
+      const e = data.education[cur];
+      return '<div class="field wide"><label>名片 banner<em>选一段经历，名片座右铭上面显示它的校徽 + 名字</em></label>' +
+        '<div class="inline"><select data-cardedu>' +
+          '<option value="-1">不显示</option>' +
+          list.map(([i, x]) => '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + esc(x.name) +
+            (x.image || x.crest ? '（' + [x.image ? '有背景图' : '', x.crest ? '有校徽' : ''].filter(Boolean).join(' · ') + '）' : '') + '</option>').join('') +
+        '</select>' +
+                '</div></div>';
+    }
+
     function render() {
       const sec = SECTIONS.find((s) => s.id === cur);
       let body = '';
       if (sec.id === 'profile') {
         body = '<div class="cols">' + PROFILE.map(([k, l, em]) =>
           (k === 'motto' ? '</div><div class="cols">' : '') + fieldHtml({ k, l, em }, 'profile', data.profile[k])).join('') + '</div>' +
-          fieldHtml({ k: 'intro', l: '简介', em: '「关于」第一段', type: 'textarea' }, 'profile', data.profile.intro);
+          fieldHtml({ k: 'intro', l: '简介', em: '「关于」第一段', type: 'textarea' }, 'profile', data.profile.intro) + cardEduHtml();
       } else if (sec.strings) {
         const list = data.hobbies;
         body = '<div class="rows">' + list.map((h, i) =>
@@ -275,6 +319,11 @@
     }
 
     /* ---------- 交互 ---------- */
+    app.addEventListener('change', (e) => {
+      if (!e.target.matches('[data-cardedu]')) return;
+      data.profile.cardEdu = +e.target.value; if (!data.profile.bannerCrop) data.profile.bannerCrop = { z: 1, x: 50, y: 50 };
+      markDirty(); render();
+    });
     app.addEventListener('input', (e) => {
       const p = e.target.dataset.path; if (!p) return;
       set(p, e.target.value); markDirty();
@@ -308,24 +357,82 @@
       if (d.addgroup !== undefined) { data.tools.push({ group: '', items: [] }); markDirty(); render(); return; }
       if (d.icon) { openPicker(d.icon); return; }
       if (d.image) { pickImage(d.image); return; }
+      if (d.crest) { pickImage(d.crest, 'crest'); return; }
+      if (d.clearcrest) { set(d.clearcrest + '.crest', ''); markDirty(); render(); return; }
+      if (d.crop) { const [p, k, a, src] = d.crop.split('|'); openCrop(p, k, +a, src || p + '.image'); return; }
       if (d.clearimg) { set(d.clearimg + '.image', ''); markDirty(); render(); }
     });
 
     /* 经历配图：前端先压成 webp（最长边 1200） */
-    function pickImage(path) {
+    function pickImage(path, kind) {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
       inp.onchange = () => {
         const f = inp.files[0]; if (!f) return;
         const img = new Image();
         img.onload = () => {
-          const s = Math.min(1, 1200 / Math.max(img.width, img.height));
+          const crest = kind === 'crest';
+          const s = Math.min(1, (crest ? 256 : 1200) / Math.max(img.width, img.height));
           const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          set(path + '.image', c.toDataURL('image/webp', .82)); URL.revokeObjectURL(img.src); markDirty(); render();
+          if (crest) set(path + '.crest', c.toDataURL('image/png'));   // 校徽：保留透明背景
+          else { set(path + '.image', c.toDataURL('image/webp', .82)); set(path + '.crop', { z: 1, x: 50, y: 50 }); }
+          URL.revokeObjectURL(img.src); markDirty(); render();
         };
         img.src = URL.createObjectURL(f);
       };
       inp.click();
+    }
+
+    /* ---------- 显示范围：上面是效果预览，下面是整张图 + 亮框（框里就是显示的部分）
+       拖动缩放条 / 在任一处滚轮缩放；在整张图上点或拖动亮框选位置。和网站用同一套算法（object-position + scale）。 ---------- */
+    function openCrop(path, key, aspect, srcPath) {
+      const src0 = get(srcPath); if (!src0) return;
+      const src = src0.startsWith('data:') ? src0 : '../../' + src0;
+      const old = get(path + '.' + key) || {};
+      let z = +old.z || 1, x = old.x == null ? 50 : +old.x, y = old.y == null ? 50 : +old.y;
+      modal.innerHTML =
+        '<div class="modal" data-close><div class="cropper" role="dialog" aria-label="调整显示范围">' +
+          '<div class="picker-head"><b>调整显示范围</b><span class="spacer"></span><button class="btn icon" type="button" data-close>✕</button></div>' +
+          '<div class="crop-body">' +
+            '<p class="crop-tip">预览（网站上看到的样子）</p>' +
+            '<div class="crop-frame" style="aspect-ratio:' + aspect + ';width:min(100%,' + Math.round(240 * aspect) + 'px)"><img alt="" src="' + esc(src) + '"></div>' +
+            '<p class="crop-tip">整张图：点击或拖动亮框选择显示的部分，滚轮或下面的滑块缩放</p>' +
+            '<div class="crop-map"><img alt="" src="' + esc(src) + '"><i class="crop-box"></i></div>' +
+            '<label class="crop-zoom">缩放 <input type="range" min="1" max="4" step="0.01" value="' + z + '"><output></output></label>' +
+          '</div>' +
+          '<div class="picker-foot"><button class="btn" type="button" data-reset>重置</button><span class="spacer"></span><button class="btn" type="button" data-close>取消</button><button class="btn primary" type="button" data-ok>确定</button></div>' +
+        '</div></div>';
+      const fimg = modal.querySelector('.crop-frame img'), map = modal.querySelector('.crop-map'), box = modal.querySelector('.crop-box');
+      const range = modal.querySelector('.crop-zoom input'), out = modal.querySelector('.crop-zoom output');
+      let R = 1;
+      const win = () => {   // 可见部分占整张图的比例（宽、高）
+        const fw = R > aspect ? aspect / R : 1, fh = R > aspect ? 1 : R / aspect;
+        return [fw / z, fh / z];
+      };
+      const draw = () => {
+        fimg.style.objectPosition = x + '% ' + y + '%'; fimg.style.transformOrigin = x + '% ' + y + '%'; fimg.style.transform = 'scale(' + z + ')';
+        const [w, h] = win(), X = x / 100, Y = y / 100;
+        box.style.left = X * (1 - w) * 100 + '%'; box.style.top = Y * (1 - h) * 100 + '%';
+        box.style.width = w * 100 + '%'; box.style.height = h * 100 + '%';
+        range.value = z; out.textContent = Math.round(z * 100) + '%';
+      };
+      const mapImg = map.querySelector('img');
+      const ready = () => { R = (mapImg.naturalWidth / mapImg.naturalHeight) || 1; draw(); };
+      if (mapImg.complete) ready(); else mapImg.onload = ready;
+      const zoomTo = (v) => { z = Math.min(4, Math.max(1, Math.round(v * 100) / 100)); draw(); };
+      range.oninput = () => zoomTo(+range.value);
+      modal.querySelector('.crop-body').addEventListener('wheel', (e) => { e.preventDefault(); zoomTo(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+      const moveTo = (e) => {   // 让亮框中心对准指针位置
+        const r = mapImg.getBoundingClientRect(), [w, h] = win();
+        const cx = (e.clientX - r.left) / r.width, cy = (e.clientY - r.top) / r.height;
+        const L = Math.min(1 - w, Math.max(0, cx - w / 2)), T = Math.min(1 - h, Math.max(0, cy - h / 2));
+        x = w < 1 ? Math.round(L / (1 - w) * 1000) / 10 : 50; y = h < 1 ? Math.round(T / (1 - h) * 1000) / 10 : 50; draw();
+      };
+      map.addEventListener('pointerdown', (e) => { map.setPointerCapture(e.pointerId); moveTo(e); map.onpointermove = moveTo; });
+      map.addEventListener('pointerup', () => { map.onpointermove = null; });
+      modal.querySelector('[data-reset]').onclick = () => { z = 1; x = 50; y = 50; draw(); };
+      modal.querySelector('[data-ok]').onclick = () => { set(path + '.' + key, { z, x, y }); markDirty(); modal.innerHTML = ''; render(); };
+      modal.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', (e) => { if (e.target === n) modal.innerHTML = ''; }));
     }
 
     /* ---------- 图标选择器 ---------- */

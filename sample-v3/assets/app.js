@@ -282,7 +282,7 @@
   }).then(step);
   const started = performance.now();
   const all = Promise.all(list.map(one));
-  const timeout = new Promise((r) => setTimeout(r, 12000));          // 网太慢也最多等 12 秒
+  const timeout = new Promise((r) => setTimeout(r, 8000));           // 网太慢也最多等 8 秒（没下完的继续在后台下）
   const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   Promise.race([Promise.all([all, fonts]), timeout]).then(() => {
     const wait = Math.max(0, 450 - (performance.now() - started));    // 太快时也让 loading 停留一下，不闪
@@ -298,6 +298,20 @@
       warmAdmin();
     }, wait);
   });
+
+  // ---------- 网络不稳（手机 4G / 跨境）时，图片加载失败自动重试两次 ----------
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.src) return;
+    const n = +(img.dataset.retry || 0);
+    if (n >= 2) return;
+    img.dataset.retry = n + 1;
+    setTimeout(() => {
+      const u = new URL(img.src, location.href);
+      u.searchParams.set('r', n + 1);
+      img.src = u.href;
+    }, 1200 * (n + 1));
+  }, true);
 
   // ---------- 已登录设置页的话，空闲时把设置页也存到本地（点齿轮秒开） ----------
   function warmAdmin() {

@@ -299,10 +299,20 @@ async function cleanContact(p, ctx, lib) {
   const profile = {};
   for (const k of ['name', 'role', 'intro', 'motto', 'mottoSecret', 'mbti', 'status', 'email']) profile[k] = s(pr[k], k === 'intro' ? 400 : 120);
   if (profile.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(profile.email)) throw new Error('邮箱格式不对');
+  // 图片显示范围（v2.6）（缩放 z 1–4，中心点 x/y 0–100%）
+  const crop = (c) => {
+    const n = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : d; };
+    c = c && typeof c === 'object' ? c : {};
+    return { z: n(c.z, 1, 4, 1), x: n(c.x, 0, 100, 50), y: n(c.y, 0, 100, 50) };
+  };
+  // 名片上显示哪一段经历（学校 / 公司）：序号，-1 = 不显示
+  profile.classUrl = /^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/.test(String(pr.classUrl || '').trim()) ? String(pr.classUrl).trim().slice(0, 200) : '';
+  profile.cardEdu = Number.isInteger(pr.cardEdu) && pr.cardEdu >= 0 && pr.cardEdu < 12 ? pr.cardEdu : -1;
+  profile.bannerCrop = crop(pr.bannerCrop);
   const education = [];
   for (const [i, it] of (Array.isArray(p.education) ? p.education : []).slice(0, 12).entries()) {
     if (it && typeof it === 'object') {
-      education.push({ name: s(it.name, 60), period: s(it.period, 40), note: s(it.note, 120), image: await keepOrUpload(it.image, ctx, 'e' + i, 'webp|jpeg|png', MAX_IMAGE) });
+      education.push({ name: s(it.name, 60), period: s(it.period, 40), note: s(it.note, 120), image: await keepOrUpload(it.image, ctx, 'e' + i, 'webp|jpeg|png', MAX_IMAGE), crop: crop(it.crop), crest: await keepOrUpload(it.crest, ctx, 'c' + i, 'webp|png', MAX_IMAGE) });
     }
   }
   const tools = [];

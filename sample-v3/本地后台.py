@@ -249,13 +249,31 @@ def clean_contact(p):
                ("name", "role", "intro", "motto", "mottoSecret", "mbti", "status", "email")}
     if profile["email"] and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", profile["email"]):
         raise ValueError("邮箱格式不对")
+
+    def _crop(c):
+        c = c if isinstance(c, dict) else {}
+        def n(v, lo, hi, d):
+            try:
+                v = float(v)
+            except (TypeError, ValueError):
+                return d
+            return min(hi, max(lo, round(v, 2))) if v == v else d
+        return {"z": n(c.get("z"), 1, 4, 1), "x": n(c.get("x"), 0, 100, 50), "y": n(c.get("y"), 0, 100, 50)}
+    cu = str(pr.get("classUrl") or "").strip()
+    profile["classUrl"] = cu[:200] if re.match(r"^https://[\w.-]+(:\d+)?(/[\w./-]*)?$", cu) else ""
+    ce = pr.get("cardEdu")
+    profile["cardEdu"] = ce if isinstance(ce, int) and not isinstance(ce, bool) and 0 <= ce < 12 else -1
+    profile["bannerCrop"] = _crop(pr.get("bannerCrop"))
     edu = []
     for i, it in enumerate((p.get("education") or [])[:12]):
         if isinstance(it, dict):
             edu.append({"name": _s(it.get("name"), 60), "period": _s(it.get("period"), 40),
                         "note": _s(it.get("note"), 120),
                         "image": _save_blob(str(it.get("image") or ""), CIMG_DIR, "assets/contact/",
-                                            "e%d" % i, "webp|jpeg|png", MAX_IMAGE_BYTES)})
+                                            "e%d" % i, "webp|jpeg|png", MAX_IMAGE_BYTES),
+                        "crop": _crop(it.get("crop")),
+                        "crest": _save_blob(str(it.get("crest") or ""), CIMG_DIR, "assets/contact/",
+                                            "c%d" % i, "webp|png", MAX_IMAGE_BYTES)})
     tools = []
     for g in (p.get("tools") or [])[:12]:
         if isinstance(g, dict):

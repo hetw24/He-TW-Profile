@@ -202,3 +202,11 @@ body.hk-drag .bottom-band { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .site-header, .site-header::before { transition: none; }
 }
+
+/* v1.4 经历校徽（手机）：没背景图的紧凑条里校徽缩小、竖直居中；有图的卡片右上角 */
+@media (max-width: 620px) {
+  .ab-edu-card:not(.has-img) img.ab-crest { width: 28px; inset: 50% 14px auto auto; transform: translateY(-50%); }
+  .ab-edu-card:not(.has-img):hover img.ab-crest { transform: translateY(-50%); }
+  .ab-edu-card.has-crest:not(.has-img) .ab-edu-cap { padding-right: 40px; }
+  .ab-edu-card.has-img img.ab-crest { width: 38px; inset: 12px 12px auto auto; }
+}

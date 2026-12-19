@@ -378,3 +378,24 @@ Home/
 - 安全区：viewport-fit=cover + env(safe-area-inset-*)；高度用 svh。
 - 首页人物：原图比例与手机屏幕几乎一致，脸靠左是原画构图，未改。
 - 测试：/workspace/work/shots.py（390 / 360 / 768 截图 + 点击区 / 小字统计）、mobint.py（交互）。sw VERSION v6。
+
+## 24. 手机加载 v2.5（2026-12-18，sw v8 + app.js v1.5）
+- sw.js：页面本身改为「先要最新（3 秒超时）再用本地」，更新后第一次打开就是新版；安装时其它文件走 HTTP 缓存（cache: 'default'），不再把刚下载的图片再下一遍；后台更新失败时再请求一次，不直接返回错误。
+- app.js：图片加载失败自动重试两次（1.2s / 2.4s，加 ?r=）；开场 loading 最长 8 秒（原 12 秒），没下完的继续后台下。
+- 线上实测（美国节点）：首屏全部资源约 0.8MB / 27 个请求，均 200。用户在国内，Cloudflare 免费版在大陆常绕路美国，慢和偶发失败主要来自线路；根治需国内 CDN（要 ICP 备案）。
+
+## 25. 经历图片 / 校徽 / 名片 banner v2.6（2026-12-19，contact.js v2.6、contact.css v2.8、mobile.css v1.4、sw v9）
+- 数据：education[i] 新增 `crop {z 1–4, x 0–100, y 0–100}`（图片显示范围）和 `crest`（校徽 / 公司 logo，设置页转成透明 PNG，最长边 256）；profile 新增 `cardEdu`（名片显示哪段经历的序号，-1 不显示）和 `bannerCrop`。Worker 与 本地后台.py 都已校验。
+- 显示：图片用 object-fit:cover + object-position x% y% + transform scale(z)（origin 同 x/y）。经历文字移到左上角，渐变改为从上往下；校徽在右上角（灰阶 + 阴影，悬停恢复彩色；手机无图紧凑条里缩小居中）。名片 banner 在座右铭上面：选中经历的背景图 + 校徽 + 名字 + 备注。
+- 设置页：经历每行「上传配图 / + 校徽 / 显示范围」；「显示范围」弹窗：上方效果预览，下方整张图 + 红框（点 / 拖选位置），滑块或滚轮缩放。资料页底部「名片 banner」下拉选择 + 「banner 显示范围」。
+- v2.7（同日修改，contact.js v2.7、contact.css v2.9、sw v10）：名片 banner 改为只显示校徽 + 校名（不做卡片、无背景图），校徽一律保留原色；时间含「至今」的那段经历背景图默认彩色（`.is-now`）；设置页显示范围预览改为彩色，去掉「banner 显示范围」按钮（bannerCrop 字段保留不用）。
+
+## 26. 状态跟随课表（2026-12-19，class-status.js v1.0、sw v11）
+- 设置页「资料 → 课表网址」（profile.classUrl，必须 https）。填了以后 assets/class-status.js 读 `课表网址/api/timetable`（课表站已开 CORS *，不用给课表站加路由），按北京时间每 30 秒算一次，10 分钟重新拉课表。
+- 规则：周六日 →「周末休息中 · 放假」；不在任何学期周次内（开学日期 startDate + 最大周数）→「假期中 · 放假」；当天课程按 day / period / weeks 过滤，节次时间与课表站一致（08:00-09:40、10:00-11:40、13:20-15:00、15:20-17:00、18:00-19:40、19:50-20:35）。上课中显示课名和下课时间；课间显示下节；上完 / 没课分别提示。
+- 显示在红点那行（后面接原「状态」的后半句）和「关于」里的「现在」小卡片；上课中红点闪烁，其它灰点。读不到课表就保持原状态文字。不显示教室和老师。
+- v1.2（同日改，class-status.js v1.2、contact.js v2.9、sw v13）：用户要求课表写死。课程（课名 / 星期 / 大节 / 周次）和节次时间写在 class-status.js 的 TERMS / PERIODS，第一大节改为 06:30 开始（其它不变）；每周有哪些课按 weeks 字段区分。周数：页面打开时读课表网站 /api/timetable 的 startDate（每小时再同步一次），读不到用写死的 startDate。设置页「课表网址」字段已去掉（worker / 本地后台 仍兼容 classUrl，不再使用）。
+- v1.4（同日改，class-status.js v1.4、sw v15）：课程和开学日期改回从课表站读（换学期自动跟上），节次时间仍写死（第一大节 06:30）。本地 localStorage「hk-class-tt」只存一份 {text, terms}：打开页面先用它立刻显示；随后拉 /api/timetable（no-store，约 2KB），内容和本地一样就不动，不一样就整份替换。课表站没有 ETag，所以「检查」本身要下载这 2KB；若要不变时零下载，需给课表站加 ETag / 版本号。每小时或页面重新可见且超过 10 分钟时再检查。
+- class-status.js v1.5（sw v16）：检查课表改用 cache:'no-cache'，配合课表站新加的 ETag，课表没变时只拿 304。课表站安全版另外交付（timetable-secure.zip：Worker 写操作验 Secret 密码 + /api/verify + 限流 + ETag；admin.html 去掉硬编码密码）。
+- class-status.js v1.6（sw v17）：状态只显示三个字：上课中 / 已下课（课间、上完、当天没课）/ 放假中（周末、学期外），不再接「状态」原文。
+- contact.css v3.1（sw v18）：上课中红点闪烁 + 红字；已下课绿点绿字；放假中灰蓝点灰蓝字。

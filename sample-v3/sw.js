@@ -6,7 +6,7 @@
    - 内容数据（contact-data.js / works-data.js）优先拿最新的，断网时用本地那份
    - 其它文件：先用本地的（秒开），同时在后台悄悄更新，下次打开就是新版
    改了网站后不用管这里；想让所有访客立刻丢掉旧缓存，把 VERSION 加一即可。 */
-const VERSION = 'v7';
+const VERSION = 'v18';
 const CACHE = 'he-tw-' + VERSION;
 const PAGES = ['/'];   // v2：整站只有一个页面
 // v3：设置页的页面框架也预存（只是界面代码，公开仓库里本来就有；资料读写都走 /api，仍然要密码）。
@@ -27,9 +27,11 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE);
     const found = new Set(PAGES.map((p) => new URL(p, self.location.origin).href));
     const texts = [];
+    // v8：页面本身要最新的；其它文件优先用浏览器刚下载过的那份（HTTP 缓存），不再重复下载一遍
     const grab = async (href) => {
       try {
-        const res = await fetch(href, { cache: 'no-cache' });
+        const isPage = PAGES.some((p) => href === new URL(p, self.location.origin).href);
+        const res = await fetch(href, { cache: isPage ? 'no-cache' : 'default' });
         if (!res.ok || res.redirected) return null;
         await cache.put(href, res.clone());
         return res;
@@ -124,6 +126,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 页面本身（v8）：先要最新的（最多等 3 秒），拿不到再用本地的 —— 更新后第一次打开就是新版，不用刷新两次
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await Promise.race([
+          fetch(req, { cache: 'no-cache' }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000)),
+        ]);
+        if (res.ok && !res.redirected) cache.put(new URL(url.pathname, url.origin).href, res.clone());
+        return res;
+      } catch (e) {
+        return (await cache.match(new URL(url.pathname, url.origin).href)) ||
+          (await cache.match(new URL('/', url.origin).href)) || fetch(req);
+      }
+    })());
+    return;
+  }
+
   // 其它：本地优先（秒开），后台更新
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
@@ -135,6 +156,6 @@ self.addEventListener('fetch', (event) => {
     }).catch(() => null);
     if (hit) { event.waitUntil(update); return hit; }
     const res = await update;
-    return res || (req.mode === 'navigate' ? (await cache.match(new URL('/', url.origin).href)) : null) || Response.error();
+    return res || fetch(req);   // v8：后台那次失败就再试一次，不直接报错
   })());
 });
