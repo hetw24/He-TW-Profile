@@ -433,3 +433,4 @@ Home/
 - v7.9（2026-12-19，nav.js v1.5、nav.css v1.6、mobile.css v1.7、sw v32）：播放进度从播放卡片移到终端底部状态栏——`#nv-prog` 状态栏顶边 1px 红线（宽度=进度，1 秒线性过渡），右下角 `#nv-pct`「♪ 42%」（vim 风），鼠标放状态栏上 title 显示 1:30 / 3:33；不在播放时隐藏。
 - v8.0（2026-12-19，nav.js v1.6、nav.css v1.7、sw v33）：命令输出固定两行高（最近的命令 + 结果，超长省略号、title 看全文），一言 / 正在听等内容变化不再重算缩放，只在窗口大小变化时重算；一言 2 行截断 + 固定最小高，播放卡片「最近」固定两行高；古拉 128px（矮屏 100px）。
 - v8.1（2026-12-19，nav.js v1.7、sw v34）：省请求——前端正在播放时按「剩余时长+2.5 秒」安排下次查询（5–60 秒），不播放 2 分钟一次，页面不可见完全不查；Worker /api/nowplaying 边缘缓存 10 秒，ListenBrainz 结果单独缓存 2 分钟，导航数据在 Worker 内存缓存 60 秒（后台保存清空）。
+- v8.2（2026-12-19，nav.js v1.8、sw v35）：一言不再联网——assets/nav/quotes.js（window.NAV_QUOTES，来自 sentences-bundle.hitokoto.cn 的 d/i/k 类 ≤30 字，2307 句，约 200KB / gzip 89KB，格式 [句子, 出处, 作者]）。每天按日期固定一句（所有人相同），点古拉 / fortune 随机换；去掉 v1.hitokoto.cn 请求和 preconnect。更新语句库：重新下载 bundle 生成 quotes.js 即可。

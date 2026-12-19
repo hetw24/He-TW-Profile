@@ -1,4 +1,4 @@
-/* nav.js v1.7 · v1.7 正在听按歌曲剩余时间安排下次查询（播放中最多 60 秒一次、不播放 2 分钟一次）· v1.6 v1.6 命令输出固定两行、内容变化不再重算缩放（只在窗口大小变化时）· v1.5 v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
+/* nav.js v1.8 · v1.8 一言改用本地语句库 assets/nav/quotes.js（不联网）· v1.7 v1.7 正在听按歌曲剩余时间安排下次查询（播放中最多 60 秒一次、不播放 2 分钟一次）· v1.6 v1.6 命令输出固定两行、内容变化不再重算缩放（只在窗口大小变化时）· v1.5 v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
    - 时钟：访客本机时间，每秒走
    - 天气：先用网易定位（国内 IP 走直连，开了 VPN 也大多能拿到真实城市），失败再用 ipinfo；坐标交给 Open-Meteo 查天气。30 分钟内不重复查
    - 正在听：本站 Worker 的 /api/nowplaying（代理 ListenBrainz），30 秒刷新一次，只在本栏目可见时刷新
@@ -235,43 +235,24 @@
   }
 
   /* ================= 每日一言 ================= */
-  const LOCAL_Q = [
-    ['人生到处知何似，应似飞鸿踏雪泥。', '苏轼《和子由渑池怀旧》'],
-    ['没必要的事不做，必须做的事尽快做。', '折木奉太郎《冰菓》'],
-    ['行到水穷处，坐看云起时。', '王维《终南别业》'],
-    ['a.', 'Gawr Gura'],
+  const LOCAL_Q = [   // 语句库没加载到时的备用
+    ['人生到处知何似，应似飞鸿踏雪泥。', '和子由渑池怀旧', '苏轼'],
+    ['没必要的事不做，必须做的事尽快做。', '冰菓', '折木奉太郎'],
+    ['行到水穷处，坐看云起时。', '终南别业', '王维'],
   ];
-  // 打开就先显示上次存的那句（不等网络），后台再换成今天的；还会预取「下一句」，点古拉时直接换、不用等
-  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
-  const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  // 一言来自本地语句库 assets/nav/quotes.js（不联网、秒出）：每天一句（按日期固定，所有人同一句），点古拉随机换
+  const QS = Array.isArray(window.NAV_QUOTES) && window.NAV_QUOTES.length ? window.NAV_QUOTES : LOCAL_Q;
+  const fmt = (x) => ({ q: x[0], a: '—— ' + [x[2], x[1] ? '《' + x[1] + '》' : ''].filter(Boolean).join(' ') });
   function showQ(v) { $('nv-q').textContent = v.q; $('nv-qa').textContent = v.a; }
-  async function getQ() {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 3500);
-    try {
-      const r = await (await fetch('https://v1.hitokoto.cn/?c=d&c=i&c=k&max_length=30', { signal: ctl.signal })).json();
-      return { q: r.hitokoto, a: '—— ' + [r.from_who, r.from ? '《' + r.from + '》' : ''].filter(Boolean).join(' ') };
-    } catch (e) { return null; } finally { clearTimeout(t); }
-  }
-  const randomLocal = () => { const x = LOCAL_Q[Math.floor(Math.random() * LOCAL_Q.length)]; return { q: x[0], a: '—— ' + x[1] }; };
-  async function prefetchNext() { const n = await getQ(); if (n) store('hk-quote-next', n); }
-  let qBusy = false;
-  async function fortune(force) {
-    const today = new Date().toDateString();
-    const cur = load('hk-quote');
-    if (!force) {
-      if (cur) showQ(cur);                       // 先显示，哪怕是昨天的
-      if (cur && cur.day === today) { if (!load('hk-quote-next')) prefetchNext(); return; }
+  let qi = -1;
+  function fortune(force) {
+    if (force) { let i; do { i = Math.floor(Math.random() * QS.length); } while (QS.length > 1 && i === qi); qi = i; }
+    else {
+      const d = new Date();
+      const n = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
+      qi = (n * 2654435761 >>> 0) % QS.length;     // 打乱一下，免得每天挨着出
     }
-    if (qBusy) return;
-    qBusy = true;
-    let v = load('hk-quote-next');               // 有预取的就直接用
-    if (v) { try { localStorage.removeItem('hk-quote-next'); } catch (e) { /* ignore */ } }
-    else { if (!cur) showQ(randomLocal()); v = (await getQ()) || randomLocal(); }
-    v.day = today;
-    showQ(v); store('hk-quote', v);
-    qBusy = false;
-    prefetchNext();
+    showQ(fmt(QS[qi]));
   }
 
   /* ================= 搜索（谷歌 / 必应 / 百度，记住上次选的） ================= */
