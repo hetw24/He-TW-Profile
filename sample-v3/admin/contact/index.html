@@ -88,6 +88,9 @@
     .crest-btn.has { border-style: solid; }
     .crest-btn img { width: 100%; height: 100%; object-fit: contain; }
     .crest-btn:hover { border-color: var(--red); }
+    .sub-title { margin: 36px 0 4px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 18px; font-weight: 500; }
+    .sub-title small { margin-left: 8px; color: var(--faint); font-family: var(--mono, monospace); font-size: 11px; letter-spacing: .1em; }
+    .sub-hint { margin: 0 0 14px; color: var(--faint); font-size: 12px; line-height: 1.7; }
     .btn.mini { height: 30px; padding: 0 10px; font-size: 12px; }
     .inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .inline select { height: 38px; min-width: 220px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; }
@@ -184,7 +187,7 @@
       url: { k: 'url', l: '链接', em: '可留空', ph: 'https://' },
     };
     const SECTIONS = [
-      { id: 'profile', zh: '资料', en: 'Profile', hint: '首屏和「关于」一节的内容。邮箱留空时线上不显示邮箱。' },
+      { id: 'profile', zh: '资料/考试', en: 'Profile', hint: '首屏和「关于」一节的内容。邮箱留空时线上不显示邮箱。最下面是考试安排。' },
       { id: 'socials', zh: '社交', en: 'Social', hint: '链接留空的平台线上不显示。点左边的图标方块可以换图标，图标库里有 GitHub、Bilibili、Discord、Telegram、微博、知乎、小红书、Steam、YouTube 等，也可以上传自己的。',
         fields: [F.icon, F.name('平台', 'GitHub'), { k: 'handle', l: '账号名', em: '显示在名字下面', ph: '@yourname' }, F.url],
         blank: { name: '', handle: '', url: '', icon: '' } },
@@ -204,12 +207,15 @@
       { id: 'history', zh: '关于本站', en: 'About Site', hint: '建站时间轴（新的放最上面），下面的「致谢 / 技术栈」在下一节。',
         fields: [{ k: 'date', l: '日期', ph: '2026-12-18' }, { k: 'title', l: '标题' }, F.url, { k: 'body', l: '内容', type: 'textarea', wide: true }],
         blank: { date: new Date().toISOString().slice(0, 10), title: '', body: '', url: '' }, top: true },
+      { id: 'exams', inProfile: true, zh: '考试', en: 'Exams', hint: '期末考试的日期和时间。考试时间段里联系页状态显示「考试中」，结课后到最后一门考完之间显示「备考中」，考完显示「放假中」。考完可以删掉。',
+        fields: [{ k: 'date', l: '日期', ph: '2027-01-05' }, { k: 'start', l: '开始', ph: '09:00' }, { k: 'end', l: '结束', ph: '11:00' }, { k: 'name', l: '科目', em: '可留空，不会显示', ph: '高等数学' }],
+        blank: { date: '', start: '', end: '', name: '' } },
       { id: 'credits', zh: '技术栈', en: 'Credits', hint: '显示在「关于本站」最下面的两列小字。',
         fields: [{ k: 'label', l: '类别', ph: '托管' }, { k: 'value', l: '内容', ph: 'Cloudflare Workers' }, F.url],
         blank: { label: '', value: '', url: '' } },
     ];
     const PROFILE = [
-      ['name', '名字', ''], ['role', '一句话身份', '显示在大标题下面'], ['email', '邮箱', '留空则不显示'], ['status', '状态', '红点后面那行小字；会接在课表状态后面'],
+      ['name', '名字', ''], ['role', '一句话身份', '显示在大标题下面'], ['email', '邮箱', '留空则不显示'], ['status', '状态', '读不到课表时，红点后面显示这行'],
       ['motto', '座右铭 Motto', ''], ['mottoSecret', '悄悄话', '鼠标悬停在座右铭后面才显示，可留空'], ['mbti', 'MBTI', '可留空'],
     ];
 
@@ -292,7 +298,9 @@
       if (sec.id === 'profile') {
         body = '<div class="cols">' + PROFILE.map(([k, l, em]) =>
           (k === 'motto' ? '</div><div class="cols">' : '') + fieldHtml({ k, l, em }, 'profile', data.profile[k])).join('') + '</div>' +
-          fieldHtml({ k: 'intro', l: '简介', em: '「关于」第一段', type: 'textarea' }, 'profile', data.profile.intro) + cardEduHtml();
+          fieldHtml({ k: 'intro', l: '简介', em: '「关于」第一段', type: 'textarea' }, 'profile', data.profile.intro) + cardEduHtml() +
+          (() => { const ex = SECTIONS.find((x) => x.id === 'exams');
+            return '<h3 class="sub-title">考试 <small>Exams</small></h3><p class="sub-hint">' + esc(ex.hint) + '</p>' + listHtml(ex, 'exams'); })();
       } else if (sec.strings) {
         const list = data.hobbies;
         body = '<div class="rows">' + list.map((h, i) =>
@@ -314,7 +322,7 @@
         body = listHtml(sec, sec.id);
       }
       app.innerHTML = '<div class="wrap"><aside class="nav"><p>联系页内容</p>' +
-        SECTIONS.map((s) => '<button type="button" data-sec="' + s.id + '" class="' + (s.id === cur ? 'on' : '') + '">' + esc(s.zh) + '<small>' + esc(s.en) + '</small></button>').join('') +
+        SECTIONS.filter((s) => !s.inProfile).map((s) => '<button type="button" data-sec="' + s.id + '" class="' + (s.id === cur ? 'on' : '') + '">' + esc(s.zh) + '<small>' + esc(s.en) + '</small></button>').join('') +
         '</aside><section class="edit"><h2>' + esc(sec.zh) + '</h2><p class="hint">' + esc(sec.hint) + '</p>' + body + '</section></div>';
     }
 
@@ -569,7 +577,7 @@
           fetch('../../assets/icons-lib.json').then((r) => r.json()),
         ]);
         LIB = lib;
-        data = Object.assign({ profile: {}, hobbies: [], education: [], tools: [], devices: [], socials: [], gossips: [], history: [], credits: [] }, d);
+        data = Object.assign({ profile: {}, hobbies: [], education: [], tools: [], devices: [], socials: [], gossips: [], history: [], credits: [], exams: [] }, d);
         data.profile = Object.assign({ name: '', role: '', intro: '', motto: '', mottoSecret: '', mbti: '', status: '', email: '' }, data.profile);
         setStatus(data.updated ? '上次保存 ' + data.updated : '已读取');
         render();

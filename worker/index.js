@@ -331,6 +331,13 @@ async function cleanContact(p, ctx, lib) {
     gossips: await items(p.gossips, 20, ['title', 'body']),
     history: await items(p.history, 60, ['date', 'title', 'body', 'url']),
     credits: await items(p.credits, 20, ['label', 'value', 'url']),
+    // 考试安排（只存格式正确的；科目不在页面上显示）
+    exams: (Array.isArray(p.exams) ? p.exams : []).slice(0, 30).filter((x) => x && typeof x === 'object').map((x) => ({
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '').trim()) ? String(x.date).trim() : '',
+      start: /^\d{2}:\d{2}$/.test(String(x.start || '').trim()) ? String(x.start).trim() : '',
+      end: /^\d{2}:\d{2}$/.test(String(x.end || '').trim()) ? String(x.end).trim() : '',
+      name: s(x.name, 40),
+    })),
   };
   const used = new Set((JSON.stringify(out).match(/"icon":"(ic:[^"]+)"/g) || []).map((m) => m.slice(8, -1)));
   out.iconData = {};

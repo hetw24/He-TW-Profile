@@ -290,6 +290,11 @@ def clean_contact(p):
         "gossips": _items(p.get("gossips"), lib, 20, ("title", "body")),
         "history": _items(p.get("history"), lib, 60, ("date", "title", "body", "url")),
         "credits": _items(p.get("credits"), lib, 20, ("label", "value", "url")),
+        "exams": [{"date": (str(x.get("date") or "").strip() if re.match(r"^\d{4}-\d{2}-\d{2}$", str(x.get("date") or "").strip()) else ""),
+                   "start": (str(x.get("start") or "").strip() if re.match(r"^\d{2}:\d{2}$", str(x.get("start") or "").strip()) else ""),
+                   "end": (str(x.get("end") or "").strip() if re.match(r"^\d{2}:\d{2}$", str(x.get("end") or "").strip()) else ""),
+                   "name": _s(x.get("name"), 40)}
+                  for x in (p.get("exams") or [])[:30] if isinstance(x, dict)],
     }
     # 只保留实际用到的 Iconify 图标
     used = set(re.findall(r'"icon": "(ic:[^"]+)"', json.dumps(out, ensure_ascii=False)))

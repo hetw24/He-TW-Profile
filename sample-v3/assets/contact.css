@@ -392,3 +392,9 @@ a.ab-entry:hover .ab-arrow { opacity: 1; transform: translate(2px, -2px); }
 .ab-status[data-state="off"] i { background: #7f9fbf; animation: none; box-shadow: 0 0 0 3px rgba(127, 159, 191, .16); }
 .ab-status[data-state="off"] span { color: #9db5cd; }
 .ab-status[data-state="class"] span { color: #e07a83; }
+/* 备考中 / 考试中：琥珀色（考试中闪烁） */
+.ab-status[data-state="prep"] i, .ab-status[data-state="exam"] i { background: #d9a55b; box-shadow: 0 0 0 3px rgba(217, 165, 91, .16); animation: none; }
+.ab-status[data-state="exam"] i { animation: ab-pulse-amber 2.4s ease-out infinite; }
+.ab-status[data-state="prep"] span, .ab-status[data-state="exam"] span { color: #e2bb80; }
+@keyframes ab-pulse-amber { 0% { box-shadow: 0 0 0 0 rgba(217, 165, 91, .45); } 70%, 100% { box-shadow: 0 0 0 10px rgba(217, 165, 91, 0); } }
+@media (prefers-reduced-motion: reduce) { .ab-status[data-state="exam"] i { animation: none; } }
