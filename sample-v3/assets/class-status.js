@@ -41,7 +41,7 @@
   // 考试安排：设置页「考试」里填（日期 + 开始 / 结束时间），没填就按「结课后的下一周 = 考试周」估算
   const EXAMS = (Array.isArray(D.exams) ? D.exams : [])
     .filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') && /^\d{2}:\d{2}$/.test(x.start || '') && /^\d{2}:\d{2}$/.test(x.end || ''))
-    .map((x) => ({ date: x.date, s: toMin(x.start), e: toMin(x.end) }));
+    .map((x) => ({ date: x.date, s: toMin(x.start), e: toMin(x.end), name: String(x.name || '').trim().slice(0, 40) }));
   const stamp = (date, min) => Date.parse(date + 'T00:00:00+08:00') / 60000 + min;   // 北京时间的分钟时间戳
 
   function compute() {
@@ -49,7 +49,8 @@
     const nowTs = stamp(now.date, now.min);
     const weekend = WEEKEND.includes(now.dow);
     // 1) 正在考试
-    if (EXAMS.some((x) => x.date === now.date && now.min >= x.s && now.min < x.e)) return { k: 'exam', t: '考试中' };
+    const cur = EXAMS.find((x) => x.date === now.date && now.min >= x.s && now.min < x.e);
+    if (cur) return { k: 'exam', t: cur.name ? '考试中 · ' + cur.name : '考试中' };   // 填了科目就显示科目
     const lastExam = EXAMS.reduce((m, x) => Math.max(m, stamp(x.date, x.e)), 0);
 
     // 找到当前学期：开学日期 ≤ 今天 ≤ 考试结束（没填考试就到结课周的下一周）

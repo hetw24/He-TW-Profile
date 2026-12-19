@@ -88,6 +88,8 @@
     .crest-btn.has { border-style: solid; }
     .crest-btn img { width: 100%; height: 100%; object-fit: contain; }
     .crest-btn:hover { border-color: var(--red); }
+    input[type="date"], input[type="time"] { color-scheme: dark; cursor: pointer; }
+    input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { opacity: .7; cursor: pointer; }
     .sub-title { margin: 36px 0 4px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 18px; font-weight: 500; }
     .sub-title small { margin-left: 8px; color: var(--faint); font-family: var(--mono, monospace); font-size: 11px; letter-spacing: .1em; }
     .sub-hint { margin: 0 0 14px; color: var(--faint); font-size: 12px; line-height: 1.7; }
@@ -208,7 +210,7 @@
         fields: [{ k: 'date', l: '日期', ph: '2026-12-18' }, { k: 'title', l: '标题' }, F.url, { k: 'body', l: '内容', type: 'textarea', wide: true }],
         blank: { date: new Date().toISOString().slice(0, 10), title: '', body: '', url: '' }, top: true },
       { id: 'exams', inProfile: true, zh: '考试', en: 'Exams', hint: '期末考试的日期和时间。考试时间段里联系页状态显示「考试中」，结课后到最后一门考完之间显示「备考中」，考完显示「放假中」。考完可以删掉。',
-        fields: [{ k: 'date', l: '日期', ph: '2027-01-05' }, { k: 'start', l: '开始', ph: '09:00' }, { k: 'end', l: '结束', ph: '11:00' }, { k: 'name', l: '科目', em: '可留空，不会显示', ph: '高等数学' }],
+        fields: [{ k: 'date', l: '日期', type: 'date' }, { k: 'start', l: '开始', type: 'time' }, { k: 'end', l: '结束', type: 'time' }, { k: 'name', l: '科目', em: '考试时显示在「考试中」后面', ph: '高等数学' }],
         blank: { date: '', start: '', end: '', name: '' } },
       { id: 'credits', zh: '技术栈', en: 'Credits', hint: '显示在「关于本站」最下面的两列小字。',
         fields: [{ k: 'label', l: '类别', ph: '托管' }, { k: 'value', l: '内容', ph: 'Cloudflare Workers' }, F.url],
@@ -245,13 +247,13 @@
       const lab = '<label>' + esc(f.l) + (f.em ? '<em>' + esc(f.em) + '</em>' : '') + '</label>';
       const input = f.type === 'textarea'
         ? '<textarea data-path="' + p + '" placeholder="' + esc(f.ph || '') + '">' + esc(val) + '</textarea>'
-        : '<input data-path="' + p + '" value="' + esc(val) + '" placeholder="' + esc(f.ph || '') + '">';
+        : '<input data-path="' + p + '"' + (f.type === 'date' || f.type === 'time' ? ' type="' + f.type + '"' + (f.type === 'time' ? ' step="300"' : '') : '') + ' value="' + esc(val) + '" placeholder="' + esc(f.ph || '') + '">';
       return '<div class="field' + (f.wide ? ' wide' : '') + '">' + lab + input + '</div>';
     }
     function rowHtml(sec, listPath, item, i, n) {
       const path = listPath + '.' + i;
       const lead = sec.fields.find((f) => f.type === 'icon' || f.type === 'image');
-      const plain = sec.fields.filter((f) => !f.type || f.type === 'textarea');
+      const plain = sec.fields.filter((f) => !f.type || f.type === 'textarea' || f.type === 'date' || f.type === 'time');
       const nCols = plain.filter((f) => !f.wide).length;
       let left = '<span class="no">' + String(i + 1).padStart(2, '0') + '</span>';
       if (lead && lead.type === 'icon') left = '<button class="ico-btn" type="button" data-icon="' + path + '" title="换图标">' + iconPreview(item.icon, item.name) + '</button>';
@@ -328,6 +330,7 @@
 
     /* ---------- 交互 ---------- */
     app.addEventListener('change', (e) => {
+      if (e.target.dataset.path) { set(e.target.dataset.path, e.target.value); markDirty(); return; }   // 日期 / 时间选择器
       if (!e.target.matches('[data-cardedu]')) return;
       data.profile.cardEdu = +e.target.value; if (!data.profile.bannerCrop) data.profile.bannerCrop = { z: 1, x: 50, y: 50 };
       markDirty(); render();
