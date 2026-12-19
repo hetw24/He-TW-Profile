@@ -1,4 +1,4 @@
-/* nav.js v1.2 · v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
+/* nav.js v1.5 · v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
    - 时钟：访客本机时间，每秒走
    - 天气：先用网易定位（国内 IP 走直连，开了 VPN 也大多能拿到真实城市），失败再用 ipinfo；坐标交给 Open-Meteo 查天气。30 分钟内不重复查
    - 正在听：本站 Worker 的 /api/nowplaying（代理 ListenBrainz），30 秒刷新一次，只在本栏目可见时刷新
@@ -149,14 +149,17 @@
   const np = $('nv-np');
   let npTimer = 0, prog = null, lastKey = '';
   const mmss = (x) => Math.floor(x / 60) + ':' + pad(Math.floor(x % 60));
+  // 进度显示在终端底部状态栏：顶边红线 + 右下角「♪ 42%」，鼠标放上去看具体时间
   function drawProg() {
-    const pg = $('nv-np-pg');
-    if (!prog) { pg.hidden = true; return; }
+    const pct = $('nv-pct'), line = $('nv-prog');
+    if (!prog) { pct.hidden = true; line.classList.add('is-off'); line.style.width = '0'; return; }
     const now = Math.min(prog.dur, prog.pos + (Date.now() - prog.t) / 1000);
-    pg.hidden = false;
-    $('nv-np-t0').textContent = mmss(now);
-    $('nv-np-t1').textContent = mmss(prog.dur);
-    $('nv-np-bar').style.width = (prog.dur ? now / prog.dur * 100 : 0) + '%';
+    const p = prog.dur ? now / prog.dur : 0;
+    pct.hidden = false;
+    pct.textContent = '♪ ' + Math.floor(p * 100) + '%';
+    pct.parentElement.title = mmss(now) + ' / ' + mmss(prog.dur);
+    line.classList.remove('is-off');
+    line.style.width = (p * 100).toFixed(2) + '%';
     if (now >= prog.dur && visible()) { clearTimeout(npTimer); npTimer = setTimeout(nowPlaying, 1500); prog.dur = 0; }   // 一首放完马上查下一首
   }
   setInterval(() => { if (prog && prog.dur && visible()) drawProg(); }, 1000);
@@ -184,6 +187,7 @@
     if (r.url) tn.href = r.url; else tn.removeAttribute('href');
     ar.textContent = r.artist || '';
     rec.innerHTML = (r.recent || []).slice(0, 2).map((x, i) => '<span>' + (i ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '最近') + '</span>' + esc(x.track) + ' — ' + esc(x.artist)).join('<br>');
+    refit();
     prog = r.playing && r.dur > 0 ? { pos: r.pos + Math.min(10, Math.max(0, (Date.now() - (r.at || Date.now())) / 1000)), dur: r.dur, t: Date.now() } : null;
     drawProg();
     const key = r.track + '|' + r.artist + '|' + (r.image || '');
@@ -236,26 +240,37 @@
     ['行到水穷处，坐看云起时。', '王维《终南别业》'],
     ['a.', 'Gawr Gura'],
   ];
-  async function fortune(force) {
-    const q = $('nv-q'), a = $('nv-qa');
-    const today = new Date().toDateString();
+  // 打开就先显示上次存的那句（不等网络），后台再换成今天的；还会预取「下一句」，点古拉时直接换、不用等
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
+  const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  function showQ(v) { $('nv-q').textContent = v.q; $('nv-qa').textContent = v.a; refit(); }
+  async function getQ() {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 3500);
     try {
-      const old = JSON.parse(localStorage.getItem('hk-quote') || 'null');
-      if (!force && old && old.day === today) { q.textContent = old.q; a.textContent = old.a; return; }
-    } catch (e) { /* ignore */ }
-    let v;
-    try {
-      const ctl = new AbortController();
-      setTimeout(() => ctl.abort(), 4000);
       const r = await (await fetch('https://v1.hitokoto.cn/?c=d&c=i&c=k&max_length=30', { signal: ctl.signal })).json();
-      v = { q: r.hitokoto, a: '—— ' + [r.from_who, r.from ? '《' + r.from + '》' : ''].filter(Boolean).join(' ') };
-    } catch (e) {
-      const x = LOCAL_Q[Math.floor(Math.random() * LOCAL_Q.length)];
-      v = { q: x[0], a: '—— ' + x[1] };
+      return { q: r.hitokoto, a: '—— ' + [r.from_who, r.from ? '《' + r.from + '》' : ''].filter(Boolean).join(' ') };
+    } catch (e) { return null; } finally { clearTimeout(t); }
+  }
+  const randomLocal = () => { const x = LOCAL_Q[Math.floor(Math.random() * LOCAL_Q.length)]; return { q: x[0], a: '—— ' + x[1] }; };
+  async function prefetchNext() { const n = await getQ(); if (n) store('hk-quote-next', n); }
+  let qBusy = false;
+  async function fortune(force) {
+    const today = new Date().toDateString();
+    const cur = load('hk-quote');
+    if (!force) {
+      if (cur) showQ(cur);                       // 先显示，哪怕是昨天的
+      if (cur && cur.day === today) { if (!load('hk-quote-next')) prefetchNext(); return; }
     }
+    if (qBusy) return;
+    qBusy = true;
+    let v = load('hk-quote-next');               // 有预取的就直接用
+    if (v) { try { localStorage.removeItem('hk-quote-next'); } catch (e) { /* ignore */ } }
+    else { if (!cur) showQ(randomLocal()); v = (await getQ()) || randomLocal(); }
     v.day = today;
-    q.textContent = v.q; a.textContent = v.a;
-    try { localStorage.setItem('hk-quote', JSON.stringify(v)); } catch (e) { /* ignore */ }
+    showQ(v); store('hk-quote', v);
+    qBusy = false;
+    prefetchNext();
   }
 
   /* ================= 搜索（谷歌 / 必应 / 百度，记住上次选的） ================= */
@@ -398,9 +413,25 @@
     else if (e.key === 's') { e.preventDefault(); qIn.focus(); }
   });
 
+  /* ================= 电脑：一屏放下 ================= */
+  const win = main.querySelector('.nv-win');
+  const credit = main.querySelector('.nv-credit');
+  function fit() {
+    win.style.zoom = '';
+    if (window.innerWidth <= 980 || document.body.dataset.page !== 'nav') return;
+    const cs = getComputedStyle(main);
+    const avail = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (credit ? credit.offsetHeight + parseFloat(cs.rowGap || cs.gap || 0) : 0);
+    const need = win.offsetHeight;
+    if (need > avail && avail > 0) win.style.zoom = Math.max(0.6, avail / need).toFixed(3);
+  }
+  let fitRaf = 0;
+  function refit() { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); }
+  window.addEventListener('resize', refit, { passive: true });
+
   /* ================= 启动 ================= */
   let started = false;
   function start() {
+    requestAnimationFrame(fit);
     syncDot();
     nowPlaying();
     if (started) return;
@@ -413,5 +444,5 @@
   window.addEventListener('hk:view', (e) => { if (e.detail && e.detail.view === 'nav') start(); });
   document.addEventListener('visibilitychange', () => { if (visible()) { tick(); nowPlaying(); } });
   if (document.body.dataset.page === 'nav') start();
-  else setTimeout(() => { if (!started) { weather(); fortune(); } }, 4000);   // 其它栏目时提前准备好天气和一言，切过来不用等
+  else { fortune(); setTimeout(() => { if (!started) weather(); }, 2000); }   // 其它栏目时提前准备好一言和天气，切过来不用等
 })();

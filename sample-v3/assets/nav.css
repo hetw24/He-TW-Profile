@@ -86,10 +86,6 @@
 .nv-np-tn[href]:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--nv-red); }
 .nv-np-ar, .nv-np-rec { margin: 0; overflow: hidden; color: var(--text-faint); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
 .nv-np-rec { margin-top: 6px; font-size: 11px; line-height: 1.6; }
-.nv-np-pg { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 6px 0 0; color: var(--nv-dim); font: 10px var(--font-mono); }
-.nv-np-pg[hidden] { display: none; }
-.nv-np-pg i { height: 2px; overflow: hidden; border-radius: 2px; background: var(--nv-line); }
-.nv-np-pg b { display: block; width: 0; height: 100%; background: var(--nv-red); }
 .nv-np-rec span { color: var(--nv-dim); margin-right: 8px; }
 @keyframes nv-spin { to { transform: rotate(360deg); } }
 @keyframes nv-eq { from { height: 3px; } to { height: 10px; } }
@@ -112,16 +108,17 @@
 .nv-search input::-webkit-search-cancel-button { display: none; }
 .nv-search-k { color: var(--nv-dim); font: 11px var(--font-mono); white-space: nowrap; }
 
-/* ---------- 电脑：整个导航页放进一屏，不出现滚动条 ---------- */
-@media (min-width: 981px) and (min-height: 700px) {
+/* ---------- 电脑：整个导航页放进一屏，不出现滚动条（窗口太矮时 nav.js 会把终端窗口等比缩小） ---------- */
+@media (min-width: 981px) {
   body.is-navp { height: 100vh; height: 100svh; min-height: 0; padding-top: 0; overflow: hidden; overscroll-behavior: none; }
   body.is-navp .bottom-band { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; padding: 10px clamp(20px, 4vw, 56px); border-top: 0; background: none; pointer-events: none; }
   body.is-navp .bottom-band a { pointer-events: auto; }
   body.is-navp .band-signature { font-size: .82rem; }
   body.is-navp .band-meta { font-size: 11px; line-height: 1.5; }
-  body.is-navp #nav-main { height: 100%; min-height: 0; padding-top: calc(var(--header-space, 76px) + 8px); padding-bottom: 52px; gap: 10px; }
+  body.is-navp .nv-win { flex: none; }
+  body.is-navp #nav-main { height: 100%; min-height: 0; overflow: hidden; padding-top: calc(var(--header-space, 76px) + 8px); padding-bottom: 52px; gap: 10px; }
 }
-@media (min-width: 981px) and (min-height: 700px) and (max-height: 860px) {
+@media (min-width: 981px) and (max-height: 860px) {
   .nv-body { padding-top: 16px; padding-bottom: 14px; }
   .nv-hd { padding-bottom: 14px; }
   .nv-av { width: 80px; height: 80px; }
@@ -183,11 +180,17 @@
 .nv-chips button { padding: 3px 11px; border: 1px solid var(--nv-line); border-radius: 999px; background: none; color: var(--text-muted); font: 12px var(--font-mono); cursor: pointer; }
 .nv-chips button:hover, .nv-chips button:focus-visible { border-color: rgba(210, 58, 70, .6); color: var(--text); outline: none; }
 
-.nv-status { display: flex; height: 26px; border-top: 1px solid var(--nv-line); background: var(--nv-bar); font-size: 12px; }
+.nv-status { position: relative; display: flex; height: 26px; border-top: 1px solid var(--nv-line); background: var(--nv-bar); font-size: 12px; }
+/* 正在播放的进度：状态栏顶边一条红线 + 右下角 ♪ 42%（像 vim 的百分比） */
+.nv-prog { position: absolute; top: -1px; left: 0; width: 0; height: 1px; background: var(--nv-red); box-shadow: 0 0 6px rgba(210, 58, 70, .6); transition: width 1s linear; pointer-events: none; }
+.nv-prog.is-off { opacity: 0; }
+.nv-status .nv-pct { color: var(--text); background: rgba(255, 255, 255, .05); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nv-status .nv-pct[hidden] { display: none; }
 .nv-status span { display: flex; align-items: center; padding: 0 12px; }
 .nv-mode { background: var(--nv-red); color: #fff; }
 .nv-mode.ins { background: var(--nv-blue); color: #111; }
 .nv-keys { margin-left: auto; color: var(--text-faint); }
+.nv-keys + .nv-pct { margin-left: 0; }
 
 .nv-credit { margin: 0; color: var(--nv-dim); font-size: 11px; text-align: center; }
 
@@ -199,4 +202,5 @@
 @media (prefers-reduced-motion: reduce) {
   .nv-np[data-state="playing"] .nv-disc, .nv-np[data-state="playing"] .nv-eq i, .nv-gura.is-hop img { animation: none; }
   .nv-np[data-state="playing"] .nv-eq i { height: 7px; }
+  .nv-prog { transition: none; }
 }

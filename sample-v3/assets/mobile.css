@@ -225,6 +225,7 @@ body.hk-drag .bottom-band { opacity: 0; }
   .nv-wx { margin-top: 8px; font-size: 12px; }
   .nv-bar span { transform: none; }
   .nv-status .nv-keys { display: none; }
+  .nv-status .nv-pct { margin-left: auto; }
   .nv-row { grid-template-columns: 18px 10px minmax(0, 110px) minmax(0, 1fr) 52px; padding: 10px; }
   .nv-row .nv-up { display: none; }
   .nv-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: end; }
