@@ -1,8 +1,9 @@
-/* interests.js v2.0 — 兴趣页
+/* interests.js v2.1 — 兴趣页
    1. 第一屏：只有居中的切换组件（手风琴预览卡），只下载两张预览图
    2. 点击某一条 → 显示整屏加载页 → 下载这一条需要的文件 → 进入全屏详情（左：角色介绍 / 右：展示）
       · 红莲：Spine 动态，由 nikke/stage.js 下载并汇报进度（window.IxLoader）
       · 折木：教室图拆层（抹掉人物的背景 + 窗光 + 两层光尘 + 抠图人物 + 指针视差）
+      · 古拉：海边图拆层（同一套 makeScene，粒子换成气泡 / 水面闪光）
    3. 「返回兴趣」/ Esc / 浏览器后退 → 回到第一屏；已经下载过的不会再下
    4. 详情屏里不触发整站翻页（app.js），滚轮只滚左栏 */
 (function () {
@@ -15,7 +16,8 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   var NAMES = {
     scarlet: { kicker: 'NIKKE · SCARLET', title: '红莲<span>：</span>弑神' },
-    oreki: { kicker: 'HYOUKA · OREKI', title: '折木<span>·</span>奉太郎' }
+    oreki: { kicker: 'HYOUKA · OREKI', title: '折木<span>·</span>奉太郎' },
+    gura: { kicker: 'HOLOLIVE EN · GURA', title: '噶呜<span>·</span>古拉' }
   };
 
   /* ---------- 整屏加载页 ---------- */
@@ -76,7 +78,7 @@
     var stage = detail.querySelector('.nk-stage');
 
     // 需要下载的话先盖上加载页，再显示详情（避免看到空舞台）
-    var needLoad = id === 'scarlet' ? !(stage && stage.classList.contains('is-ready')) : !loaded.oreki;
+    var needLoad = id === 'scarlet' ? !(stage && stage.classList.contains('is-ready')) : !loaded[id];
     if (needLoad) { name(id); IxLoader.open('准备中'); }
 
     pick.hidden = true;
@@ -87,14 +89,13 @@
     try { sessionStorage.setItem(KEY, id); } catch (x) {}
     if (push) { try { history.pushState({ ix: id }, '', '#' + id); pushed = true; } catch (x) {} }
 
-    if (id === 'oreki') scene.load();
-    else scene.stop();
+    Object.keys(scenes).forEach(function (k) { if (k === id) scenes[k].load(); else scenes[k].stop(); });
   }
 
   function leave() {
     var was = current;
     current = null;
-    scene.stop();
+    Object.keys(scenes).forEach(function (k) { scenes[k].stop(); });
     detail.hidden = true;
     pick.hidden = false;
     body.dataset.view = 'pick';
@@ -139,11 +140,18 @@
     if (['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', ' '].indexOf(e.key) >= 0) e.stopImmediatePropagation();
   });
 
-  /* ---------- 折木：图片分层空间 ---------- */
-  var scene = (function () {
-    var root = detail.querySelector('.ix-scene');
-    var noop = { load: function () {}, stop: function () {} };
-    if (!root) return noop;
+  /* ---------- 折木 / 古拉：图片分层空间（同一套代码，粒子颜色和飘法不同） ---------- */
+  var SCENE_OPT = {
+    oreki: { fill: '255, 236, 196', glow: 'rgba(255, 220, 160, .8)', bubble: false },   // 窗光里的暖色光尘
+    gura: { fill: '235, 250, 255', glow: 'rgba(190, 235, 255, .9)', bubble: true }       // 海边：往上飘的小气泡 + 水面闪光
+  };
+  var scenes = {};
+  Object.keys(SCENE_OPT).forEach(function (id) {
+    var panel = detail.querySelector('.ix-panel[data-ix="' + id + '"] .ix-scene');
+    if (panel) scenes[id] = makeScene(id, panel, SCENE_OPT[id]);
+  });
+
+  function makeScene(id, root, opt) {
     var bg = root.querySelector('.ix-scene-bg');
     var fg = root.querySelector('.ix-scene-fg');
     var cBack = root.querySelector('.ix-dust--back');
@@ -159,7 +167,7 @@
     }
 
     function load() {
-      if (loaded.oreki) { start(); return; }
+      if (loaded[id]) { start(); return; }
       if (started) return;
       started = true;
       var got = 0;
@@ -169,19 +177,19 @@
         started = false;
         if (!r[0]) { IxLoader.fail('加载失败 · 点击重试'); return; }
           if (!r[1]) root.classList.add('no-cutout');   // 抠图缺失：背景不模糊，直接显示原图
-        loaded.oreki = true;
+        loaded[id] = true;
         root.classList.add('is-ready');
         initRain();
-        if (current === 'oreki') { IxLoader.close(); start(); }
+        if (current === id) { IxLoader.close(); start(); }
       });
     }
-    document.addEventListener('ix:retry', function (e) { if (e.detail === 'oreki') { IxLoader.open('载入图片'); load(); } });
+    document.addEventListener('ix:retry', function (e) { if (e.detail === id) { IxLoader.open('载入图片'); load(); } });
 
     /* 指针视差：只更新 --px / --py（同首页 ±8 / ±6px） */
     var pf = 0, tx = 0, ty = 0;
     function apply() { pf = 0; root.style.setProperty('--px', tx.toFixed(2) + 'px'); root.style.setProperty('--py', ty.toFixed(2) + 'px'); }
     window.addEventListener('pointermove', function (e) {
-      if (current !== 'oreki' || reduce.matches || e.pointerType === 'touch') return;
+      if (current !== id || reduce.matches || e.pointerType === 'touch') return;
       var r = root.getBoundingClientRect();
       tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / (r.width || 1) - 0.5) * 2)) * 10;
       ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / (r.height || 1) - 0.5) * 2)) * 7;
@@ -201,7 +209,8 @@
         var u = Math.random();
         m.x = any ? rand(0, w) : rand(0.25 * w, w);
         m.y = any ? rand(0, h) : h + 10;
-        if (u < 0.7) { m.x = rand(0.35, 1) * w; m.y = any ? rand(0, h) : h + 10; }
+        if (opt.bubble) { m.x = rand(0, w); m.vx = rand(-3, 3) * (0.4 + m.z); }
+        else if (u < 0.7) { m.x = rand(0.35, 1) * w; m.y = any ? rand(0, h) : h + 10; }
         m.vx = rand(-6, 4) * (0.4 + m.z); m.vy = -rand(4, 12) * (0.4 + m.z);
         m.a = o.alpha * rand(0.35, 1); m.ph = rand(0, 6.28); m.sp = rand(0.6, 1.6);
         return m;
@@ -223,10 +232,15 @@
             m.y += m.vy * dt;
             if (m.y < -10 || m.x < -10 || m.x > w + 10) reset(m, false);
             var tw = 0.55 + 0.45 * Math.sin(t * m.sp + m.ph);
-            ctx.fillStyle = 'rgba(255, 236, 196, ' + (m.a * tw).toFixed(3) + ')';
-            ctx.shadowColor = 'rgba(255, 220, 160, .8)';
+            ctx.shadowColor = opt.glow;
             ctx.shadowBlur = m.r * 3;
-            ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.2832); ctx.fill();
+            ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.2832);
+            if (opt.bubble && m.r > 1.6) {   // 大的画成空心气泡，小的是闪光点
+              ctx.strokeStyle = 'rgba(' + opt.fill + ', ' + (m.a * tw).toFixed(3) + ')';
+              ctx.lineWidth = Math.max(0.8, m.r * 0.28); ctx.stroke();
+            } else {
+              ctx.fillStyle = 'rgba(' + opt.fill + ', ' + (m.a * tw).toFixed(3) + ')'; ctx.fill();
+            }
           }
         }
       };
@@ -248,16 +262,16 @@
       raf = requestAnimationFrame(tick);
     }
     function start() {
-      if (running || !layers.length || reduce.matches || document.hidden || current !== 'oreki') return;
+      if (running || !layers.length || reduce.matches || document.hidden || current !== id) return;
       running = true; last = performance.now(); raf = requestAnimationFrame(tick);
     }
     function stop() { running = false; cancelAnimationFrame(raf); }
     document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
 
     return { load: load, stop: stop };
-  })();
+  }
 
-  /* ---------- 打开时：带 #scarlet / #oreki 就直接进入（刷新、分享链接） ---------- */
+  /* ---------- 打开时：带 #scarlet / #oreki / #gura 就直接进入（刷新、分享链接） ---------- */
   var h = location.hash.slice(1);
   if (NAMES[h]) {
     try { history.replaceState({ ix: h }, '', '#' + h); } catch (x) {}

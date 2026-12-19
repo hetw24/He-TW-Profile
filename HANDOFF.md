@@ -402,3 +402,9 @@ Home/
 - class-status.js v1.8 + contact.css v3.2（sw v20）：新增「备考中 / 考试中」（琥珀色，考试中闪烁）。设置页新增「考试」一节（exams[]：date / start / end / name，Worker 与本地后台都校验格式，科目不显示）。规则：考试时间段内「考试中」；结课（最后一节课上完）后到最后一门考完之间不在考试时都「备考中」（含周末），考完「放假中」。没填考试时间时：结课周剩余「备考中」，结课后下一周工作日估算为「考试中」，周末「放假中」。
 - 设置页（sw v21）：「考试」并入「资料/考试」页底部（导航不再单列），网站前台不变。
 - class-status.js v1.9（sw v22）：考试时显示「考试中 · 科目」（科目留空只显示考试中）；设置页考试的日期 / 时间改为选择器（input date / time，5 分钟步进）。
+
+## 27. 兴趣 03 古拉 · Gawr（2026-12-19，interests.js v2.1、interests.css v2.2、app.js v1.6、sw v23）
+- 封面 `assets/interests/gura.webp`（用户给的半黑半白头像）；详情用海边全身图拆层：`gura-sea.webp`（AI 抹掉人物补出的海滩）+ `gura-sea-cutout.webp`（isnet-anime 抠图，与背景同尺寸 831×1248 对齐）。
+- interests.js 的分层场景改成 `makeScene(id, root, opt)`，折木和古拉共用；古拉的粒子是往上飘的空心气泡 + 水面闪光点；`.ix-scene--sea` 管阳光、虚化程度和取景（object-position 50% 6%，桌面从头到膝）。
+- 加新角色：index.html 加卡片 + `.ix-bio` + `.ix-panel`，interests.js 的 NAMES / SCENE_OPT 加一项，app.js 的 HASH 加 `#id`。
+- 版权：角色属 COVER Corp.（hololive），仅个人非商用展示。

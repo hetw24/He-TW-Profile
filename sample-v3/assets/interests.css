@@ -419,3 +419,24 @@ body[data-ix="oreki"] .ix-loader {
   .ix-loader-bar::after { display: none; }
   .ix-acc .lb-acc-cell img, .ix-acc .lb-acc-cell::after, .ix-acc .lb-acc-cap i { transition: none; }
 }
+
+/* ---------- 古拉：海边图拆层（v2.1）。全身立绘，竖图放进横舞台时以腰部为中心；背景只轻微虚化，保留蓝天 ---------- */
+.ix-scene--sea { background: #4f9fd0; }
+.ix-scene--sea .ix-scene-bg,
+.ix-scene--sea .ix-scene-fg { object-position: 50% 6%; }
+.ix-scene--sea .ix-scene-bg { filter: blur(3px) saturate(.95) brightness(.86); transform-origin: 50% 50%; }
+.ix-scene--sea .ix-scene-fg { filter: drop-shadow(-10px 12px 22px rgba(6, 30, 50, .35)); }
+.ix-scene--sea .ix-scene-light {
+  background:
+    radial-gradient(ellipse 50% 40% at 78% 8%, rgba(255, 252, 230, .32), transparent 70%),
+    linear-gradient(180deg, transparent 52%, rgba(220, 245, 255, .10) 58%, transparent 66%),
+    repeating-linear-gradient(100deg, transparent 0 9%, rgba(255, 255, 255, .05) 10%, transparent 12%);
+  animation: ix-sea 7s ease-in-out infinite;
+}
+@keyframes ix-sea { 0%, 100% { opacity: .8; background-position: 0 0, 0 0, 0 0; } 50% { opacity: 1; background-position: 0 0, 0 4px, 40px 0; } }
+.ix-scene--sea::after {
+  background:
+    linear-gradient(90deg, rgba(20, 21, 22, .3), transparent 14%),
+    linear-gradient(180deg, rgba(0, 0, 0, .12), transparent 16%, transparent 78%, rgba(0, 0, 0, .35));
+}
+@media (prefers-reduced-motion: reduce) { .ix-scene--sea .ix-scene-light { animation: none; } }
