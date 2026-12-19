@@ -210,3 +210,35 @@ body.hk-drag .bottom-band { opacity: 0; }
   .ab-edu-card.has-crest:not(.has-img) .ab-edu-cap { padding-right: 40px; }
   .ab-edu-card.has-img img.ab-crest { width: 38px; inset: 12px 12px auto auto; }
 }
+
+/* ---------- v1.5 导航页（终端风）：手机单列 ---------- */
+@media (max-width: 980px) {
+  #nav-main { justify-content: flex-start; padding: 8px 12px 64px; }
+  .nv-body { padding: 18px 16px 16px; }
+  .nv-hd, .nv-mn { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .nv-hd { padding-bottom: 20px; }
+  .nv-mn { padding-top: 20px; }
+  .nv-who { gap: 18px; }
+  .nv-av { width: 72px; height: 72px; }
+  .nv-av-dot { right: 2px; bottom: 2px; width: 12px; height: 12px; }
+  .nv-clock { font-size: 44px; }
+  .nv-wx { margin-top: 8px; font-size: 12px; }
+  .nv-bar span { transform: none; }
+  .nv-status .nv-keys { display: none; }
+  .nv-row { grid-template-columns: 18px 10px minmax(0, 110px) minmax(0, 1fr) 52px; padding: 10px; }
+  .nv-row .nv-up { display: none; }
+  .nv-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: end; }
+  .nv-side > * { grid-column: 1 / -1; }
+  .nv-quote { grid-column: 1; }
+  .nv-tail { display: none; }
+  .nv-gura { grid-column: 2; grid-row: 2; margin: 0; }
+  .nv-gura img { width: 96px; }
+  .nv-in-wrap input { font-size: 16px; }   /* iOS 小于 16px 会自动放大页面 */
+  .nv-chips button { padding: 6px 12px; }
+}
+@media (max-width: 560px) {
+  .nv-row { grid-template-columns: 16px 10px minmax(0, 1fr) 52px; }
+  .nv-row .s { display: none; }
+  .nv-quote blockquote { font-size: 15px; }
+  .nv-wx > span:nth-child(3) { display: none; }
+}

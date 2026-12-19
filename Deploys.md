@@ -55,6 +55,16 @@ Workers KV（命名空间绑定名 CONTENT）：存文字内容 + 后台上传�
 - 同一 IP 15 分钟内输错 8 次会被暂时拒绝。
 - 密码**绝对不要**写进仓库或 `wrangler.jsonc`；只在 Cloudflare 控制台设置。
 
+### 导航页需要的东西（v7.3 起）
+- **不需要新的 Secret。** 「正在听」两种来源，都在后台「导航页」里填：
+  - **Spotify 实时（推荐）**：打开 spotify-github-profile.kittinanx.com/api/login 用 Spotify 登录，把给出链接里 `uid=` 后面那串填进去。几秒内更新、有进度条。这是第三方开源服务，会保存读取播放状态的授权；uid 只存在 KV，不进公开 JS。
+  - **ListenBrainz**：免费、不用 Key，几分钟延迟、没有进度；Spotify 那边失效时自动顶上，并提供「最近」两首。
+  - 注册：listenbrainz.org（可以用 MusicBrainz 账号登录）→ Settings → Connect services → Spotify。Spotify 规定每 6 个月要重新连接一次，页面显示「最近播放 · N 天前」很久不变时就去点一下重连。
+  - 安卓可以装 Pano Scrobbler，记录网易云 / QQ 音乐等任何播放器到 ListenBrainz。
+  - 为什么不用 Last.fm：2026-12-01 起 Last.fm 的 API Key 需要 Pro 订阅。
+- **定时检测**：`wrangler.jsonc` 里 `triggers.crons = */30 * * * *`，每 30 分钟检测导航页链接，结果存 KV 的 `status`（每天约 48 次写入，免费额度 1000 次/天足够）。部署后 Cloudflare 控制台 → Worker → Settings → Triggers 能看到。第一次部署后要等最多 30 分钟才有数据，之前显示「待检测」。
+- 天气由访客浏览器直接查：先网易定位（JSONP，ipservice.ws.126.net），失败再 ipinfo.io，然后 Open-Meteo；一言来自 v1.hitokoto.cn。这几个都不需要 Key。
+
 ## 4. 第一次部署（全程网页操作，约 15 分钟）
 
 ### 4.1 推到 GitHub 仓库
@@ -89,6 +99,7 @@ Worker → **Settings → Domains & Routes → Add → Custom domain** → 填 `
 |---|---|---|
 | 改联系页文字、社交账号、图标、经历配图 | 网站右上角齿轮 → 登录 → 联系页设置 → 保存 | 不用，保存即生效 |
 | 改作品 | 后台「作品」Tab → 保存 | 不用 |
+| 改导航页链接、听歌用户名、上线日期 | 后台「导航页」Tab → 保存 | 不用 |
 | 改页面样式、换大图、改代码 | 本地改好 → `git push` | 自动部署（约 1 分钟） |
 | 改密码 | Cloudflare → Variables and Secrets → 编辑 `ADMIN_PASSWORD` | 改完点 Deploy |
 | 退出后台 | 后台右上角「退出」 | — |

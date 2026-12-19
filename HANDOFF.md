@@ -409,3 +409,21 @@ Home/
 - 加新角色：index.html 加卡片 + `.ix-bio` + `.ix-panel`，interests.js 的 NAMES / SCENE_OPT 加一项，app.js 的 HASH 加 `#id`。
 - 版权：角色属 COVER Corp.（hololive），仅个人非商用展示。
 - v2.3 补充：用户要电脑端看到整片海。背景换成 AI 重画的横幅海滩，Real-ESRGAN anime 6B 放大到 2624×1632；人物从原图 ×4 超分后缩到同画布（高 1436px，脚踩沙滩），两张同尺寸对齐，object-position 50% 50%；背景虚化降到 1.5px。interests.css v2.3、sw v24。
+- v2.3 再补：index.html 内联首屏脚本的 hash 表加 gura（直接打开 /#gura 进详情）；sw v25。
+
+
+## 28. 第五栏「导航」· 终端风（2026-12-19，nav.js v1.0、nav.css v1.0、app.js v1.7、mobile.css v1.5、sw v26）
+- 顺序：介绍 / 兴趣 / 作品 / **导航(#nav)** / 联系；顶栏计数改为 `0x / 05`（app.js 用 VIEWS.length），联系页 eyebrow 改 `05 — CONTACT`。body 类 `is-navp`（不是 is-paged，页面可正常滚动）。
+- 结构：`index.html` 的 `main[data-view="nav"]#nav-main` → `.nv-win` 终端窗口：头部（圆形头像 = assets/character.webp 黑白裁头 + 时钟 + 天气 | 正在听卡片）/ 主体（`status ./links` 链接列表带 30 天运行条和延迟 | `fortune | gurasay` 每日一言 + 像素古拉 assets/nav/gura.png + 命令行 + 快捷按钮）/ vim 状态栏。
+- 数据：`assets/nav-data.json` → `nav-data.js`（window.NAV_DATA：listenbrainz、since、groups[{name, items[{name,desc,url,check}]}]）。设置页 `/admin/nav/`（三个后台页面顶部 Tab 互通）。线上存 KV `data:nav` / `js:nav`，Worker 输出 `/assets/nav-data.js`（run_worker_first 已加）。地址留空的链接线上隐藏、本机显示「未设置地址」。
+- 天气：浏览器 JSONP 调网易 `ipservice.ws.126.net/locate/api/getLocByIp?callback=`（国内优先；返回 areaLat/areaLng/city）→ 失败用 `ipinfo.io/json` → Open-Meteo current。sessionStorage `hk-wx` 缓存 30 分钟。注意：网易 JSONP 是唯一加载的外站脚本（用户要求）。
+- 正在听：Worker `/api/nowplaying` 代理 ListenBrainz（`/1/user/{u}/playing-now` + `/listens?count=3`），边缘缓存 20 秒；封面 coverartarchive.org。Last.fm 不用（2026-12 起 API 需 Pro）。没填用户名时显示「还没连接」。
+- 运行情况：Worker `scheduled()` 每 30 分钟 GET 每个勾了「检测」的链接（8 秒超时；<400 或 401/403/405/429 算在线），KV `status` 按天存 [成功, 总数]，保留 30 天；`/api/status` 公开读取（max-age 60）。「本站已运行 N 天」用 nav-data 的 since。
+- 一言：v1.hitokoto.cn（c=d/i/k，≤30 字），localStorage `hk-quote` 每天一句；点古拉或 `fortune` 换一句。失败用内置几句。
+- 命令：cd/open 名字、ls、help、whoami、fortune、weather、date、clear、gura（古拉跳一下说 a.）、sudo、exit、rm；也可直接输入链接名。Tab 补全（灰色提示），`/` 聚焦输入框，↑↓/j/k 选链接，1–9 直接打开。输入时状态栏显示 INSERT。
+- 本地后台：`/api/nav` 读写；`/api/status` 返回 {}、`/api/nowplaying` 返回未连接（本地没有定时任务）。
+- 手机（mobile.css v1.5）：单列，链接行加高、隐藏运行条（≤560 也隐藏说明），古拉放到引言右侧，输入框 16px 防 iOS 放大。
+- 版权：古拉像素画为同人二创（按用户提供的 Q 版图转像素），页面底部注明 COVER / hololive。
+- v7.3.1：/api/status 边缘缓存 5 分钟、/api/nowplaying 先查缓存再读 KV（省 KV 读取）。
+- v7.4（2026-12-19）：栏目顺序改为 介绍 / 导航 / 兴趣 / 作品 / 联系（app.js v1.8 VIEWS；首页「下滑 · 导航」；兴趣 eyebrow 03、作品 04；sw v27）。
+- v7.5（2026-12-19，nav.js v1.1、nav.css v1.1、sw v28）：正在听加 Spotify 实时来源。nav-data 新字段 `spotifyUid`（只存 KV / nav-data.json，生成公开 nav-data.js 时去掉）。Worker `fromSpotifyCard()` 读 `spotify-github-profile.kittinanx.com/api/view?theme=apple&cover_image=true&uid=`（apple 主题带进度），解析 song-title / song-artist / 「Now playing」/ slider-content 两个时间 → pos、dur；封面 base64 存 caches.default（1 天），返回 `/api/cover/<16位hash>`。返回 `Error: Invalid…` = 授权过期 → `expired:true`。ListenBrainz 同时查，用于兜底和「最近」两首。/api/nowplaying 边缘缓存 5 秒；前端 Spotify 播放中 10 秒轮询、其它 30 秒，进度条本地每秒走，一首放完 1.5 秒后立即再查。

@@ -1,0 +1,372 @@
+/* nav.js v1.1 · v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
+   - 时钟：访客本机时间，每秒走
+   - 天气：先用网易定位（国内 IP 走直连，开了 VPN 也大多能拿到真实城市），失败再用 ipinfo；坐标交给 Open-Meteo 查天气。30 分钟内不重复查
+   - 正在听：本站 Worker 的 /api/nowplaying（代理 ListenBrainz），30 秒刷新一次，只在本栏目可见时刷新
+   - 链接运行情况：/api/status（Worker 定时检测，每 30 分钟一次，存最近 30 天）
+   - 每日一言：一言 Hitokoto（失败用内置的几句）
+   - 命令行：cd / open 名字、ls、help、whoami、fortune、weather、date、clear、gura、sudo …；Tab 补全，↑↓ 选链接，数字键直达
+   数据：window.NAV_DATA（assets/nav-data.js，设置页 /admin/nav/ 修改） */
+(() => {
+  'use strict';
+  const main = document.getElementById('nav-main');
+  if (!main) return;
+  const D = window.NAV_DATA || { groups: [] };
+  const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const visible = () => document.body.dataset.page === 'nav' && !document.hidden;
+  const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  const pad = (n) => String(n).padStart(2, '0');
+
+  /* ================= 链接 ================= */
+  const links = [];
+  const list = $('nv-list');
+  (D.groups || []).forEach((g) => {
+    const items = (g.items || []).filter((it) => it && it.name && (it.url || local));
+    if (!items.length) return;
+    const h = document.createElement('p');
+    h.className = 'nv-grp';
+    h.textContent = '# ' + (g.name || '链接');
+    list.appendChild(h);
+    items.forEach((it) => {
+      const i = links.length;
+      const a = document.createElement('a');
+      a.className = 'nv-row' + (it.url ? '' : ' is-empty');
+      if (it.url) { a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; }
+      a.dataset.i = i;
+      a.innerHTML = '<span class="n">' + (i < 9 ? i + 1 : '') + '</span><i class="nv-dot"></i><span class="d">' + esc(it.name.replace(/\/$/, '')) + '/</span><span class="s">' + esc(it.desc || '') + '</span><span class="nv-up" aria-hidden="true">' + '<i></i>'.repeat(30) + '</span><span class="ms">—</span>';
+      a.addEventListener('mouseenter', () => select(i));
+      a.addEventListener('focus', () => select(i));
+      list.appendChild(a);
+      links.push({ name: it.name.replace(/\/$/, '').toLowerCase(), url: it.url, el: a, check: it.check !== false });
+    });
+  });
+  let cur = Math.max(0, links.findIndex((l) => l.url));
+  if (!links.length) cur = -1;
+  function select(i) {
+    if (i < 0 || i >= links.length) return;
+    cur = i;
+    links.forEach((l, k) => l.el.classList.toggle('is-on', k === i));
+  }
+  select(cur);
+  function open(l) {
+    if (!l || !l.url) return false;
+    window.open(l.url, '_blank', 'noopener');
+    return true;
+  }
+
+  /* ================= 时钟 ================= */
+  const clock = $('nv-clock');
+  const [hEl, , mEl] = clock.children;
+  const sEl = clock.querySelector('small');
+  function tick() {
+    const d = new Date();
+    hEl.textContent = pad(d.getHours());
+    mEl.textContent = pad(d.getMinutes());
+    sEl.textContent = ':' + pad(d.getSeconds());
+  }
+  tick();
+  setInterval(() => { if (visible()) tick(); }, 1000);
+
+  /* 头像右下角小点：跟名片上的上课状态一致（class-status.js 写在 .ab-status 里） */
+  function syncDot() {
+    const st = document.querySelector('.ab-status span');
+    const dot = $('nv-av-dot');
+    if (!st || !dot) return;
+    const t = st.textContent || '';
+    dot.style.background = /上课|考试|备考/.test(t) ? (/上课/.test(t) ? '#d23a46' : '#C9B184') : /放假/.test(t) ? '#8aa9c9' : '#7fb08a';
+    dot.title = t;
+  }
+
+  /* ================= 天气（IP 定位） ================= */
+  const WMO = {
+    0: ['晴', '☀'], 1: ['晴间多云', '🌤'], 2: ['多云', '⛅'], 3: ['阴', '☁'], 45: ['雾', '🌫'], 48: ['雾凇', '🌫'],
+    51: ['小毛毛雨', '🌦'], 53: ['毛毛雨', '🌦'], 55: ['大毛毛雨', '🌧'], 56: ['冻毛毛雨', '🌧'], 57: ['冻毛毛雨', '🌧'],
+    61: ['小雨', '🌧'], 63: ['中雨', '🌧'], 65: ['大雨', '🌧'], 66: ['冻雨', '🌧'], 67: ['冻雨', '🌧'],
+    71: ['小雪', '🌨'], 73: ['中雪', '🌨'], 75: ['大雪', '❄'], 77: ['米雪', '🌨'], 80: ['阵雨', '🌦'], 81: ['阵雨', '🌧'], 82: ['强阵雨', '⛈'],
+    85: ['阵雪', '🌨'], 86: ['强阵雪', '❄'], 95: ['雷阵雨', '⛈'], 96: ['雷阵雨伴冰雹', '⛈'], 99: ['强雷阵雨', '⛈'],
+  };
+  function jsonp(url, ms) {
+    return new Promise((resolve, reject) => {
+      const cb = '__hkLoc' + Date.now().toString(36);
+      const s = document.createElement('script');
+      const done = (v, err) => { clearTimeout(t); delete window[cb]; s.remove(); err ? reject(err) : resolve(v); };
+      const t = setTimeout(() => done(null, new Error('timeout')), ms);
+      window[cb] = (v) => done(v);
+      s.onerror = () => done(null, new Error('load'));
+      s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+      document.head.appendChild(s);
+    });
+  }
+  async function locate() {
+    // 1) 网易（国内优先）
+    try {
+      const r = await jsonp('https://ipservice.ws.126.net/locate/api/getLocByIp', 4000);
+      const x = r && r.result;
+      if (x && x.areaLat && x.areaLng) return { lat: +x.areaLat, lon: +x.areaLng, city: x.city || x.province || x.country || '' };
+    } catch (e) { /* 换下一个 */ }
+    // 2) ipinfo（海外）
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const r = await (await fetch('https://ipinfo.io/json', { signal: ctl.signal })).json();
+      const [lat, lon] = String(r.loc || '').split(',').map(Number);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon, city: r.city || r.region || '' };
+    } finally { clearTimeout(t); }
+    throw new Error('定位失败');
+  }
+  async function weather(force) {
+    const wx = $('nv-wx');
+    const draw = (w) => {
+      const [txt, ico] = WMO[w.code] || ['—', '·'];
+      const d = new Date();
+      wx.innerHTML = '<span class="nv-wx-main">' + ico + ' ' + esc(txt) + ' ' + Math.round(w.t) + '°C</span>' +
+        (w.city ? '<span>' + esc(w.city) + '</span>' : '') +
+        '<span>湿度 ' + Math.round(w.h) + '%</span>' +
+        '<span>' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' 周' + WEEK[d.getDay()] + '</span>';
+    };
+    try {
+      const old = JSON.parse(sessionStorage.getItem('hk-wx') || 'null');
+      if (!force && old && Date.now() - old.at < 30 * 60e3) { draw(old); return old; }
+    } catch (e) { /* ignore */ }
+    try {
+      const loc = await locate();
+      const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat.toFixed(3) + '&longitude=' + loc.lon.toFixed(3) + '&current=temperature_2m,relative_humidity_2m,weather_code&timezone=auto';
+      const c = (await (await fetch(u)).json()).current;
+      const w = { t: c.temperature_2m, h: c.relative_humidity_2m, code: c.weather_code, city: loc.city, at: Date.now() };
+      try { sessionStorage.setItem('hk-wx', JSON.stringify(w)); } catch (e) { /* ignore */ }
+      draw(w);
+      return w;
+    } catch (e) {
+      const d = new Date();
+      wx.innerHTML = '<span class="nv-wx-main">天气暂时拿不到</span><span>' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' 周' + WEEK[d.getDay()] + '</span>';
+      return null;
+    }
+  }
+
+  /* ================= 正在听（经本站 Worker：Spotify 实时卡片优先，ListenBrainz 兜底） ================= */
+  const np = $('nv-np');
+  let npTimer = 0, prog = null, lastKey = '';
+  const mmss = (x) => Math.floor(x / 60) + ':' + pad(Math.floor(x % 60));
+  function drawProg() {
+    const pg = $('nv-np-pg');
+    if (!prog) { pg.hidden = true; return; }
+    const now = Math.min(prog.dur, prog.pos + (Date.now() - prog.t) / 1000);
+    pg.hidden = false;
+    $('nv-np-t0').textContent = mmss(now);
+    $('nv-np-t1').textContent = mmss(prog.dur);
+    $('nv-np-bar').style.width = (prog.dur ? now / prog.dur * 100 : 0) + '%';
+    if (now >= prog.dur && visible()) { clearTimeout(npTimer); npTimer = setTimeout(nowPlaying, 1500); prog.dur = 0; }   // 一首放完马上查下一首
+  }
+  setInterval(() => { if (prog && prog.dur && visible()) drawProg(); }, 1000);
+  async function nowPlaying() {
+    clearTimeout(npTimer);
+    if (!visible()) { npTimer = setTimeout(nowPlaying, 15e3); return; }
+    let r;
+    try { r = await (await fetch('/api/nowplaying', { cache: 'no-store' })).json(); } catch (e) { r = null; }
+    // Spotify 实时：播放时 10 秒查一次；其它情况 30 秒
+    npTimer = setTimeout(nowPlaying, r && r.source === 'spotify' && r.playing ? 10e3 : 30e3);
+    const tn = $('nv-np-tn'), ar = $('nv-np-ar'), rec = $('nv-np-rec'), st = $('nv-np-state');
+    const disc = np.querySelector('.nv-disc');
+    if (!r || !r.track) {
+      np.dataset.state = 'idle'; prog = null; drawProg();
+      st.textContent = r && r.configured === false ? '还没连接' : r && r.expired ? 'Spotify 授权过期' : '暂时没有记录';
+      tn.textContent = '—'; tn.removeAttribute('href');
+      ar.textContent = r && r.configured === false ? '在设置页「导航页」里连接' : r && r.expired ? '去设置页重新连接' : '';
+      rec.textContent = '';
+      disc.classList.remove('has-art');
+      return;
+    }
+    np.dataset.state = r.playing ? 'playing' : 'idle';
+    st.textContent = r.playing ? '正在播放' : '最近播放' + (r.ago ? ' · ' + r.ago : '');
+    tn.textContent = r.track;
+    if (r.url) tn.href = r.url; else tn.removeAttribute('href');
+    ar.textContent = r.artist || '';
+    rec.innerHTML = (r.recent || []).slice(0, 2).map((x, i) => '<span>' + (i ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '最近') + '</span>' + esc(x.track) + ' — ' + esc(x.artist)).join('<br>');
+    prog = r.playing && r.dur > 0 ? { pos: r.pos + Math.min(10, Math.max(0, (Date.now() - (r.at || Date.now())) / 1000)), dur: r.dur, t: Date.now() } : null;
+    drawProg();
+    const key = r.track + '|' + r.artist + '|' + (r.image || '');
+    if (key === lastKey) return;
+    lastKey = key;
+    if (r.image && /^(https:\/\/|\/api\/cover\/)/.test(r.image)) { disc.style.setProperty('--art', 'url("' + r.image.replace(/"/g, '') + '")'); disc.classList.add('has-art'); }
+    else disc.classList.remove('has-art');
+  }
+
+  /* ================= 链接运行情况 ================= */
+  async function status() {
+    let r;
+    try { r = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch (e) { r = null; }
+    const sites = (r && r.sites) || {};
+    const days = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 864e5);
+      days.push(d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }));
+    }
+    let up = 0, checked = 0, okSum = 0, allSum = 0, msSum = 0, msN = 0;
+    links.forEach((l) => {
+      const x = l.url && sites[l.url];
+      const dot = l.el.querySelector('.nv-dot');
+      const bars = l.el.querySelectorAll('.nv-up i');
+      const ms = l.el.querySelector('.ms');
+      dot.className = 'nv-dot';
+      if (!x || !l.check) { ms.textContent = l.url ? (l.check ? '待检测' : '—') : '—'; return; }
+      checked++;
+      if (x.last && x.last.ok) { up++; dot.classList.add('up'); } else dot.classList.add('down');
+      ms.textContent = x.last && x.last.ok ? x.last.ms + 'ms' : (x.last && x.last.code ? String(x.last.code) : '超时');
+      if (x.last && x.last.ok) { msSum += x.last.ms; msN++; }
+      days.forEach((day, k) => {
+        const v = x.days && x.days[day];
+        if (!v || !v[1]) return;
+        okSum += v[0]; allSum += v[1];
+        const rate = v[0] / v[1];
+        bars[k].className = rate >= 0.99 ? 'ok' : rate >= 0.8 ? 'warn' : 'bad';
+        bars[k].title = day + ' · ' + Math.round(rate * 1000) / 10 + '%';
+      });
+    });
+    const since = /^\d{4}-\d{2}-\d{2}$/.test(D.since || '') ? Math.max(0, Math.floor((Date.now() - new Date(D.since + 'T00:00:00+08:00')) / 864e5)) : null;
+    $('nv-sum').innerHTML = (checked ? '<span class="g">' + up + ' / ' + checked + ' 正常</span> · 30 天可用率 ' + (allSum ? (Math.round(okSum / allSum * 1000) / 10) + '%' : '—') + (msN ? ' · 平均 ' + Math.round(msSum / msN) + 'ms' : '') : '<span>链接检测每 30 分钟一次</span>') +
+      (since != null ? ' · 本站已运行 <b>' + since + '</b> 天' : '');
+  }
+
+  /* ================= 每日一言 ================= */
+  const LOCAL_Q = [
+    ['人生到处知何似，应似飞鸿踏雪泥。', '苏轼《和子由渑池怀旧》'],
+    ['没必要的事不做，必须做的事尽快做。', '折木奉太郎《冰菓》'],
+    ['行到水穷处，坐看云起时。', '王维《终南别业》'],
+    ['a.', 'Gawr Gura'],
+  ];
+  async function fortune(force) {
+    const q = $('nv-q'), a = $('nv-qa');
+    const today = new Date().toDateString();
+    try {
+      const old = JSON.parse(localStorage.getItem('hk-quote') || 'null');
+      if (!force && old && old.day === today) { q.textContent = old.q; a.textContent = old.a; return; }
+    } catch (e) { /* ignore */ }
+    let v;
+    try {
+      const ctl = new AbortController();
+      setTimeout(() => ctl.abort(), 4000);
+      const r = await (await fetch('https://v1.hitokoto.cn/?c=d&c=i&c=k&max_length=30', { signal: ctl.signal })).json();
+      v = { q: r.hitokoto, a: '—— ' + [r.from_who, r.from ? '《' + r.from + '》' : ''].filter(Boolean).join(' ') };
+    } catch (e) {
+      const x = LOCAL_Q[Math.floor(Math.random() * LOCAL_Q.length)];
+      v = { q: x[0], a: '—— ' + x[1] };
+    }
+    v.day = today;
+    q.textContent = v.q; a.textContent = v.a;
+    try { localStorage.setItem('hk-quote', JSON.stringify(v)); } catch (e) { /* ignore */ }
+  }
+
+  /* ================= 命令行 ================= */
+  const input = $('nv-in'), ghost = $('nv-ghost'), out = $('nv-out'), mode = main.querySelector('.nv-mode');
+  const gura = $('nv-gura');
+  const CMDS = ['cd', 'open', 'ls', 'help', 'whoami', 'fortune', 'weather', 'date', 'clear', 'gura', 'sudo', 'exit'];
+  const lines = [];
+  function print(html) {
+    lines.push(html);
+    while (lines.length > 4) lines.shift();
+    out.innerHTML = lines.join('\n');
+  }
+  function hop() {
+    if (reduce.matches) return;
+    gura.classList.remove('is-hop'); void gura.offsetWidth; gura.classList.add('is-hop');
+  }
+  gura.addEventListener('animationend', () => gura.classList.remove('is-hop'));
+  gura.addEventListener('click', () => { hop(); fortune(true); });
+  const find = (name) => {
+    name = String(name || '').toLowerCase().replace(/^~?\/?|\/$/g, '');
+    return links.find((l) => l.name === name) || links.find((l) => l.name.startsWith(name));
+  };
+  function run(raw) {
+    const cmd = raw.trim();
+    if (!cmd) return;
+    print('<span class="c">$ ' + esc(cmd) + '</span>');
+    const [c, ...rest] = cmd.split(/\s+/);
+    const arg = rest.join(' ');
+    switch (c.toLowerCase()) {
+      case 'cd': case 'open': {
+        if (!arg || arg === '~') { print('你已经在 ~/links 了'); break; }
+        const l = find(arg);
+        if (!l) print('<span class="e">cd: 没有这个目录：' + esc(arg) + '</span>  （试试 ls）');
+        else if (!open(l)) print(esc(l.name) + '/ 还没设置地址');
+        else { select(links.indexOf(l)); print('正在打开 ' + esc(l.name) + '/ …'); }
+        break;
+      }
+      case 'ls': print(links.map((l) => esc(l.name) + '/').join('  ') || '（空）'); break;
+      case 'help': print('cd 名字 打开链接 · ls 列出 · fortune 换一句 · weather 刷新天气\nwhoami · date · clear · 还有几个彩蛋'); break;
+      case 'whoami': {
+        const c2 = window.CONTACT_DATA && window.CONTACT_DATA.profile;
+        print(esc((c2 && c2.name) || 'He-TW') + ' — ' + esc((c2 && c2.motto) || '淡看云烟随风去，笑拥晨光自怡然'));
+        break;
+      }
+      case 'fortune': fortune(true); hop(); print('古拉换了一句'); break;
+      case 'weather': print('重新定位中…'); weather(true).then((w) => print(w ? '天气已更新' : '<span class="e">天气暂时拿不到</span>')); break;
+      case 'date': print(new Date().toLocaleString('zh-CN', { hour12: false })); break;
+      case 'clear': lines.length = 0; out.innerHTML = ''; break;
+      case 'gura': case 'a': hop(); print('<b style="color:#8aa9c9;font-weight:400">古拉：</b>a.'); break;
+      case 'sudo': print('<span class="e">[sudo] 节能主义者拒绝了你的请求。</span>'); break;
+      case 'exit': print('这里是网页，关不掉的 :)'); break;
+      case 'rm': print('<span class="e">别删，好不容易做的。</span>'); break;
+      default: {
+        const l = find(c);
+        if (l && open(l)) { select(links.indexOf(l)); print('正在打开 ' + esc(l.name) + '/ …'); }
+        else print('<span class="e">command not found: ' + esc(c) + '</span>  （输入 help）');
+      }
+    }
+  }
+  function suggest() {
+    const v = input.value;
+    let s = '';
+    const m = v.match(/^(cd|open)\s+(\S*)$/i);
+    if (m && m[2]) { const l = links.find((x) => x.name.startsWith(m[2].toLowerCase())); if (l) s = v + l.name.slice(m[2].length) + '/'; }
+    else if (/^\S+$/.test(v)) { const c = CMDS.find((x) => x.startsWith(v.toLowerCase()) && x !== v.toLowerCase()); if (c) s = v + c.slice(v.length); }
+    ghost.textContent = s;
+    return s;
+  }
+  input.addEventListener('input', suggest);
+  input.addEventListener('focus', () => { mode.textContent = 'INSERT'; mode.classList.add('ins'); });
+  input.addEventListener('blur', () => { mode.textContent = 'NORMAL'; mode.classList.remove('ins'); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      const s = suggest();
+      if (s) { e.preventDefault(); input.value = s.replace(/\/$/, ''); ghost.textContent = ''; }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      run(input.value); input.value = ''; ghost.textContent = '';
+    } else if (e.key === 'Escape') { input.blur(); }
+  });
+  $('nv-chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-cmd]');
+    if (b) run(b.dataset.cmd);
+  });
+
+  // 键盘：只在本栏目、没在输入框里时生效
+  document.addEventListener('keydown', (e) => {
+    if (document.body.dataset.page !== 'nav' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); select(Math.min(links.length - 1, cur + 1)); }
+    else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); select(Math.max(0, cur - 1)); }
+    else if (e.key === 'Enter' && cur >= 0 && t === document.body) { e.preventDefault(); open(links[cur]); }
+    else if (/^[1-9]$/.test(e.key) && links[+e.key - 1]) { select(+e.key - 1); open(links[+e.key - 1]); }
+    else if (e.key === '/' || e.key === ':') { e.preventDefault(); input.focus(); }
+  });
+
+  /* ================= 启动 ================= */
+  let started = false;
+  function start() {
+    syncDot();
+    nowPlaying();
+    if (started) return;
+    started = true;
+    weather();
+    status();
+    fortune();
+    setInterval(() => { if (visible()) status(); }, 10 * 60e3);
+  }
+  window.addEventListener('hk:view', (e) => { if (e.detail && e.detail.view === 'nav') start(); });
+  document.addEventListener('visibilitychange', () => { if (visible()) { tick(); nowPlaying(); } });
+  if (document.body.dataset.page === 'nav') start();
+  else setTimeout(() => { if (!started) { weather(); fortune(); } }, 4000);   // 其它栏目时提前准备好天气和一言，切过来不用等
+})();

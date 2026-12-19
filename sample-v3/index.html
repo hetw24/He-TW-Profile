@@ -29,8 +29,9 @@
   <link rel="stylesheet" href="assets/interests.css?v=2.3">
   <link rel="stylesheet" href="assets/works.css?v=2.0">
   <link rel="stylesheet" href="assets/contact.css?v=3.2">
+  <link rel="stylesheet" href="assets/nav.css?v=1.1">
   <link rel="stylesheet" href="assets/app.css?v=1.0">
-  <link rel="stylesheet" href="assets/mobile.css?v=1.4">
+  <link rel="stylesheet" href="assets/mobile.css?v=1.5">
   <style>
     /* 开场 loading：样式写在这里，页面一打开就能显示 */
     .boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: linear-gradient(180deg, #303334, #242627); color: #F0F0EE; transition: opacity .5s ease, visibility .5s; }
@@ -48,9 +49,9 @@
   <script>/* 根据地址里的 #gallery / #works / #links 决定先显示哪一栏（在页面画出来之前设置好，避免闪一下首页） */
     window.HK_BASE = '';
     (function () {
-      var h = location.hash.slice(1), map = { gallery: 'gallery', scarlet: 'gallery', oreki: 'gallery', works: 'works', links: 'links' };
+      var h = location.hash.slice(1), map = { gallery: 'gallery', scarlet: 'gallery', oreki: 'gallery', gura: 'gallery', works: 'works', nav: 'nav', links: 'links' };
       var v = map[h]; if (!v) return;
-      var cls = { gallery: 'is-paged is-interests', works: 'is-paged is-works', links: 'is-contact' };
+      var cls = { gallery: 'is-paged is-interests', works: 'is-paged is-works', nav: 'is-navp', links: 'is-contact' };
       document.body.className = cls[v]; document.body.dataset.page = v;
       if (v === 'gallery') document.body.dataset.view = 'pick';
       window.HK_START = v;
@@ -70,12 +71,13 @@
     <a class="brand" href="#" data-view-link="home">He-TW<span>.</span></a>
     <nav class="nav-capsule" aria-label="主导航">
       <a href="#" data-view-link="home" aria-current="page">介绍</a>
+      <a href="#nav" data-view-link="nav">导航</a>
       <a href="#gallery" data-view-link="gallery">兴趣</a>
       <a href="#works" data-view-link="works">作品</a>
       <a href="#links" data-view-link="links">联系</a>
     </nav>
     <div class="header-end">
-      <span class="header-note" aria-hidden="true">01 / 04 · 介绍</span>
+      <span class="header-note" aria-hidden="true">01 / 05 · 介绍</span>
       <a class="header-gear" href="admin/" aria-label="设置" title="设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.04 2.34 2.34 0 0 0 0 3.83 2.34 2.34 0 0 1-2.33 4.04 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.04 2.34 2.34 0 0 0 0-3.83A2.34 2.34 0 0 1 6.35 6.05a2.34 2.34 0 0 0 3.32-1.91"/><circle cx="12" cy="12" r="3"/></svg></a>
     </div>
   </header>
@@ -93,7 +95,7 @@
           <p class="intro-more">比起按部就班，更喜欢折腾与探索<span class="p-d">，</span><br class="br-d">在代码、技术和生活的缝隙里，寻找属于自己的<span class="nowrap">无限可能</span></p>
         </div>
         <div class="copy-bottom">
-          <a class="scroll-cue" href="#gallery" data-view-link="gallery"><span class="scroll-cue-line" aria-hidden="true"></span><span class="scroll-cue-text"><span aria-hidden="true">↓ </span>下滑 · 兴趣</span></a>
+          <a class="scroll-cue" href="#nav" data-view-link="nav"><span class="scroll-cue-line" aria-hidden="true"></span><span class="scroll-cue-text"><span aria-hidden="true">↓ </span>下滑 · 导航</span></a>
         </div>
       </div>
 
@@ -113,7 +115,7 @@
     <!-- ========== 第一屏：居中的切换组件（只加载两张预览图） ========== -->
     <section class="ix-pick" aria-labelledby="ix-title">
       <div class="pg-top">
-        <p class="eyebrow">02 — INTERESTS</p>
+        <p class="eyebrow">03 — INTERESTS</p>
         <span class="pg-rule" aria-hidden="true"></span>
         <p class="pg-note">THINGS I LOVE</p>
       </div>
@@ -256,7 +258,7 @@
     <section class="wk" style="--n:6" data-base="" aria-labelledby="wk-title">
       <div class="wk-sticky">
         <div class="wk-top">
-          <p class="eyebrow">03 — SELECTED WORK</p>
+          <p class="eyebrow">04 — SELECTED WORK</p>
           <span class="wk-rule" aria-hidden="true"></span>
           <p class="wk-top-note">A FEW THINGS I’VE MADE</p>
         </div>
@@ -415,11 +417,58 @@
     </section>
   </main>
 
-  <!-- ===================== 04 联系 ===================== -->
+  <!-- ===================== 02 导航（放在兴趣前面，代码位置不影响顺序，顺序看 app.js 的 VIEWS） ===================== -->
+  <main data-view="nav" hidden id="nav-main">
+    <h1 class="sr-only">导航</h1>
+    <section class="nv-win" aria-label="导航终端">
+      <div class="nv-bar" aria-hidden="true"><i></i><i></i><i></i><span>he-tw@home : ~/links</span></div>
+      <div class="nv-body">
+        <div class="nv-hd">
+          <div class="nv-who">
+            <div class="nv-av"><img src="assets/character.webp" alt="He-TW 的头像" width="736" height="1592" decoding="async"><span class="nv-av-dot" id="nv-av-dot" title=""></span></div>
+            <div class="nv-time">
+              <p class="nv-clock" id="nv-clock" aria-live="off"><span>--</span><b>:</b><span>--</span><small>:--</small></p>
+              <p class="nv-wx" id="nv-wx"><span class="nv-wx-main">正在定位…</span></p>
+            </div>
+          </div>
+          <div class="nv-np" id="nv-np" data-state="idle">
+            <div class="nv-disc" aria-hidden="true"></div>
+            <div class="nv-np-txt">
+              <p class="nv-np-lb"><span class="nv-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="nv-np-state">最近播放</span></p>
+              <a class="nv-np-tn" id="nv-np-tn" target="_blank" rel="noopener">—</a>
+              <p class="nv-np-ar" id="nv-np-ar"></p>
+              <p class="nv-np-pg" id="nv-np-pg" hidden><span id="nv-np-t0">0:00</span><i><b id="nv-np-bar"></b></i><span id="nv-np-t1">0:00</span></p>
+              <p class="nv-np-rec" id="nv-np-rec"></p>
+            </div>
+          </div>
+        </div>
+        <div class="nv-mn">
+          <div class="nv-links">
+            <p class="nv-cmd"><span class="nv-ps">$</span> <b>status ./links</b> <span class="nv-dim">— 最近 30 天</span></p>
+            <div id="nv-list" class="nv-list"></div>
+            <p class="nv-sum" id="nv-sum"></p>
+          </div>
+          <div class="nv-side">
+            <p class="nv-cmd"><span class="nv-ps">$</span> <b>fortune | gurasay</b></p>
+            <figure class="nv-quote" id="nv-quote"><blockquote id="nv-q">……</blockquote><figcaption id="nv-qa"></figcaption></figure>
+            <span class="nv-tail" aria-hidden="true">\</span>
+            <button class="nv-gura" id="nv-gura" type="button" title="摸摸古拉（换一句）"><img src="assets/nav/gura.png" alt="像素风的噶呜·古拉" width="48" height="42"></button>
+            <div class="nv-out" id="nv-out" aria-live="polite"></div>
+            <label class="nv-prompt"><span class="nv-ps">$</span><span class="nv-in-wrap"><input id="nv-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="输入 help 试试" aria-label="输入命令，例如 cd blog 或 help"><span class="nv-ghost" id="nv-ghost" aria-hidden="true"></span></span></label>
+            <div class="nv-chips" id="nv-chips"><button type="button" data-cmd="cd blog">cd blog</button><button type="button" data-cmd="whoami">whoami</button><button type="button" data-cmd="gura">gura</button><button type="button" data-cmd="sudo">sudo</button><button type="button" data-cmd="help">help</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="nv-status" aria-hidden="true"><span class="nv-mode">NORMAL</span><span>~/links</span><span class="nv-keys">↵ 打开 · ↑↓ 选择 · 1–9 直达 · Tab 补全 · / 输入</span></div>
+    </section>
+    <p class="nv-credit">古拉像素画为同人二创，角色版权归 COVER / hololive 所有 · 听歌 ListenBrainz · 天气 Open-Meteo · 一言 Hitokoto</p>
+  </main>
+
+  <!-- ===================== 05 联系 ===================== -->
   <main data-view="links" hidden id="contact-main">
     <div class="ab-head">
       <div class="ab-top pg-top">
-        <p class="eyebrow">04 — CONTACT</p>
+        <p class="eyebrow">05 — CONTACT</p>
         <span class="pg-rule" aria-hidden="true"></span>
         <p class="pg-note">MORE ABOUT ME</p>
       </div>
@@ -480,6 +529,8 @@
   <script src="assets/contact-data.js?v=6b2492e7" defer></script>
   <script src="assets/contact.js?v=2.9" defer></script>
   <script src="assets/class-status.js?v=1.9" defer></script>
-  <script src="assets/app.js?v=1.6" defer></script>
+  <script src="assets/nav-data.js?v=1" defer></script>
+  <script src="assets/nav.js?v=1.1" defer></script>
+  <script src="assets/app.js?v=1.8" defer></script>
 </body>
 </html>

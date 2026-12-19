@@ -7,6 +7,7 @@
 
 做的事：
   GET  /api/works   读取 assets/works-data.json
+  GET/POST /api/nav 导航页链接（/admin/nav/），写 assets/nav-data.json + nav-data.js
   GET  /api/contact 读取 assets/contact-data.json（联系页设置：/admin/contact/）
   POST /api/contact 保存联系页内容；上传的图标存 assets/icons/，经历配图存 assets/contact/，
                     同时生成 assets/contact-data.js（只带用到的图标，联系页直接读它）
@@ -363,6 +364,60 @@ def write_contact(data):
                         pass
 
 
+# ---------- 导航页（/admin/nav/）：数据 assets/nav-data.json → assets/nav-data.js ----------
+N_JSON = os.path.join(ROOT, "assets", "nav-data.json")
+N_JS = os.path.join(ROOT, "assets", "nav-data.js")
+
+
+def read_nav():
+    try:
+        with open(N_JSON, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"version": 1, "groups": []}
+
+
+def clean_nav(p):
+    if not isinstance(p, dict):
+        raise ValueError("格式不对")
+    uid = _s(p.get("spotifyUid"), 64)
+    if uid and not re.match(r"^[\w-]+$", uid):
+        raise ValueError("Spotify uid 格式不对（只要 uid= 后面那串）")
+    lb = _s(p.get("listenbrainz"), 40)
+    if lb and not re.match(r"^[\w.-]+$", lb):
+        raise ValueError("ListenBrainz 用户名只能有字母、数字、- _ .")
+    since = str(p.get("since") or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", since):
+        since = ""
+    groups, n = [], 0
+    for g in (p.get("groups") or [])[:8]:
+        if not isinstance(g, dict):
+            continue
+        items = []
+        for it in (g.get("items") or [])[:20]:
+            if not isinstance(it, dict):
+                continue
+            name = re.sub(r"\s+", "-", _s(it.get("name"), 24))
+            if not name:
+                continue
+            n += 1
+            if n > 40:
+                raise ValueError("最多 40 个链接")
+            items.append({"name": name, "desc": _s(it.get("desc"), 40), "url": _url(it.get("url")), "check": it.get("check") is not False})
+        groups.append({"name": _s(g.get("name"), 16), "items": items})
+    return {"version": 1, "updated": time.strftime("%Y-%m-%d %H:%M:%S"), "spotifyUid": uid, "listenbrainz": lb, "since": since, "groups": groups}
+
+
+def write_nav(data):
+    for path, text in ((N_JSON, json.dumps(data, ensure_ascii=False, indent=2)),
+                       (N_JS, "/* 由本地后台自动生成，请在 /admin/nav/ 里修改，不要手动编辑 */\nwindow.NAV_DATA = "
+                        + json.dumps({k: v for k, v in data.items() if k != "spotifyUid"}, ensure_ascii=False, separators=(",", ":")) + ";\n")):
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         # 本地预览不缓存，改完刷新就能看到
@@ -382,6 +437,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(200, read_data())
         if self.path.split("?")[0] == "/api/contact":
             return self._json(200, read_contact())
+        if self.path.split("?")[0] == "/api/nav":
+            return self._json(200, read_nav())
+        # 本地没有定时检测和听歌接口：返回空，页面会显示「待检测 / 还没连接」
+        if self.path.split("?")[0] == "/api/status":
+            return self._json(200, {})
+        if self.path.split("?")[0] == "/api/nowplaying":
+            return self._json(200, {"configured": False, "local": True})
         if self.path.split("?")[0] == "/api/session":
             return self._json(200, {"admin": True, "local": True})
         return super().do_GET()
@@ -391,7 +453,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         # 本地后台只监听 127.0.0.1，不需要密码；线上（Workers）才校验 ADMIN_PASSWORD
         if route in ("/api/login", "/api/logout"):
             return self._json(200, {"ok": True, "local": True})
-        if route not in ("/api/works", "/api/contact"):
+        if route not in ("/api/works", "/api/contact", "/api/nav"):
             return self._json(404, {"error": "not found"})
         # 只接受本机页面发来的请求
         origin = self.headers.get("Origin", "")
@@ -402,6 +464,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if length > MAX_ITEMS * (MAX_IMAGE_BYTES * 4 // 3 + 4096):
                 raise ValueError("提交内容太大")
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            if route == "/api/nav":
+                data = clean_nav(payload)
+                write_nav(data)
+                return self._json(200, data)
             if route == "/api/contact":
                 data = clean_contact(payload)
                 write_contact(data)
@@ -429,6 +495,7 @@ def main():
     print("作品后台：%s" % url)
     print("作品页预览：http://%s:%d/works/" % (HOST, PORT))
     print("联系页设置：http://%s:%d/admin/contact/" % (HOST, PORT))
+    print("导航页设置：http://%s:%d/admin/nav/" % (HOST, PORT))
     print("关掉这个窗口就停止。")
     if "--no-browser" not in sys.argv:
         try:

@@ -1,4 +1,4 @@
-/* app.js v1.4 · 单页（v1.1 顶栏滚动后实色底 body.hk-scrolled；v1.4 触屏在栏目顶 / 底「再拉一下」切栏目，页面跟手）
+/* app.js v1.8 · v1.8 导航移到兴趣前面（介绍/导航/兴趣/作品/联系）；v1.7 加栏目「导航」#nav · 单页（v1.1 顶栏滚动后实色底 body.hk-scrolled；v1.4 触屏在栏目顶 / 底「再拉一下」切栏目，页面跟手）
    整个网站只有这一个页面：介绍 / 兴趣 / 作品 / 联系 四个栏目都在里面，切换时不重新打开网页。
    1. 开场 loading：把除红莲动态（Live2D / Spine）以外的图片全部下载并解码完，再进入
    2. 栏目切换：点导航、或在栏目顶 / 底继续滑动；地址栏只改 #gallery / #works / #links，浏览器前进后退可用
@@ -7,12 +7,12 @@
 (() => {
   'use strict';
   const body = document.body;
-  const VIEWS = ['home', 'gallery', 'works', 'links'];
-  const LABEL = { home: '介绍', gallery: '兴趣', works: '作品', links: '联系' };
-  const TITLE = { home: 'He-TW · 个人名片', gallery: '兴趣 · He-TW', works: '作品 · He-TW', links: '联系 · He-TW' };
-  const CLS = { home: 'is-paged is-home', gallery: 'is-paged is-interests', works: 'is-paged is-works', links: 'is-contact' };
-  const ALL_CLS = ['is-paged', 'is-home', 'is-interests', 'is-works', 'is-contact'];
-  const HASH = { '': 'home', home: 'home', gallery: 'gallery', scarlet: 'gallery', oreki: 'gallery', gura: 'gallery', works: 'works', links: 'links' };
+  const VIEWS = ['home', 'nav', 'gallery', 'works', 'links'];
+  const LABEL = { home: '介绍', gallery: '兴趣', works: '作品', nav: '导航', links: '联系' };
+  const TITLE = { home: 'He-TW · 个人名片', gallery: '兴趣 · He-TW', works: '作品 · He-TW', nav: '导航 · He-TW', links: '联系 · He-TW' };
+  const CLS = { home: 'is-paged is-home', gallery: 'is-paged is-interests', works: 'is-paged is-works', nav: 'is-navp', links: 'is-contact' };
+  const ALL_CLS = ['is-paged', 'is-home', 'is-interests', 'is-works', 'is-navp', 'is-contact'];
+  const HASH = { '': 'home', home: 'home', gallery: 'gallery', scarlet: 'gallery', oreki: 'gallery', gura: 'gallery', works: 'works', nav: 'nav', links: 'links' };
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mains = {};
   VIEWS.forEach((v) => { mains[v] = document.querySelector('main[data-view="' + v + '"]'); });
@@ -33,7 +33,7 @@
       if (a.dataset.viewLink === v) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
-    if (note) note.textContent = String(VIEWS.indexOf(v) + 1).padStart(2, '0') + ' / 04 · ' + LABEL[v];
+    if (note) note.textContent = String(VIEWS.indexOf(v) + 1).padStart(2, '0') + ' / ' + String(VIEWS.length).padStart(2, '0') + ' · ' + LABEL[v];
     document.title = TITLE[v];
   }
 
@@ -63,7 +63,7 @@
   }
   VIEWS.forEach((v) => mains[v] && mains[v].addEventListener('animationend', () => mains[v].classList.remove('hk-in-up', 'hk-in-down')));
 
-  // 导航、品牌名、首页「下滑 · 兴趣」
+  // 导航、品牌名、首页「下滑 · 导航」
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('[data-view-link]');
     if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -157,7 +157,7 @@
   //   · 拉过约 1/6 屏松手就切过去，不够就弹回；作品页先翻完作品，再翻栏目
   //   · 监听都是被动的（不拖慢正常滚动），回弹交给 CSS overscroll-behavior: none
   let t0 = null, dragMain = null;
-  const EN = { home: 'PERSONAL CARD', gallery: 'INTERESTS', works: 'SELECTED WORK', links: 'CONTACT' };
+  const EN = { home: 'PERSONAL CARD', gallery: 'INTERESTS', works: 'SELECTED WORK', nav: 'LINKS', links: 'CONTACT' };
   const PULL = () => Math.min(140, window.innerHeight * 0.16);
   // 拖动时从屏幕边缘推出来的「下一栏」预告条，填住页面让出来的位置（不露空白）
   const peek = document.createElement('div');

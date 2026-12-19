@@ -6,6 +6,8 @@
  *   2. 内容 API：GET/POST /api/works、/api/contact（存 KV，命名空间绑定名 CONTENT）
  *   3. 前台数据：/assets/works-data.js、/assets/contact-data.js —— KV 里有就用 KV 的，没有就用仓库里的默认文件
  *   4. 后台上传的图片 / 图标：存 KV（media:文件名），从 /media/文件名 读取
+ *   5. 导航页（v1.0）：GET /api/nowplaying（Spotify 实时卡片 uid 优先，ListenBrainz 兜底，都不需要 Key）、GET /api/status（链接运行情况）；
+ *      定时任务（wrangler.jsonc 里 triggers.crons，每 30 分钟）检测导航页的链接，最近 30 天存 KV（status）
  *
  * 没有 R2 / D1 / 数据库；KV 免费额度对个人网站足够（读 10 万次/天，写 1000 次/天）。
  */
@@ -29,10 +31,25 @@ export default {
       // ---- API ----
       if (path === '/api/login' && request.method === 'POST') return login(request, env);
       if (path === '/api/logout' && request.method === 'POST') return logout();
+      if (path === '/api/nowplaying') return nowPlaying(env, ctx);
+      if (path.startsWith('/api/cover/')) {
+        const hit = /^\/api\/cover\/[0-9a-f]{16}$/.test(path) && (await caches.default.match(new Request('https://cache.local/cover/' + path.slice(11))));
+        return hit || new Response('', { status: 404 });
+      }
+      if (path === '/api/status') {
+        // 边缘缓存 5 分钟：检测本来就 30 分钟一次，访客再多也几乎不读 KV
+        const key = new Request('https://cache.local/status');
+        const hit = await caches.default.match(key);
+        if (hit) return hit;
+        const v = (await env.CONTENT.get('status')) || '{}';
+        const res = new Response(v, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+        ctx.waitUntil(caches.default.put(key, res.clone()));
+        return res;
+      }
       if (path === '/api/session') return json({ admin: !!(await readSession(request, env, COOKIE_ADMIN, 'admin')) });
-      if (path === '/api/works' || path === '/api/contact') {
+      if (path === '/api/works' || path === '/api/contact' || path === '/api/nav') {
         if (!(await readSession(request, env, COOKIE_ADMIN, 'admin'))) return json({ error: '请先登录' }, 401);
-        const kind = path === '/api/works' ? 'works' : 'contact';
+        const kind = path.slice(5);
         if (request.method === 'GET') return json(await loadData(env, kind, request), 200, { 'Cache-Control': 'no-store' });
         if (request.method === 'POST') return saveData(request, env, kind);
         return json({ error: 'method not allowed' }, 405);
@@ -49,8 +66,8 @@ export default {
       }
 
       // ---- 前台数据（后台保存后立即生效，不需要重新部署）----
-      if (path === '/assets/contact-data.js' || path === '/assets/works-data.js') {
-        const kind = path.includes('contact') ? 'contact' : 'works';
+      if (path === '/assets/contact-data.js' || path === '/assets/works-data.js' || path === '/assets/nav-data.js') {
+        const kind = path.slice(8, -8);
         const js = await env.CONTENT.get('js:' + kind);
         if (js) {
           return new Response(js, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', ETag: '"' + (await sha1(js)) + '"' } });
@@ -79,6 +96,11 @@ export default {
       console.error(err);   // 详细错误只写进 Cloudflare 日志，不返回给访客
       return json({ error: '服务器出错，请稍后再试' }, 500);
     }
+  },
+
+  // 定时任务：检测导航页里的链接（wrangler.jsonc → triggers.crons）
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(checkLinks(env));
   },
 };
 
@@ -160,7 +182,7 @@ async function loadData(env, kind, request) {
   if (v) return v;
   // KV 里还没有：用仓库里的默认内容
   const res = await env.ASSETS.fetch(new Request(new URL('/assets/' + kind + '-data.json', request.url)));
-  return res.ok ? res.json() : (kind === 'works' ? { version: 1, items: [] } : { version: 2 });
+  return res.ok ? res.json() : (kind === 'works' ? { version: 1, items: [] } : kind === 'nav' ? { version: 1, groups: [] } : { version: 2 });
 }
 
 async function saveData(request, env, kind) {
@@ -174,7 +196,11 @@ async function saveData(request, env, kind) {
   const ctx = { env, uploads: [] };
   let data, js;
   try {
-    if (kind === 'works') {
+    if (kind === 'nav') {
+      data = cleanNav(payload);
+      const pub = Object.assign({}, data); delete pub.spotifyUid;   // uid 只给 Worker 用，不放进公开的 JS
+      js = '/* 由后台自动生成 */\nwindow.NAV_DATA = ' + JSON.stringify(pub) + ';\n';
+    } else if (kind === 'works') {
       const items = await cleanWorks(payload.items, ctx);
       data = { version: 1, updated: nowText(), items };
       js = '/* 由后台自动生成 */\nwindow.WORKS_DATA = ' + JSON.stringify(data) + ';\n';
@@ -367,7 +393,7 @@ function publicContact(data, lib) {
 
 // 删掉两边数据都不再引用的上传文件
 async function cleanupMedia(env) {
-  const all = (await env.CONTENT.get('data:works')) + '\n' + (await env.CONTENT.get('data:contact'));
+  const all = (await env.CONTENT.get('data:works')) + '\n' + (await env.CONTENT.get('data:contact')) + '\n' + (await env.CONTENT.get('data:nav'));
   let cursor;
   do {
     const page = await env.CONTENT.list({ prefix: 'media:', cursor });
@@ -377,6 +403,166 @@ async function cleanupMedia(env) {
     }
     cursor = page.list_complete ? null : page.cursor;
   } while (cursor);
+}
+
+/* ================= 导航页 ================= */
+
+function cleanNav(p) {
+  if (!p || typeof p !== 'object') throw new Error('格式不对');
+  const spotifyUid = s(p.spotifyUid, 64);
+  if (spotifyUid && !/^[\w-]+$/.test(spotifyUid)) throw new Error('Spotify uid 格式不对（只要 uid= 后面那串）');
+  const listenbrainz = s(p.listenbrainz, 40);
+  if (listenbrainz && !/^[\w.-]+$/.test(listenbrainz)) throw new Error('ListenBrainz 用户名只能有字母、数字、- _ .');
+  const since = /^\d{4}-\d{2}-\d{2}$/.test(String(p.since || '').trim()) ? String(p.since).trim() : '';
+  const groups = [];
+  let n = 0;
+  for (const g of (Array.isArray(p.groups) ? p.groups : []).slice(0, 8)) {
+    if (!g || typeof g !== 'object') continue;
+    const items = [];
+    for (const it of (Array.isArray(g.items) ? g.items : []).slice(0, 20)) {
+      if (!it || typeof it !== 'object') continue;
+      const name = s(it.name, 24).replace(/\s+/g, '-');
+      if (!name) continue;
+      if (++n > 40) throw new Error('最多 40 个链接');
+      items.push({ name, desc: s(it.desc, 40), url: cleanUrl(it.url), check: it.check !== false });
+    }
+    groups.push({ name: s(g.name, 16), items });
+  }
+  return { version: 1, updated: nowText(), spotifyUid, listenbrainz, since, groups };
+}
+
+async function navData(env) {
+  const v = await env.CONTENT.get('data:nav', { type: 'json' });
+  if (v) return v;
+  const res = await env.ASSETS.fetch(new Request('https://assets.local/assets/nav-data.json'));
+  return res.ok ? res.json() : { groups: [] };
+}
+
+// 正在听：两种来源，可同时填
+//   1) Spotify 实时（spotify-github-profile.kittinanx.com 的 uid，在它网站上用 Spotify 登录后拿到）：有进度，几秒内更新
+//   2) ListenBrainz（免费、不用 Key）：几分钟延迟，没有进度；Spotify 那边失效时自动用它
+// 边缘缓存 5 秒，访客再多也只查一次。
+async function nowPlaying(env, ctx) {
+  const cache = caches.default;
+  const key = new Request('https://cache.local/nowplaying');
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const nav = await navData(env);
+  const uid = nav.spotifyUid || '';
+  const lb = nav.listenbrainz || env.LISTENBRAINZ_USER || '';
+  if (!uid && !lb) return json({ configured: false }, 200, { 'Cache-Control': 'no-store' });
+  const [sp, hist] = await Promise.all([uid ? fromSpotifyCard(uid, ctx) : null, lb ? fromListenBrainz(lb) : null]);
+  let out;
+  if (sp && sp.track) {
+    out = Object.assign({ configured: true, source: 'spotify' }, sp);
+    if (hist && hist.list) out.recent = hist.list.filter((x) => x.track !== sp.track).slice(0, 2);
+  } else if (hist && hist.cur) {
+    out = Object.assign({ configured: true, source: 'listenbrainz' }, hist.cur, { recent: hist.list.filter((x) => x.track !== hist.cur.track).slice(0, 2) });
+  } else out = { configured: true, expired: !!(sp && sp.expired) };
+  if (sp && sp.expired) out.expired = true;   // Spotify 授权过期（每 6 个月一次），设置页会提示去重新登录
+  const res = json(out, 200, { 'Cache-Control': 'public, max-age=5' });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+// 读 spotify-github-profile 的「apple」主题 SVG（这个主题带进度），从里面取歌名、歌手、进度和封面
+async function fromSpotifyCard(uid, ctx) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const r = await fetch('https://spotify-github-profile.kittinanx.com/api/view?theme=apple&cover_image=true&uid=' + encodeURIComponent(uid), { signal: ctl.signal });
+    const svg = await r.text();
+    if (/^Error:/i.test(svg) || /Invalid Spotify access_token/i.test(svg)) return { expired: true };
+    const pick = (re) => { const m = svg.match(re); return m ? decodeEntities(m[1].trim()) : ''; };
+    const track = pick(/class="song-title[^"]*">([\s\S]*?)<\/h1>/);
+    if (!track) return null;
+    const state = pick(/·\s*(Now playing|Recently played|Not playing)/);
+    const times = [...svg.matchAll(/class="slider-content[^"]*">\s*(-?\d+:\d{2})\s*</g)].map((m) => m[1]);
+    const sec = (x) => { const [m, s2] = x.replace('-', '').split(':').map(Number); return m * 60 + s2; };
+    const out = { track, artist: pick(/class="song-artist[^"]*">([\s\S]*?)<\/h2>/), playing: state === 'Now playing', url: '', image: '' };
+    if (out.playing && times.length === 2) { out.pos = sec(times[0]); out.dur = out.pos + sec(times[1]); out.at = Date.now(); }
+    const b64 = svg.match(/data:image\/jpeg;base64,([A-Za-z0-9+/=\s]{200,})"/);
+    if (b64) {
+      // 封面单独缓存一天，只给一个短地址，避免每次轮询都传一张图
+      const raw = b64[1].replace(/\s+/g, '');
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(raw.slice(0, 4000) + raw.length)))].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
+      const bin = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+      ctx.waitUntil(caches.default.put(new Request('https://cache.local/cover/' + h), new Response(bin, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } })));
+      out.image = '/api/cover/' + h;
+    }
+    return out;
+  } catch (e) {
+    return null;
+  } finally { clearTimeout(t); }
+}
+function decodeEntities(t) {
+  return t.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos|#39);/gi, (m, e) => {
+    const k = e.toLowerCase();
+    if (k[0] === '#') return String.fromCodePoint(k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10));
+    return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[k] || m;
+  });
+}
+
+async function fromListenBrainz(user) {
+  const api = (p) => fetch('https://api.listenbrainz.org/1/user/' + encodeURIComponent(user) + p, { headers: { 'User-Agent': 'He-TW-home/1.0' } }).then((r) => r.json());
+  const meta = (l) => {
+    const m = (l && l.track_metadata) || {};
+    const map = m.mbid_mapping || {};
+    const rel = map.caa_release_mbid || map.release_mbid || (m.additional_info && m.additional_info.release_mbid) || '';
+    const url = (m.additional_info && m.additional_info.origin_url) || '';
+    return {
+      track: m.track_name || '', artist: m.artist_name || '',
+      url: /^https:\/\//.test(url) ? url : '',
+      image: /^[0-9a-f-]{36}$/.test(rel) ? 'https://coverartarchive.org/release/' + rel + '/front-250' : '',
+    };
+  };
+  try {
+    const [now, hist] = await Promise.all([api('/playing-now'), api('/listens?count=4')]);
+    const playing = now && now.payload && now.payload.listens && now.payload.listens[0];
+    const listens = (hist && hist.payload && hist.payload.listens) || [];
+    const first = playing || listens[0];
+    return {
+      cur: first ? Object.assign({ playing: !!playing, ago: !playing && first.listened_at ? agoText(first.listened_at) : '' }, meta(first)) : null,
+      list: listens.map(meta).map((x) => ({ track: x.track, artist: x.artist })),
+    };
+  } catch (e) { return null; }
+}
+function agoText(uts) {
+  const m = Math.max(0, Math.round((Date.now() / 1000 - uts) / 60));
+  if (m < 60) return m + ' 分钟前';
+  if (m < 1440) return Math.round(m / 60) + ' 小时前';
+  return Math.round(m / 1440) + ' 天前';
+}
+
+// 定时检测：每个链接 GET 一次（8 秒超时），按天累计「成功次数 / 总次数」，只留 30 天
+async function checkLinks(env) {
+  const nav = await navData(env);
+  const urls = [];
+  (nav.groups || []).forEach((g) => (g.items || []).forEach((it) => { if (it.check !== false && /^https?:\/\//.test(it.url || '') && !urls.includes(it.url)) urls.push(it.url); }));
+  const old = (await env.CONTENT.get('status', { type: 'json' })) || {};
+  const sites = {};
+  const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+  const keep = new Date(Date.now() - 31 * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+  await Promise.all(urls.slice(0, 40).map(async (u) => {
+    const t0 = Date.now();
+    let ok = false, code = 0;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch(u, { redirect: 'follow', signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; He-TW-status/1.0)' } });
+      code = r.status;
+      ok = r.status < 400 || [401, 403, 405, 429].includes(r.status);   // 拦机器人的站也算在线
+      try { await r.body?.cancel(); } catch (e) { /* ignore */ }
+    } catch (e) { /* 超时 / 连不上 */ }
+    clearTimeout(timer);
+    const prev = (old.sites && old.sites[u]) || {};
+    const days = {};
+    Object.keys(prev.days || {}).forEach((d) => { if (d > keep) days[d] = prev.days[d]; });
+    const v = days[day] || [0, 0];
+    days[day] = [v[0] + (ok ? 1 : 0), v[1] + 1];
+    sites[u] = { days, last: { ok, code, ms: Date.now() - t0, at: Date.now() } };
+  }));
+  await env.CONTENT.put('status', JSON.stringify({ checked: Date.now(), sites }));
 }
 
 /* ================= 小工具 ================= */
