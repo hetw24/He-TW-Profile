@@ -1,4 +1,4 @@
-/* nav.js v1.8 · v1.8 一言改用本地语句库 assets/nav/quotes.js（不联网）· v1.7 v1.7 正在听按歌曲剩余时间安排下次查询（播放中最多 60 秒一次、不播放 2 分钟一次）· v1.6 v1.6 命令输出固定两行、内容变化不再重算缩放（只在窗口大小变化时）· v1.5 v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
+/* nav.js v1.9 · v1.9 识别暂停（显示已暂停、进度停住）· v1.8 v1.8 一言改用本地语句库 assets/nav/quotes.js（不联网）· v1.7 v1.7 正在听按歌曲剩余时间安排下次查询（播放中最多 60 秒一次、不播放 2 分钟一次）· v1.6 v1.6 命令输出固定两行、内容变化不再重算缩放（只在窗口大小变化时）· v1.5 v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
    - 时钟：访客本机时间，每秒走
    - 天气：先用网易定位（国内 IP 走直连，开了 VPN 也大多能拿到真实城市），失败再用 ipinfo；坐标交给 Open-Meteo 查天气。30 分钟内不重复查
    - 正在听：本站 Worker 的 /api/nowplaying（代理 ListenBrainz），30 秒刷新一次，只在本栏目可见时刷新
@@ -153,16 +153,16 @@
   function drawProg() {
     const pct = $('nv-pct'), line = $('nv-prog');
     if (!prog) { pct.hidden = true; line.classList.add('is-off'); line.style.width = '0'; return; }
-    const now = Math.min(prog.dur, prog.pos + (Date.now() - prog.t) / 1000);
+    const now = prog.paused ? prog.pos : Math.min(prog.dur, prog.pos + (Date.now() - prog.t) / 1000);
     const p = prog.dur ? now / prog.dur : 0;
     pct.hidden = false;
-    pct.textContent = '♪ ' + Math.floor(p * 100) + '%';
+    pct.textContent = (prog.paused ? '❚❚ ' : '♪ ') + Math.floor(p * 100) + '%';
     pct.parentElement.title = mmss(now) + ' / ' + mmss(prog.dur);
     line.classList.remove('is-off');
     line.style.width = (p * 100).toFixed(2) + '%';
-    if (now >= prog.dur && visible()) { clearTimeout(npTimer); npTimer = setTimeout(nowPlaying, 1500); prog.dur = 0; }   // 一首放完马上查下一首
+    if (!prog.paused && now >= prog.dur && visible()) { clearTimeout(npTimer); npTimer = setTimeout(nowPlaying, 1500); prog.dur = 0; }   // 一首放完马上查下一首
   }
-  setInterval(() => { if (prog && prog.dur && visible()) drawProg(); }, 1000);
+  setInterval(() => { if (prog && prog.dur && !prog.paused && visible()) drawProg(); }, 1000);
   async function nowPlaying() {
     clearTimeout(npTimer);
     if (!visible()) return;                      // 页面不可见就不查，回来时 visibilitychange 会再查
@@ -171,6 +171,7 @@
     // 省请求：正在播放且知道时长 → 等这首快放完再查（最多 60 秒查一次，防止切歌/暂停没发现）；没在播放 → 2 分钟一次
     let wait = 120e3;
     if (r && r.playing) wait = r.dur > 0 ? Math.min(60e3, Math.max(5e3, (r.dur - r.pos) * 1000 + 2500)) : 60e3;
+    else if (r && r.paused) wait = 60e3;   // 暂停中：1 分钟看一次有没有继续播放
     npTimer = setTimeout(nowPlaying, wait);
     const tn = $('nv-np-tn'), ar = $('nv-np-ar'), rec = $('nv-np-rec'), st = $('nv-np-state');
     const disc = np.querySelector('.nv-disc');
@@ -183,13 +184,13 @@
       disc.classList.remove('has-art');
       return;
     }
-    np.dataset.state = r.playing ? 'playing' : 'idle';
-    st.textContent = r.playing ? '正在播放' : '最近播放' + (r.ago ? ' · ' + r.ago : '');
+    np.dataset.state = r.playing ? 'playing' : r.paused ? 'paused' : 'idle';
+    st.textContent = r.playing ? '正在播放' : r.paused ? '已暂停' : '最近播放' + (r.ago ? ' · ' + r.ago : '');
     tn.textContent = r.track;
     if (r.url) tn.href = r.url; else tn.removeAttribute('href');
     ar.textContent = r.artist || '';
     rec.innerHTML = (r.recent || []).slice(0, 2).map((x, i) => '<span>' + (i ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '最近') + '</span>' + esc(x.track) + ' — ' + esc(x.artist)).join('<br>');
-    prog = r.playing && r.dur > 0 ? { pos: r.pos + Math.min(10, Math.max(0, (Date.now() - (r.at || Date.now())) / 1000)), dur: r.dur, t: Date.now() } : null;
+    prog = (r.playing || r.paused) && r.dur > 0 ? { pos: r.pos + (r.paused ? 0 : Math.min(10, Math.max(0, (Date.now() - (r.at || Date.now())) / 1000))), dur: r.dur, t: Date.now(), paused: !!r.paused } : null;
     drawProg();
     const key = r.track + '|' + r.artist + '|' + (r.image || '');
     if (key === lastKey) return;

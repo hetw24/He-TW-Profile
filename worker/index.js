@@ -466,6 +466,18 @@ async function nowPlaying(env, ctx) {
   let out;
   if (sp && sp.track) {
     out = Object.assign({ configured: true, source: 'spotify' }, sp);
+    // 那个卡片服务暂停时也显示「Now playing」，只是进度不动 → 跟上一次比：同一首、隔了 8 秒以上进度没变 = 已暂停
+    if (sp.playing && sp.dur) {
+      const prevKey = new Request('https://cache.local/np-prev');
+      const prevRes = await cache.match(prevKey);
+      const prev = prevRes ? await prevRes.json() : null;
+      const same = prev && prev.track === sp.track && prev.artist === sp.artist;
+      if (same && Math.abs(sp.pos - prev.pos) <= 1) {
+        if (Date.now() - prev.at >= 8000) { out.playing = false; out.paused = true; }
+      } else {
+        ctx.waitUntil(cache.put(prevKey, new Response(JSON.stringify({ track: sp.track, artist: sp.artist, pos: sp.pos, at: Date.now() }), { headers: { 'Cache-Control': 'public, max-age=3600' } })));
+      }
+    }
     if (hist && hist.list) out.recent = hist.list.filter((x) => x.track !== sp.track).slice(0, 2);
   } else if (hist && hist.cur) {
     out = Object.assign({ configured: true, source: 'listenbrainz' }, hist.cur, { recent: hist.list.filter((x) => x.track !== hist.cur.track).slice(0, 2) });

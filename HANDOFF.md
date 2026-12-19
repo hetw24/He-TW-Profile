@@ -434,3 +434,4 @@ Home/
 - v8.0（2026-12-19，nav.js v1.6、nav.css v1.7、sw v33）：命令输出固定两行高（最近的命令 + 结果，超长省略号、title 看全文），一言 / 正在听等内容变化不再重算缩放，只在窗口大小变化时重算；一言 2 行截断 + 固定最小高，播放卡片「最近」固定两行高；古拉 128px（矮屏 100px）。
 - v8.1（2026-12-19，nav.js v1.7、sw v34）：省请求——前端正在播放时按「剩余时长+2.5 秒」安排下次查询（5–60 秒），不播放 2 分钟一次，页面不可见完全不查；Worker /api/nowplaying 边缘缓存 10 秒，ListenBrainz 结果单独缓存 2 分钟，导航数据在 Worker 内存缓存 60 秒（后台保存清空）。
 - v8.2（2026-12-19，nav.js v1.8、sw v35）：一言不再联网——assets/nav/quotes.js（window.NAV_QUOTES，来自 sentences-bundle.hitokoto.cn 的 d/i/k 类 ≤30 字，2307 句，约 200KB / gzip 89KB，格式 [句子, 出处, 作者]）。每天按日期固定一句（所有人相同），点古拉 / fortune 随机换；去掉 v1.hitokoto.cn 请求和 preconnect。更新语句库：重新下载 bundle 生成 quotes.js 即可。
+- v8.3（2026-12-19，nav.js v1.9、nav.css v1.8、sw v36）：识别暂停。spotify-github-profile 暂停时仍显示 Now playing（它不读 is_playing），Worker 记住上次的 {track, pos, at}（caches.default np-prev）：同一首、隔 ≥8 秒进度没变 → `playing:false, paused:true`。前端显示「已暂停」、均衡器停、状态栏「❚❚ 42%」进度停住，暂停中 60 秒查一次。

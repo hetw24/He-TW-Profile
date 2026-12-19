@@ -79,6 +79,7 @@
 .nv-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
 .nv-eq i { width: 3px; height: 3px; background: var(--nv-dim); }
 .nv-np[data-state="playing"] .nv-eq i { background: var(--nv-red); animation: nv-eq .9s ease-in-out infinite alternate; }
+.nv-np[data-state="paused"] .nv-eq i { background: var(--nv-red); opacity: .45; }
 .nv-np[data-state="playing"] .nv-eq i:nth-child(2) { animation-delay: -.3s; }
 .nv-np[data-state="playing"] .nv-eq i:nth-child(3) { animation-delay: -.6s; }
 .nv-np[data-state="playing"] .nv-eq i:nth-child(4) { animation-delay: -.15s; }
