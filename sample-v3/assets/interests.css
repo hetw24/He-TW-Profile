@@ -420,11 +420,11 @@ body[data-ix="oreki"] .ix-loader {
   .ix-acc .lb-acc-cell img, .ix-acc .lb-acc-cell::after, .ix-acc .lb-acc-cap i { transition: none; }
 }
 
-/* ---------- 古拉：海边图拆层（v2.1）。全身立绘，竖图放进横舞台时以腰部为中心；背景只轻微虚化，保留蓝天 ---------- */
+/* ---------- 古拉：海边图拆层（v2.3）。横幅海滩 2624×1632，人物同尺寸透明图；整屏能看到天、海、沙滩和全身 ---------- */
 .ix-scene--sea { background: #4f9fd0; }
 .ix-scene--sea .ix-scene-bg,
-.ix-scene--sea .ix-scene-fg { object-position: 50% 6%; }
-.ix-scene--sea .ix-scene-bg { filter: blur(3px) saturate(.95) brightness(.86); transform-origin: 50% 50%; }
+.ix-scene--sea .ix-scene-fg { object-position: 50% 50%; }
+.ix-scene--sea .ix-scene-bg { filter: blur(1.5px) saturate(.97) brightness(.9); transform-origin: 50% 50%; }
 .ix-scene--sea .ix-scene-fg { filter: drop-shadow(-10px 12px 22px rgba(6, 30, 50, .35)); }
 .ix-scene--sea .ix-scene-light {
   background:

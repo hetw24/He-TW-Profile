@@ -408,3 +408,4 @@ Home/
 - interests.js 的分层场景改成 `makeScene(id, root, opt)`，折木和古拉共用；古拉的粒子是往上飘的空心气泡 + 水面闪光点；`.ix-scene--sea` 管阳光、虚化程度和取景（object-position 50% 6%，桌面从头到膝）。
 - 加新角色：index.html 加卡片 + `.ix-bio` + `.ix-panel`，interests.js 的 NAMES / SCENE_OPT 加一项，app.js 的 HASH 加 `#id`。
 - 版权：角色属 COVER Corp.（hololive），仅个人非商用展示。
+- v2.3 补充：用户要电脑端看到整片海。背景换成 AI 重画的横幅海滩，Real-ESRGAN anime 6B 放大到 2624×1632；人物从原图 ×4 超分后缩到同画布（高 1436px，脚踩沙滩），两张同尺寸对齐，object-position 50% 50%；背景虚化降到 1.5px。interests.css v2.3、sw v24。
