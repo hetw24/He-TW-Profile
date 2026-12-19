@@ -198,6 +198,7 @@ async function saveData(request, env, kind) {
   try {
     if (kind === 'nav') {
       data = cleanNav(payload);
+      NAV_MEM = null;
       const pub = Object.assign({}, data); delete pub.spotifyUid;   // uid 只给 Worker 用，不放进公开的 JS
       js = '/* 由后台自动生成 */\nwindow.NAV_DATA = ' + JSON.stringify(pub) + ';\n';
     } else if (kind === 'works') {
@@ -431,9 +432,12 @@ function cleanNav(p) {
   return { version: 1, updated: nowText(), spotifyUid, listenbrainz, since, groups };
 }
 
+// 导航数据在 Worker 内存里缓存 60 秒，少读 KV（后台保存时会清掉）
+let NAV_MEM = null, NAV_AT = 0;
 async function navData(env) {
+  if (NAV_MEM && Date.now() - NAV_AT < 60e3) return NAV_MEM;
   const v = await env.CONTENT.get('data:nav', { type: 'json' });
-  if (v) return v;
+  if (v) { NAV_MEM = v; NAV_AT = Date.now(); return v; }
   const res = await env.ASSETS.fetch(new Request('https://assets.local/assets/nav-data.json'));
   return res.ok ? res.json() : { groups: [] };
 }
@@ -441,7 +445,7 @@ async function navData(env) {
 // 正在听：两种来源，可同时填
 //   1) Spotify 实时（spotify-github-profile.kittinanx.com 的 uid，在它网站上用 Spotify 登录后拿到）：有进度，几秒内更新
 //   2) ListenBrainz（免费、不用 Key）：几分钟延迟，没有进度；Spotify 那边失效时自动用它
-// 边缘缓存 5 秒，访客再多也只查一次。
+// 边缘缓存 10 秒，访客再多也只查一次。
 async function nowPlaying(env, ctx) {
   const cache = caches.default;
   const key = new Request('https://cache.local/nowplaying');
@@ -451,7 +455,14 @@ async function nowPlaying(env, ctx) {
   const uid = nav.spotifyUid || '';
   const lb = nav.listenbrainz || env.LISTENBRAINZ_USER || '';
   if (!uid && !lb) return json({ configured: false }, 200, { 'Cache-Control': 'no-store' });
-  const [sp, hist] = await Promise.all([uid ? fromSpotifyCard(uid, ctx) : null, lb ? fromListenBrainz(lb) : null]);
+  // ListenBrainz 的「最近」两首单独缓存 2 分钟：Spotify 有数据时不用每次都查它
+  const lbKey = new Request('https://cache.local/lb/' + encodeURIComponent(lb));
+  const lbHit = lb && (await cache.match(lbKey));
+  const lbFetch = lb && !lbHit ? fromListenBrainz(lb).then((h) => {
+    if (h) ctx.waitUntil(cache.put(lbKey, new Response(JSON.stringify(h), { headers: { 'Cache-Control': 'public, max-age=120' } })));
+    return h;
+  }) : null;
+  const [sp, hist] = await Promise.all([uid ? fromSpotifyCard(uid, ctx) : null, lbHit ? lbHit.json() : lbFetch]);
   let out;
   if (sp && sp.track) {
     out = Object.assign({ configured: true, source: 'spotify' }, sp);
@@ -460,7 +471,7 @@ async function nowPlaying(env, ctx) {
     out = Object.assign({ configured: true, source: 'listenbrainz' }, hist.cur, { recent: hist.list.filter((x) => x.track !== hist.cur.track).slice(0, 2) });
   } else out = { configured: true, expired: !!(sp && sp.expired) };
   if (sp && sp.expired) out.expired = true;   // Spotify 授权过期（每 6 个月一次），设置页会提示去重新登录
-  const res = json(out, 200, { 'Cache-Control': 'public, max-age=5' });
+  const res = json(out, 200, { 'Cache-Control': 'public, max-age=10' });
   ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }

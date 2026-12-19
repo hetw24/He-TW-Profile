@@ -1,4 +1,4 @@
-/* nav.js v1.5 · v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
+/* nav.js v1.7 · v1.7 正在听按歌曲剩余时间安排下次查询（播放中最多 60 秒一次、不播放 2 分钟一次）· v1.6 v1.6 命令输出固定两行、内容变化不再重算缩放（只在窗口大小变化时）· v1.5 v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
    - 时钟：访客本机时间，每秒走
    - 天气：先用网易定位（国内 IP 走直连，开了 VPN 也大多能拿到真实城市），失败再用 ipinfo；坐标交给 Open-Meteo 查天气。30 分钟内不重复查
    - 正在听：本站 Worker 的 /api/nowplaying（代理 ListenBrainz），30 秒刷新一次，只在本栏目可见时刷新
@@ -165,11 +165,13 @@
   setInterval(() => { if (prog && prog.dur && visible()) drawProg(); }, 1000);
   async function nowPlaying() {
     clearTimeout(npTimer);
-    if (!visible()) { npTimer = setTimeout(nowPlaying, 15e3); return; }
+    if (!visible()) return;                      // 页面不可见就不查，回来时 visibilitychange 会再查
     let r;
     try { r = await (await fetch('/api/nowplaying', { cache: 'no-store' })).json(); } catch (e) { r = null; }
-    // Spotify 实时：播放时 10 秒查一次；其它情况 30 秒
-    npTimer = setTimeout(nowPlaying, r && r.source === 'spotify' && r.playing ? 10e3 : 30e3);
+    // 省请求：正在播放且知道时长 → 等这首快放完再查（最多 60 秒查一次，防止切歌/暂停没发现）；没在播放 → 2 分钟一次
+    let wait = 120e3;
+    if (r && r.playing) wait = r.dur > 0 ? Math.min(60e3, Math.max(5e3, (r.dur - r.pos) * 1000 + 2500)) : 60e3;
+    npTimer = setTimeout(nowPlaying, wait);
     const tn = $('nv-np-tn'), ar = $('nv-np-ar'), rec = $('nv-np-rec'), st = $('nv-np-state');
     const disc = np.querySelector('.nv-disc');
     if (!r || !r.track) {
@@ -187,7 +189,6 @@
     if (r.url) tn.href = r.url; else tn.removeAttribute('href');
     ar.textContent = r.artist || '';
     rec.innerHTML = (r.recent || []).slice(0, 2).map((x, i) => '<span>' + (i ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '最近') + '</span>' + esc(x.track) + ' — ' + esc(x.artist)).join('<br>');
-    refit();
     prog = r.playing && r.dur > 0 ? { pos: r.pos + Math.min(10, Math.max(0, (Date.now() - (r.at || Date.now())) / 1000)), dur: r.dur, t: Date.now() } : null;
     drawProg();
     const key = r.track + '|' + r.artist + '|' + (r.image || '');
@@ -243,7 +244,7 @@
   // 打开就先显示上次存的那句（不等网络），后台再换成今天的；还会预取「下一句」，点古拉时直接换、不用等
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
   const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  function showQ(v) { $('nv-q').textContent = v.q; $('nv-qa').textContent = v.a; refit(); }
+  function showQ(v) { $('nv-q').textContent = v.q; $('nv-qa').textContent = v.a; }
   async function getQ() {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 3500);
@@ -316,10 +317,11 @@
   const gura = $('nv-gura');
   const CMDS = ['cd', 'open', 'ls', 'help', 'google', 'bing', 'baidu', 'whoami', 'fortune', 'weather', 'date', 'clear', 'gura', 'sudo', 'exit'];
   const lines = [];
+  // 只显示最近两行（命令 + 结果），每行超出就省略号，鼠标放上去看全文；区域高度固定，不会改变页面缩放
   function print(html) {
-    lines.push(html);
-    while (lines.length > 4) lines.shift();
-    out.innerHTML = lines.join('\n');
+    String(html).split('\n').forEach((l) => lines.push(l));
+    while (lines.length > 2) lines.shift();
+    out.innerHTML = lines.map((l) => { const d = document.createElement('div'); d.innerHTML = l; d.title = d.textContent; return d.outerHTML; }).join('');
   }
   function hop() {
     if (reduce.matches) return;
@@ -353,7 +355,7 @@
         break;
       }
       case 'ls': print(links.map((l) => esc(l.name) + '/').join('  ') || '（空）'); break;
-      case 'help': print('cd 名字 打开链接 · ls 列出 · g/bing/bd 关键词 搜索\nfortune 换一句 · weather 刷新天气 · whoami · date · clear'); break;
+      case 'help': print('cd 名字 · ls · g/bing/bd 关键词 · fortune · weather · whoami · date · clear'); break;
       case 'whoami': {
         const c2 = window.CONTACT_DATA && window.CONTACT_DATA.profile;
         print(esc((c2 && c2.name) || 'He-TW') + ' — ' + esc((c2 && c2.motto) || '淡看云烟随风去，笑拥晨光自怡然'));
