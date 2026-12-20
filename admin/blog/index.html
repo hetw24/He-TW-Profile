@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>博客 · He-TW 后台</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #1f2122; --panel: #2a2d2e; --panel-2: #323536; --field: #1a1c1d;
+      --line: rgba(240,240,238,.1); --line-strong: rgba(240,240,238,.2);
+      --text: #f0f0ee; --muted: rgba(240,240,238,.66); --faint: rgba(240,240,238,.42); --red: #d23a46;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --serif: Georgia, "Noto Serif SC", "Songti SC", serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+    button, input, textarea { font: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+
+    .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; height: 60px; padding: 0 24px; border-bottom: 1px solid var(--line); background: rgba(31,33,34,.92); backdrop-filter: blur(8px); }
+    .brand { font-family: var(--serif); font-size: 17px; }
+    .brand i { color: var(--red); font-style: normal; }
+    .tabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+    .tabs a { padding: 4px 14px; border-radius: 999px; color: var(--muted); font-size: 13px; text-decoration: none; }
+    .tabs a:hover { color: var(--text); }
+    .tabs a[aria-current] { background: var(--panel-2); color: var(--text); }
+    .spacer { flex: 1; }
+    .status { color: var(--faint); font-size: 12px; }
+    .status.err { color: #ff8a93; } .status.ok { color: #9fd3a8; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; text-decoration: none; font-size: 13px; transition: border-color .15s, background .15s; }
+    .btn:hover { border-color: rgba(240,240,238,.4); background: rgba(240,240,238,.04); }
+    .btn.primary { border-color: var(--red); background: var(--red); }
+    .btn.primary:hover { background: #b9303b; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+    .btn.icon { width: 28px; height: 28px; padding: 0; border-radius: 6px; color: var(--muted); }
+    .btn.danger:hover { border-color: var(--red); color: #ff8a93; }
+    .btn.dashed { border-style: dashed; width: 100%; color: var(--muted); }
+
+    .wrap { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100% - 60px); }
+    .nav { position: sticky; top: 60px; align-self: start; padding: 20px 12px; border-right: 1px solid var(--line); height: calc(100vh - 60px); }
+    .nav p { margin: 0 8px 10px; color: var(--faint); font: 11px var(--mono); letter-spacing: .12em; }
+    .nav button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 9px; background: none; cursor: pointer; text-align: left; color: var(--muted); }
+    .nav button:hover { background: rgba(240,240,238,.03); color: var(--text); }
+    .nav button.on { border-color: var(--line-strong); background: var(--panel); color: var(--text); }
+    .nav button small { color: var(--faint); font: 11px var(--mono); }
+    .nav button.on small { color: var(--red); }
+
+    .edit { padding: 28px clamp(20px, 4vw, 56px) 80px; max-width: 980px; }
+    .edit h2 { margin: 0 0 4px; font: 500 26px var(--serif); }
+    .edit .hint { margin: 0 0 22px; color: var(--faint); font-size: 12px; line-height: 1.7; }
+
+    .field { display: grid; gap: 6px; margin-bottom: 14px; min-width: 0; }
+    .field label { color: var(--muted); font-size: 12px; }
+    .field label em { margin-left: 6px; color: var(--faint); font-style: normal; }
+    .field input, .field textarea { width: 100%; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--field); outline: none; transition: border-color .15s; }
+    .field input:focus, .field textarea:focus { border-color: var(--red); }
+    .field textarea { min-height: 76px; resize: vertical; line-height: 1.7; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+
+    .rows { display: grid; gap: 10px; }
+    .row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .row .fields { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 0 12px; }
+    .row .fields .field { margin-bottom: 0; }
+    .row .fields .field.wide { grid-column: 1 / -1; margin-top: 10px; }
+    .row .ops { display: flex; gap: 4px; padding-top: 22px; }
+    .row.noicon { grid-template-columns: 1fr auto; }
+    .no { width: 22px; padding-top: 30px; color: var(--faint); font: 12px var(--mono); }
+
+    .ico-btn { display: grid; place-items: center; width: 46px; height: 46px; margin-top: 18px; border: 1px dashed var(--line-strong); border-radius: 11px; background: rgba(240,240,238,.05); color: var(--muted); cursor: pointer; transition: border-color .15s, color .15s; }
+    .ico-btn:hover { border-color: var(--red); color: var(--text); }
+    .ico-btn svg { width: 21px; height: 21px; }
+    .ico-btn img { width: 24px; height: 24px; object-fit: contain; filter: grayscale(1) brightness(1.15); }
+    .ico-btn .letter { font: 16px var(--serif); color: var(--faint); }
+
+    .img-btn { position: relative; display: grid; place-items: center; width: 120px; height: 76px; margin-top: 18px; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--field) center/cover no-repeat; color: var(--faint); font-size: 12px; cursor: pointer; }
+    .img-btn:hover { border-color: var(--red); }
+    .img-col { display: grid; gap: 6px; align-content: start; width: 120px; }
+    .img-col .img-btn { margin-top: 18px; }
+    .img-ops { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .crest-btn:not(.has) { width: auto; padding: 0 10px; }
+    .crest-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 3px; border: 1px dashed var(--line-strong); border-radius: 8px; background: var(--field); color: var(--faint); font-size: 12px; cursor: pointer; }
+    .crest-btn.has { border-style: solid; }
+    .crest-btn img { width: 100%; height: 100%; object-fit: contain; }
+    .crest-btn:hover { border-color: var(--red); }
+    input[type="date"], input[type="time"] { color-scheme: dark; cursor: pointer; }
+    input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { opacity: .7; cursor: pointer; }
+    .sub-title { margin: 36px 0 4px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 18px; font-weight: 500; }
+    .sub-title small { margin-left: 8px; color: var(--faint); font-family: var(--mono, monospace); font-size: 11px; letter-spacing: .1em; }
+    .sub-hint { margin: 0 0 14px; color: var(--faint); font-size: 12px; line-height: 1.7; }
+    .btn.mini { height: 30px; padding: 0 10px; font-size: 12px; }
+    .inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .inline select { height: 38px; min-width: 220px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; }
+    .cropper { display: grid; grid-template-rows: auto 1fr auto; width: min(620px, 100%); max-height: 100%; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--panel); overflow: hidden; }
+    .crop-body { display: grid; gap: 8px; padding: 14px 18px; overflow: auto; }
+    .crop-tip { margin: 4px 0 0; color: var(--faint); font-size: 12px; }
+    .crop-frame { position: relative; justify-self: center; border-radius: 12px; overflow: hidden; background: #222; }
+    .crop-frame img { width: 100%; height: 100%; object-fit: cover; }
+    .crop-map { position: relative; justify-self: center; max-width: 100%; cursor: crosshair; touch-action: none; user-select: none; }
+    .crop-map img { display: block; max-width: 100%; max-height: 220px; border-radius: 8px; opacity: .6; pointer-events: none; }
+    .crop-box { position: absolute; border: 2px solid var(--red); border-radius: 4px; box-shadow: 0 0 0 9999px rgba(10,11,12,.35); pointer-events: none; }
+    .crop-map { overflow: hidden; border-radius: 8px; }
+    .crop-zoom { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .crop-zoom input { flex: 1; accent-color: var(--red); }
+    .crop-zoom output { width: 44px; color: var(--faint); font-variant-numeric: tabular-nums; }
+    .img-btn.has { border-style: solid; color: transparent; }
+
+    .group { margin-bottom: 18px; padding: 16px; border: 1px solid var(--line-strong); border-radius: 14px; }
+    .group-head { display: flex; gap: 10px; align-items: end; margin-bottom: 12px; }
+    .group-head .field { flex: 1; margin: 0; }
+    .group .row { background: var(--bg); }
+    .add { margin-top: 10px; }
+
+    .empty, .offline { margin: 60px auto; max-width: 560px; padding: 24px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--panel); line-height: 1.8; }
+    .offline code { font-family: var(--mono); color: var(--text); }
+
+    /* 图标选择器 */
+    .modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: rgba(10,11,12,.6); backdrop-filter: blur(4px); }
+    .picker { display: grid; grid-template-rows: auto auto 1fr auto; width: min(720px, 100%); height: min(620px, 100%); border: 1px solid var(--line-strong); border-radius: 16px; background: var(--panel); overflow: hidden; }
+    .picker-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .picker-head b { font: 500 17px var(--serif); }
+    .picker-tools { display: flex; gap: 10px; padding: 12px 16px; }
+    .picker-tools input { flex: 1; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--field); outline: none; }
+    .picker-tools input:focus, .picker-tools select:focus { border-color: var(--red); }
+    .picker-tools select { flex: none; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--field); color: var(--text); outline: none; }
+    .picker-tools { flex-wrap: wrap; }
+    .seg { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; }
+    .seg button { padding: 3px 12px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .seg button.on { background: var(--panel-2); color: var(--text); }
+    .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; padding: 4px 16px 16px; overflow-y: auto; align-content: start; }
+    .pick { display: grid; justify-items: center; gap: 6px; padding: 12px 4px 8px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+    .pick:hover { border-color: var(--line-strong); background: rgba(240,240,238,.04); color: var(--text); }
+    .pick.on { border-color: var(--red); color: var(--text); }
+    .pick svg { width: 22px; height: 22px; }
+    .pick span { max-width: 100%; overflow: hidden; font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
+    .picker-foot { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12px; }
+    .picker-foot input { display: none; }
+
+    @media (max-width: 860px) {
+      .wrap { grid-template-columns: 1fr; }
+      .nav { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 4px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .nav p { display: none; } .nav button { width: auto; }
+      .row .fields, .cols { grid-template-columns: 1fr; }
+      .row .fields .field + .field { margin-top: 10px; }
+    }
+  </style>
+  <style>
+    /* ---------- 博客后台 v1.0 ---------- */
+    .bw { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - 60px); }
+    .side { position: sticky; top: 60px; align-self: start; height: calc(100vh - 60px); overflow-y: auto; padding: 16px 12px 40px; border-right: 1px solid var(--line); }
+    .side h4 { margin: 18px 8px 8px; color: var(--faint); font: 11px var(--mono); letter-spacing: .12em; }
+    .side .it { display: block; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--muted); text-align: left; cursor: pointer; }
+    .side .it:hover { background: rgba(240,240,238,.03); color: var(--text); }
+    .side .it.on { border-color: var(--line-strong); background: var(--panel); color: var(--text); }
+    .side .it b { display: block; overflow: hidden; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+    .side .it small { color: var(--faint); font: 11px var(--mono); }
+    .side .it small i { margin-left: 6px; color: #e3b46a; font-style: normal; }
+    .side .none { margin: 4px 10px; color: var(--faint); font-size: 12px; }
+    .main { min-width: 0; padding: 22px clamp(16px, 3vw, 40px) 80px; }
+    .meta-grid { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 0 12px; }
+    .meta-grid .wide2 { grid-column: span 2; }
+    .field select { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--field); }
+    .cover { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 14px; }
+    .cover-box { position: relative; width: 200px; aspect-ratio: 16 / 9; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--field) center/cover no-repeat; color: var(--faint); font-size: 12px; display: grid; place-items: center; cursor: crosshair; overflow: hidden; }
+    .cover-box.has { border-style: solid; color: transparent; }
+    .cover-url { width: 200px; height: 30px; margin: 0 0 6px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--text); font-size: 12px; outline: none; }
+    .cover-url:focus { border-color: var(--red); }
+    .cover-box i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--red); pointer-events: none; }
+    .ai-box { position: relative; }
+    .ai-row { display: grid; grid-template-columns: auto minmax(130px, 1fr) auto minmax(150px, 1.2fr) 110px auto; gap: 6px; align-items: center; }
+    .ai-row select, .ai-row input { height: 30px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--text); font-size: 12px; outline: none; }
+    .ai-row input:focus, .ai-row select:focus { border-color: var(--red); }
+    .ai-row .btn.icon { width: 30px; height: 30px; }
+    .ai-msg { min-height: 16px; margin: 0; color: var(--faint); font-size: 11px; line-height: 1.6; }
+    .ai-msg.err { color: #ff8a93; }
+    .ai-src-server .ai-row { grid-template-columns: auto 1fr auto; } .ai-src-server #ai-model, .ai-src-server #ai-ref, .ai-src-server #ai-base, .ai-src-server #ai-key { display: none; }
+    .ed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin-top: 6px; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; background: var(--field); }
+    .ed.solo { grid-template-columns: 1fr; }
+    .ed.solo iframe { display: none; }
+    .tool { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
+    .tool button { height: 28px; min-width: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .tool button:hover { border-color: var(--line-strong); color: var(--text); }
+    .tool .sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+    .tool .r { margin-left: auto; color: var(--faint); font: 11px var(--mono); }
+    #body { min-height: 62vh; padding: 16px 18px; border: 0; border-right: 1px solid var(--line); background: var(--field); outline: none; resize: vertical; font: 14px/1.85 var(--mono); tab-size: 2; }
+    #pv { width: 100%; min-height: 62vh; height: 100%; border: 0; background: #2c2e2f; }
+    .acts { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; padding: 12px 0; background: linear-gradient(0deg, var(--bg) 70%, rgba(31,33,34,0)); }
+    .acts .note { color: var(--faint); font-size: 12px; }
+    .setup { margin: 0 0 18px; padding: 14px 16px; border: 1px solid rgba(227,180,106,.45); border-radius: 10px; background: rgba(227,180,106,.06); color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .setup code { color: var(--text); font-family: var(--mono); }
+    @media (max-width: 980px) {
+      .bw { grid-template-columns: 1fr; }
+      .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      .meta-grid { grid-template-columns: 1fr 1fr; }
+      .ed { grid-template-columns: 1fr; } #pv { display: none; } #body { border-right: 0; }
+      .cover { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <span class="brand">He-TW<i>.</i></span>
+    <nav class="tabs" aria-label="后台页面"><a href="../">作品</a><a href="../contact/">联系页</a><a href="../nav/">导航页</a><a href="./" aria-current="page">博客</a></nav>
+    <span class="spacer"></span>
+    <span class="status" id="status">读取中…</span>
+    <a class="btn" href="../../#blog" target="_blank" rel="noopener">看博客 ↗</a>
+    <button class="btn" id="logout" type="button" title="退出登录">退出</button>
+  </header>
+
+  <div class="bw">
+    <aside class="side">
+      <button class="btn primary" id="new" type="button" style="width:100%">＋ 写新文章</button>
+      <h4>草稿（只有你能看到）</h4><div id="drafts"></div>
+      <h4>已发布</h4><div id="posts"></div>
+    </aside>
+    <section class="main" id="main"></section>
+  </div>
+  <input type="file" id="pick-img" accept="image/*" hidden>
+  <input type="file" id="pick-cover" accept="image/*" hidden>
+
+  <script src="/assets/blog-md.js?v=1.0"></script>
+  <script>
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const esc = BlogMD.esc;
+    const statusEl = $('status'), main = $('main');
+    const setStatus = (t, cls) => { statusEl.textContent = t; statusEl.className = 'status' + (cls ? ' ' + cls : ''); };
+    const toLogin = () => location.replace('/admin/login/?next=' + encodeURIComponent(location.pathname));
+    let cfg = {}, posts = [], drafts = [];
+    let cur = null;            // 正在编辑：{ meta, body, file, sha, draftId }
+    let dirty = false;
+    const blobs = {};          // 刚上传、还没部署的图片：img/xx.webp → 本地预览地址
+    // AI 设置只存在这台电脑的浏览器里（localStorage）：本机接口地址、Key、选的模型
+    const AI_KEY = 'hk-blog-ai';
+    const aiSet = Object.assign({ src: 'local', base: 'http://127.0.0.1:7863/v1', key: '', model: '', models: [] }, (() => { try { return JSON.parse(localStorage.getItem(AI_KEY) || '{}'); } catch (e) { return {}; } })());
+    const saveAi = () => { try { localStorage.setItem(AI_KEY, JSON.stringify(aiSet)); } catch (e) { /* ignore */ } };
+
+    async function api(path, opt) {
+      const r = await fetch('/api/blog/' + path, Object.assign({ cache: 'no-store' }, opt || {}));
+      if (r.status === 401) { dirty = false; toLogin(); throw new Error('请先登录'); }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || ('出错了（' + r.status + '）'));
+      return j;
+    }
+    const post = (path, data) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+
+    /* ---------- 左侧列表 ---------- */
+    function renderSide() {
+      $('drafts').innerHTML = drafts.length ? drafts.map((d) => '<button class="it' + (cur && cur.draftId === d.id ? ' on' : '') + '" data-draft="' + esc(d.id) + '"><b>' + esc(d.title || '（无标题）') + '</b><small>' + esc((d.updated || '').slice(0, 16).replace('T', ' ')) + (d.file ? '<i>修改中</i>' : '') + '</small></button>').join('') : '<p class="none">没有草稿</p>';
+      $('posts').innerHTML = posts.length ? posts.map((p) => '<button class="it' + (cur && !cur.draftId && cur.file === p.file ? ' on' : '') + '" data-file="' + esc(p.file) + '"><b>' + esc(p.title) + '</b><small>' + esc(p.date) + (p.pending ? '<i>部署中</i>' : '') + '</small></button>').join('') : '<p class="none">还没有文章</p>';
+    }
+    async function loadLists() {
+      const [a, b] = await Promise.all([api('posts'), api('drafts')]);
+      posts = a.posts || []; drafts = b.drafts || [];
+      renderSide();
+    }
+    document.querySelector('.side').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-draft],[data-file]');
+      if (!b) return;
+      if (dirty && !confirm('当前文章还有没保存的修改，确定离开？')) return;
+      try {
+        setStatus('读取中…');
+        if (b.dataset.draft) {
+          const d = await api('draft?id=' + encodeURIComponent(b.dataset.draft));
+          open(d.content, { file: d.file, sha: d.sha, draftId: d.id });
+        } else {
+          const p = await api('post?file=' + encodeURIComponent(b.dataset.file));
+          open(p.content, { file: p.file, sha: p.sha });
+        }
+        setStatus('已读取');
+      } catch (err) { setStatus(err.message, 'err'); }
+    });
+    $('new').addEventListener('click', () => {
+      if (dirty && !confirm('当前文章还有没保存的修改，确定离开？')) return;
+      const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      open('---\ntitle: ""\ndate: ' + d + '\ncategory: "随笔"\n---\n', {});
+    });
+
+    /* ---------- 编辑器 ---------- */
+    function open(text, info) {
+      const [meta, body] = BlogMD.parseFront(text || '');
+      if (meta.tags && !Array.isArray(meta.tags)) meta.tags = String(meta.tags).split(/[,，]/).map((x) => x.trim()).filter(Boolean);
+      cur = { meta, body, file: info.file || '', sha: info.sha || '', draftId: info.draftId || '' };
+      if (!cur.meta.slug && cur.file) cur.meta.slug = cur.file.replace(/^\d{4}-\d{2}-\d{2}-|\.md$/g, '');
+      dirty = false;
+      renderEditor(); renderSide();
+    }
+    const cats = () => Array.from(new Set(['折腾', '学习', '随笔'].concat(posts.map((p) => p.category).filter(Boolean))));
+    function renderEditor() {
+      const m = cur.meta;
+      const setupMsg = cfg.local
+        ? '<div class="setup"><b>本地模式：</b>「发布」会写进 <code>content/posts/</code>、重新生成页面（需要 Node.js），并自动 git commit + push（用你电脑上 git 的登录），Cloudflare 收到后自动上线；草稿存在 <code>.blog-drafts/</code>（不提交）。</div>'
+        : !cfg.github ? '<div class="setup"><b>还不能发布到 GitHub。</b> 在 Cloudflare → 这个 Worker → Settings → Variables and Secrets 添加 <code>GITHUB_TOKEN</code>（Secret，细粒度 Token，只给本仓库 Contents 读写）和 <code>GITHUB_REPO</code>（例如 <code>FiberHe/home</code>），步骤见 Deploys.md。现在可以先写、先存草稿。</div>' : '';
+      main.innerHTML = setupMsg +
+        '<div class="meta-grid">' +
+          fld('标题', '<input data-m="title" value="' + esc(m.title || '') + '" placeholder="文章标题">') +
+          fld('英文地址 <em>/blog/xxx/，小写字母数字和 -</em>', '<input data-m="slug" value="' + esc(m.slug || '') + '" placeholder="my-first-post" pattern="[a-z0-9-]+">') +
+          fld('日期', '<input type="date" data-m="date" value="' + esc(m.date || '') + '">') +
+          fld('分类', '<input data-m="category" list="cats" value="' + esc(m.category || '') + '"><datalist id="cats">' + cats().map((c) => '<option value="' + esc(c) + '">').join('') + '</datalist>') +
+          '<div class="wide2">' + fld('标签 <em>用逗号分隔</em>', '<input data-m="tags" value="' + esc((m.tags || []).join(', ')) + '" placeholder="Cloudflare, 建站">') + '</div>' +
+          '<div class="wide2">' + fld('简介 <em>列表里显示；不填就取正文开头</em>', '<input data-m="summary" value="' + esc(m.summary || '') + '">') + '</div>' +
+        '</div>' +
+        '<div class="cover"><div><div class="field"><label>封面 <em>点图选显示中心</em></label><div class="cover-box" id="cover-box">点下面按钮上传</div></div>' +
+          '<input class="cover-url" id="cover-url" value="' + esc(/^https?:/.test(m.cover || '') ? m.cover : '') + '" placeholder="粘贴图床链接 https://…" spellcheck="false">' +
+          '<div class="inline"><button class="btn sm" id="cover-up" type="button">上传图片</button><button class="btn sm danger" id="cover-del" type="button">去掉</button></div></div>' +
+          '<div class="ai-box field"><label>AI 摘要 <em>生成后可以手动改</em></label>' +
+          '<textarea data-m="ai_summary" rows="4" placeholder="不填就不显示 AI 摘要">' + esc(m.ai_summary || '') + '</textarea>' +
+          '<div class="ai-row"><select id="ai-src" title="用哪里的模型"><option value="local">本机接口</option>' + (cfg.ai ? '<option value="server">服务器（' + esc(cfg.model) + '）</option>' : '') + '</select>' +
+          '<select id="ai-model" title="模型"><option value="">' + esc(aiSet.model || '（先点 ⟳ 读取模型）') + '</option></select>' +
+          '<button class="btn sm icon" id="ai-ref" type="button" title="读取模型列表">⟳</button>' +
+          '<input id="ai-base" value="' + esc(aiSet.base) + '" title="本机接口地址（OpenAI 兼容）" spellcheck="false">' +
+          '<input id="ai-key" type="password" value="' + esc(aiSet.key) + '" placeholder="Key（可不填）" title="接口 Key，只存在这台电脑的浏览器里" autocomplete="off"><button class="btn sm primary" id="ai-gen" type="button">✦ 生成</button></div>' +
+          '<p class="ai-msg" id="ai-msg"></p></div></div>' +
+        '<div class="ed" id="ed"><div class="tool">' +
+          '<button data-t="h2" title="大标题">H2</button><button data-t="h3" title="小标题">H3</button><button data-t="b" title="粗体"><b>B</b></button><button data-t="i" title="斜体"><i>I</i></button><button data-t="code" title="行内代码">`代码`</button>' +
+          '<span class="sep"></span><button data-t="link" title="链接">链接</button><button data-t="card" title="链接卡片">卡片</button><button data-t="img" title="上传图片（也可以直接粘贴、拖进来）">图片</button><button data-t="imgurl" title="插入图床链接">图链</button>' +
+          '<span class="sep"></span><button data-t="quote">引用</button><button data-t="ul">列表</button><button data-t="pre">代码块</button><button data-t="fn">脚注</button><button data-t="hr">分隔线</button>' +
+          '<span class="r" id="wc"></span><button data-t="pv" title="显示 / 隐藏预览">预览</button></div>' +
+          '<textarea id="body" spellcheck="false" placeholder="正文（Markdown）。图片可以直接拖进来或粘贴。">' + esc(cur.body) + '</textarea>' +
+          '<iframe id="pv" title="预览"></iframe></div>' +
+        '<div class="acts"><button class="btn" id="save-draft" type="button">保存草稿</button>' +
+          '<button class="btn primary" id="publish" type="button">' + (cur.file ? '更新发布' : '发布') + '</button>' +
+          (cur.draftId ? '<button class="btn danger" id="del-draft" type="button">删除草稿</button>' : '') +
+          (cur.file && cur.sha ? '<button class="btn danger" id="del-post" type="button">下线（删除文章）</button>' : '') +
+          '<span class="note" id="note">' + (cur.file ? '文件 content/posts/' + esc(cur.file) : '新文章') + ' · Ctrl+S 保存草稿</span></div>';
+      drawCover(); preview(); count(); initAi();
+    }
+    const fld = (l, inner) => '<div class="field"><label>' + l + '</label>' + inner + '</div>';
+    const fileName = () => (cur.meta.date || '') + '-' + (cur.meta.slug || '') + '.md';
+    function fullText() {
+      const m = Object.assign({}, cur.meta);
+      return BlogMD.stringifyFront(m, cur.body);
+    }
+    const mark = () => { dirty = true; setStatus('有未保存的修改'); };
+
+    main.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.dataset.m) {
+        let v = t.value;
+        if (t.dataset.m === 'tags') v = v.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+        if (t.dataset.m === 'slug') { v = v.toLowerCase().replace(/[^a-z0-9-]/g, '-'); }
+        if (t.dataset.m === 'ai_summary' && !v) delete cur.meta.ai_model;
+        cur.meta[t.dataset.m] = v; mark(); schedulePv();
+      } else if (t.id === 'body') { cur.body = t.value; mark(); schedulePv(); count(); }
+    });
+    let pvT = 0;
+    const schedulePv = () => { clearTimeout(pvT); pvT = setTimeout(preview, 300); };
+    function count() { const c = BlogMD.count(cur.body); const w = $('wc'); if (w) w.textContent = c.chars + ' 字 · ' + c.mins + ' 分钟'; }
+    const imgUrl = (src) => blobs[src] || (cfg.raw && /^img\//.test(src) ? cfg.raw + src : BlogMD.imgSrc(src));
+    function preview() {
+      const f = $('pv'); if (!f || !cur) return;
+      const { html, footnotes } = BlogMD.render(cur.body);
+      const fixed = html.replace(/src="\/blog\/(img\/[^"]+)"/g, (_, p) => 'src="' + esc(imgUrl(p)) + '"');
+      const m = cur.meta;
+      const ai = m.ai_summary ? '<aside class="bp-ai"><p class="bp-ai-h"><em>✦</em>AI 摘要<small>' + esc(m.ai_model || '') + '</small></p><p>' + esc(m.ai_summary) + '</p></aside>' : '';
+      const y = f.contentWindow && f.contentDocument && f.contentDocument.scrollingElement ? f.contentDocument.scrollingElement.scrollTop : 0;
+      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="/assets/styles.css?v=3.2"><link rel="stylesheet" href="/assets/blog.css?v=1.2">' +
+        '<style>body{padding:0 22px 40px;background:#2c2e2f}.bp-article{max-width:none}h1{margin:18px 0 4px;color:#fff;font:600 26px/1.3 var(--font-sans)}.m{margin:0 0 18px;color:#9a9f9d;font:12px var(--font-mono)}</style></head>' +
+        '<body class="is-post"><h1>' + esc(m.title || '（无标题）') + '</h1><p class="m">He-TW · ' + esc(m.date || '') + ' · ' + esc(m.category || '') + '</p><article class="bp-article">' + ai + fixed + footnotes + '</article>' +
+        '<script>addEventListener("load",function(){document.scrollingElement.scrollTop=' + (y | 0) + '})<\/script></body></html>';
+    }
+
+    /* 封面：上传 + 点图选显示中心（cover_pos） */
+    function drawCover() {
+      const box = $('cover-box'); if (!box) return;
+      const c = cur.meta.cover;
+      box.classList.toggle('has', !!c);
+      box.style.backgroundImage = c ? 'url("' + imgUrl(c).replace(/"/g, '%22') + '")' : '';
+      box.style.backgroundPosition = cur.meta.cover_pos || '50% 45%';
+      box.innerHTML = c ? '<i style="left:' + (parseFloat((cur.meta.cover_pos || '50% 45%').split(' ')[0])) + '%;top:' + (parseFloat((cur.meta.cover_pos || '50% 45%').split(' ')[1])) + '%"></i>' : '粘贴链接或上传';
+    }
+    main.addEventListener('click', async (e) => {
+      const t = e.target.closest('button, #cover-box');
+      if (!t) return;
+      if (t.id === 'cover-box' && cur.meta.cover) {
+        const r = t.getBoundingClientRect();
+        cur.meta.cover_pos = Math.round((e.clientX - r.left) / r.width * 100) + '% ' + Math.round((e.clientY - r.top) / r.height * 100) + '%';
+        drawCover(); mark(); return;
+      }
+      if (t.id === 'cover-up') return $('pick-cover').click();
+      if (t.id === 'cover-del') { delete cur.meta.cover; delete cur.meta.cover_pos; const cu = $('cover-url'); if (cu) cu.value = ''; drawCover(); mark(); return; }
+      if (t.id === 'ai-gen') return genAI(t);
+      if (t.id === 'ai-ref') return loadModels(false);
+      if (t.id === 'save-draft') return saveDraft();
+      if (t.id === 'publish') return publish();
+      if (t.id === 'del-draft') return delDraft();
+      if (t.id === 'del-post') return delPost();
+      if (t.dataset.t) return tool(t.dataset.t);
+    });
+
+    /* 工具栏 */
+    function wrap(a, b, ph) {
+      const ta = $('body'); const s = ta.selectionStart, en = ta.selectionEnd;
+      const sel = ta.value.slice(s, en) || ph || '';
+      ta.setRangeText(a + sel + b, s, en, 'end');
+      if (!ta.value.slice(s, en - 0).length && ph) { ta.selectionStart = s + a.length; ta.selectionEnd = s + a.length + sel.length; }
+      ta.focus(); cur.body = ta.value; mark(); schedulePv(); count();
+    }
+    function block(txt) {
+      const ta = $('body'); const s = ta.selectionStart;
+      const before = ta.value.slice(0, s);
+      const pre = before && !before.endsWith('\n\n') ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
+      ta.setRangeText(pre + txt + '\n\n', s, ta.selectionEnd, 'end');
+      ta.focus(); cur.body = ta.value; mark(); schedulePv(); count();
+    }
+    async function tool(k) {
+      if (k === 'h2') return block('## ' + (selText() || '小节标题'));
+      if (k === 'h3') return block('### ' + (selText() || '小标题'));
+      if (k === 'b') return wrap('**', '**', '粗体');
+      if (k === 'i') return wrap('*', '*', '斜体');
+      if (k === 'code') return wrap('`', '`', 'code');
+      if (k === 'quote') return block('> ' + (selText() || '引用的话'));
+      if (k === 'ul') return block('- 第一项\n- 第二项');
+      if (k === 'pre') return block('```bash\n' + (selText() || 'npx wrangler deploy') + '\n```');
+      if (k === 'hr') return block('---');
+      if (k === 'fn') { const n = (cur.body.match(/\[\^\d+\]:/g) || []).length + 1; wrap('', '[^' + n + ']'); cur.body += (cur.body.endsWith('\n') ? '' : '\n') + '\n[^' + n + ']: 脚注内容'; $('body').value = cur.body; schedulePv(); return; }
+      if (k === 'link') { const u = prompt('链接地址', 'https://'); if (u) wrap('[', '](' + u.trim() + ')', '链接文字'); return; }
+      if (k === 'card') {
+        const u = (prompt('卡片的网址（会自动读取网页标题和简介）', 'https://') || '').trim();
+        if (!/^https?:\/\/\S+$/.test(u)) return;
+        setStatus('读取网页信息…');
+        let t = '', d = '';
+        try { const j = await api('meta?url=' + encodeURIComponent(u)); t = j.title || ''; d = j.desc || ''; setStatus('已插入卡片', 'ok'); } catch (err) { setStatus('没读到网页信息，可以自己在引号里填', 'err'); }
+        return block('@[card](' + u + ' "' + (t + (d ? ' | ' + d : '')).replace(/"/g, '“') + '")');
+      }
+      if (k === 'img') return $('pick-img').click();
+      if (k === 'imgurl') {
+        const u = (prompt('图片链接（图床地址）', 'https://') || '').trim();
+        if (!/^https?:\/\/\S+$/.test(u)) return;
+        const cap = (prompt('图片说明（可不填）', '') || '').replace(/"/g, '“');
+        return block('![' + cap + '](' + u + (cap ? ' "' + cap + '"' : '') + ')');
+      }
+      if (k === 'pv') { $('ed').classList.toggle('solo'); return; }
+    }
+    const selText = () => { const ta = $('body'); return ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : ''; };
+
+    /* 图片：浏览器里先压成 webp（最长边 1600），再上传到仓库 content/posts/img/ */
+    function compress(file, max) {
+      return new Promise((res, rej) => {
+        if (/svg|gif/.test(file.type)) { const r = new FileReader(); r.onload = () => res({ data: r.result, ext: file.type.includes('svg') ? 'svg' : 'gif' }); r.onerror = rej; r.readAsDataURL(file); return; }
+        const img = new Image(); const u = URL.createObjectURL(file);
+        img.onload = () => {
+          const k = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+          let data = c.toDataURL('image/webp', 0.82); let ext = 'webp';
+          if (!data.startsWith('data:image/webp')) { data = c.toDataURL('image/jpeg', 0.85); ext = 'jpg'; }
+          res({ data, ext });
+        };
+        img.onerror = () => rej(new Error('图片读不出来'));
+        img.src = u;
+      });
+    }
+    async function upload(file, asCover) {
+      if (!file || !/^image\//.test(file.type)) return;
+      setStatus('压缩上传中…');
+      try {
+        const { data, ext } = await compress(file, asCover ? 2000 : 1600);
+        const base = (cur.meta.slug || 'post') + '-' + Date.now().toString(36);
+        const name = base.replace(/[^a-z0-9-]/g, '') + '.' + ext;
+        const j = await post('image', { name, data });
+        blobs[j.path] = data;
+        if (asCover) { cur.meta.cover = j.path; drawCover(); }
+        else block('![' + (file.name.replace(/\.[^.]+$/, '') || '图片') + '](' + j.path + ')');
+        mark(); preview(); setStatus('图片已上传（发布后一起上线）', 'ok');
+      } catch (err) { setStatus(err.message, 'err'); }
+    }
+    $('pick-img').addEventListener('change', (e) => { upload(e.target.files[0], false); e.target.value = ''; });
+    $('pick-cover').addEventListener('change', (e) => { upload(e.target.files[0], true); e.target.value = ''; });
+    main.addEventListener('paste', (e) => { if (e.target.id !== 'body') return; const f = Array.from(e.clipboardData.files || [])[0]; if (f && /^image\//.test(f.type)) { e.preventDefault(); upload(f, false); } });
+    main.addEventListener('dragover', (e) => { if (e.target.id === 'body') e.preventDefault(); });
+    main.addEventListener('drop', (e) => { if (e.target.id !== 'body') return; const f = Array.from(e.dataTransfer.files || [])[0]; if (f && /^image\//.test(f.type)) { e.preventDefault(); upload(f, false); } });
+
+    /* AI 摘要：「本机接口」= 浏览器直接请求你电脑上的 OpenAI 兼容接口（线上后台也能用，只要在这台电脑上打开）；「服务器」= Worker 的 AI_URL */
+    const aiBase = () => String(aiSet.base || '').trim().replace(/\/+$/, '').replace(/\/(chat\/completions|models)$/, '');
+    const aiHeaders = () => Object.assign({ 'Content-Type': 'application/json' }, aiSet.key ? { Authorization: 'Bearer ' + aiSet.key } : {});
+    const aiMsg = (t, err) => { const el = $('ai-msg'); if (el) { el.textContent = t || ''; el.className = 'ai-msg' + (err ? ' err' : ''); } };
+    const corsTip = '连不上本机接口：确认它在运行；如果在运行，多半是它不允许网页跨域访问，双击网站文件夹里的「本机AI转发.bat」，再把地址改成 http://127.0.0.1:7864/v1';
+    function initAi() {
+      const src = $('ai-src'); if (!src) return;
+      if (aiSet.src === 'server' && !cfg.ai) aiSet.src = 'local';
+      src.value = aiSet.src;
+      src.closest('.ai-box').classList.toggle('ai-src-server', aiSet.src === 'server');
+      fillModels();
+      if (aiSet.src === 'local' && !aiSet.models.length) loadModels(true);
+    }
+    function fillModels() {
+      const sel = $('ai-model'); if (!sel) return;
+      const list = Array.from(new Set((aiSet.models || []).concat(aiSet.model ? [aiSet.model] : [])));
+      sel.innerHTML = list.length ? list.map((m) => '<option' + (m === aiSet.model ? ' selected' : '') + '>' + esc(m) + '</option>').join('') : '<option value="">（先点 ⟳ 读取模型）</option>';
+      if (!aiSet.model && list[0]) { aiSet.model = list[0]; saveAi(); }
+    }
+    async function loadModels(quiet) {
+      aiMsg('读取模型列表…');
+      try {
+        const r = await fetch(aiBase() + '/models', { headers: aiSet.key ? { Authorization: 'Bearer ' + aiSet.key } : {}, cache: 'no-store' });
+        if (!r.ok) throw new Error('接口返回 ' + r.status);
+        const j = await r.json();
+        aiSet.models = (j.data || j.models || []).map((x) => x.id || x.name).filter(Boolean);
+        if (aiSet.models.length && !aiSet.models.includes(aiSet.model)) aiSet.model = aiSet.models[0];
+        saveAi(); fillModels();
+        aiMsg(aiSet.models.length ? '已读取 ' + aiSet.models.length + ' 个模型' : '接口没有返回模型列表，请确认接口地址', !aiSet.models.length);
+      } catch (err) { if (!quiet || aiSet.models.length === 0) aiMsg(err instanceof TypeError ? corsTip : '读取失败：' + err.message, true); }
+    }
+    main.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.id === 'ai-src') { aiSet.src = t.value; saveAi(); initAi(); }
+      else if (t.id === 'ai-model') { aiSet.model = t.value; saveAi(); }
+      else if (t.id === 'ai-base') { aiSet.base = t.value.trim(); aiSet.models = []; saveAi(); loadModels(false); }
+      else if (t.id === 'ai-key') { aiSet.key = t.value; saveAi(); }
+      else if (t.id === 'cover-url') {
+        const u = t.value.trim();
+        if (u && !/^https?:\/\/\S+$/.test(u)) { setStatus('封面链接要以 http(s):// 开头', 'err'); return; }
+        if (u) cur.meta.cover = u; else if (/^https?:/.test(cur.meta.cover || '')) delete cur.meta.cover;
+        drawCover(); mark();
+      }
+    });
+    const AI_PROMPT = '你是博客编辑。用简体中文为文章写一段 80～140 字的摘要：客观概括文章讲了什么、结论是什么，不加标题、不分点、不用 Markdown。只输出摘要本身。';
+    async function localSummary(title, text) {
+      if (!aiSet.model) throw new Error('先选一个模型（点 ⟳ 读取）');
+      let r;
+      try {
+        r = await fetch(aiBase() + '/chat/completions', { method: 'POST', headers: aiHeaders(), body: JSON.stringify({
+          model: aiSet.model, stream: false, max_tokens: 600, temperature: 0.4,
+          messages: [{ role: 'system', content: AI_PROMPT }, { role: 'user', content: '标题：' + title + '\n\n' + text.slice(0, 12000) }] }) });
+      } catch (e) { throw new Error(corsTip); }
+      const raw = await r.text();
+      if (!r.ok) throw new Error('AI 接口返回 ' + r.status + (raw ? '：' + raw.slice(0, 120) : ''));
+      let out = '';
+      if (/^\s*(data:|event:)/.test(raw)) {
+        for (const line of raw.split(/\r?\n/)) {
+          const d = line.startsWith('data:') ? line.slice(5).trim() : '';
+          if (!d || d === '[DONE]') continue;
+          try { for (const c of JSON.parse(d).choices || []) out += (c.delta && c.delta.content) || ''; } catch (e) { /* skip */ }
+        }
+      } else {
+        const j = JSON.parse(raw);
+        out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+      }
+      out = out.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^["“「]|["”」]$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
+      if (!out) throw new Error('AI 没有返回内容，再试一次');
+      return { summary: out, model: aiSet.model };
+    }
+    async function genAI(btn) {
+      const text = BlogMD.plain(cur.body);
+      if (text.replace(/\s/g, '').length < 30) return setStatus('正文太短，先多写一点', 'err');
+      btn.disabled = true; setStatus('AI 生成中…'); aiMsg('');
+      try {
+        const j = aiSet.src === 'server' ? await post('summary', { title: cur.meta.title || '', content: text }) : await localSummary(cur.meta.title || '', text);
+        cur.meta.ai_summary = j.summary; cur.meta.ai_model = j.model;
+        main.querySelector('[data-m="ai_summary"]').value = j.summary;
+        mark(); preview(); setStatus('摘要已生成（可以手动改）', 'ok');
+      } catch (err) { setStatus('生成失败', 'err'); aiMsg(err.message, true); }
+      btn.disabled = false;
+    }
+
+    /* 保存 / 发布 */
+    function check(forPublish) {
+      if (!String(cur.meta.title || '').trim()) return '先填标题';
+      if (forPublish) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(cur.meta.date || '')) return '日期不对';
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(cur.meta.slug || '')) return '英文地址只能用小写字母、数字和 -（例如 my-first-post）';
+        if (!cur.body.trim()) return '正文是空的';
+      }
+      return '';
+    }
+    async function saveDraft() {
+      const er = check(false); if (er) return setStatus(er, 'err');
+      setStatus('保存草稿中…');
+      try {
+        const j = await post('draft', { id: cur.draftId || '', title: cur.meta.title, content: fullText(), file: cur.file, sha: cur.sha });
+        cur.draftId = j.id; dirty = false; await loadLists(); renderEditor();
+        setStatus('草稿已保存 ' + new Date().toLocaleTimeString(), 'ok');
+      } catch (err) { setStatus(err.message, 'err'); }
+    }
+    async function publish() {
+      const er = check(true); if (er) return setStatus(er, 'err');
+      const file = fileName();
+      if (!cur.file && posts.some((p) => p.file === file)) return setStatus('已经有同名文章了，换个英文地址', 'err');
+      if (!confirm((cur.file ? '更新' : '发布') + '「' + cur.meta.title + '」？\n会提交到 GitHub，约 1–2 分钟后网站上能看到。')) return;
+      setStatus('发布中…');
+      try {
+        const j = await post('publish', { file, content: fullText(), sha: cur.file === file ? cur.sha : '', oldFile: cur.file && cur.file !== file ? cur.file : '', oldSha: cur.file !== file ? cur.sha : '', draftId: cur.draftId });
+        cur.file = j.file; cur.sha = j.sha || ''; cur.draftId = ''; dirty = false;
+        await loadLists(); renderEditor();
+        setStatus(cfg.local ? (j.pushed ? '已发布并自动推送到 GitHub，约 1–2 分钟后上线' : '已写入本地' + (j.note || '')) : '已发布，约 1–2 分钟后上线', j.pushed === false ? 'err' : 'ok');
+      } catch (err) { setStatus(err.message, 'err'); }
+    }
+    async function delDraft() {
+      if (!confirm('删除这份草稿？（已发布的文章不受影响）')) return;
+      try { await post('draft-delete', { id: cur.draftId }); cur.draftId = ''; dirty = false; await loadLists(); main.innerHTML = '<div class="empty">草稿已删除。</div>'; cur = null; setStatus('已删除', 'ok'); } catch (err) { setStatus(err.message, 'err'); }
+    }
+    async function delPost() {
+      if (!confirm('从网站上删除「' + (cur.meta.title || cur.file) + '」？\n仓库里会删除这个文件（GitHub 历史记录里仍然能找到）。')) return;
+      try { await post('delete', { file: cur.file, sha: cur.sha }); dirty = false; await loadLists(); cur = null; main.innerHTML = '<div class="empty">文章已删除，约 1–2 分钟后网站上消失。</div>'; setStatus('已删除', 'ok'); } catch (err) { setStatus(err.message, 'err'); }
+    }
+
+    document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (cur) saveDraft(); } });
+    addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+    $('logout').addEventListener('click', async () => {
+      if (dirty && !confirm('还有没保存的修改，确定退出？')) return;
+      dirty = false;
+      try { await fetch('/api/logout', { method: 'POST' }); } catch (e) { /* ignore */ }
+      location.href = '/';
+    });
+
+    (async () => {
+      if (location.protocol === 'file:') { main.innerHTML = '<div class="offline"><b>设置页需要用「本地后台」打开。</b><br>双击 <code>本地后台.bat</code>，然后打开 <code>http://127.0.0.1:8001/admin/blog/</code>。</div>'; return; }
+      try {
+        cfg = await api('config');
+        await loadLists();
+        setStatus(cfg.github ? '已连接 ' + cfg.repo : (cfg.local ? '本地模式' : '未连接 GitHub'), cfg.github || cfg.local ? 'ok' : 'err');
+        main.innerHTML = '<div class="empty">左边选一篇文章编辑，或者点「写新文章」。<br><span style="color:var(--faint);font-size:12px">发布 = 提交到 GitHub 仓库 content/posts/，Cloudflare 自动重新部署；草稿只存在服务器（KV），不会进公开仓库。</span></div>';
+      } catch (err) {
+        if (err.message !== '请先登录') { setStatus('未连接后台', 'err'); main.innerHTML = '<div class="offline"><b>读不到博客接口。</b><br>' + esc(err.message) + '</div>'; }
+      }
+    })();
+  })();
+  </script>
+</body>
+</html>

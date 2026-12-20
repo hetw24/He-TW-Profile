@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>从零搭一个自己的名片站 · 博客 · He-TW</title>
+  <meta name="description" content="一直想要一个属于自己的小角落：打开就能看到我在听什么、今天天气怎样，顺手再放几篇随手写的东西。">
+  <meta name="author" content="He-TW">
+  <meta property="og:title" content="从零搭一个自己的名片站">
+  <meta property="og:description" content="一直想要一个属于自己的小角落：打开就能看到我在听什么、今天天气怎样，顺手再放几篇随手写的东西。">
+  <meta property="og:image" content="/assets/interests/gura-sea.webp">
+  <meta name="theme-color" content="#1c1e1f">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css?v=3.2">
+  <link rel="stylesheet" href="/assets/blog.css?v=1.2">
+  <link rel="stylesheet" href="/assets/mobile.css?v=1.9">
+</head>
+<body class="is-post">
+  <div class="site-background" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="/">He-TW<span>.</span></a>
+    <nav class="nav-capsule" aria-label="主导航">
+      <a href="/">介绍</a><a href="/#nav">导航</a><a href="/#blog" aria-current="page">博客</a><a href="/#gallery">兴趣</a><a href="/#works">作品</a><a href="/#links">联系</a>
+    </nav>
+    <div class="header-end">
+      <a class="header-note bp-back" href="/#blog">← 返回博客</a>
+      <a class="header-gear" href="/admin/blog/" aria-label="设置" title="设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.04 2.34 2.34 0 0 0 0 3.83 2.34 2.34 0 0 1-2.33 4.04 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.04 2.34 2.34 0 0 0 0-3.83A2.34 2.34 0 0 1 6.35 6.05a2.34 2.34 0 0 0 3.32-1.91"/><circle cx="12" cy="12" r="3"/></svg></a>
+    </div>
+  </header>
+
+  <main class="bp" data-slug="build-my-card-site">
+    <header class="bp-hero">
+      <img class="bp-hero-img" src="/assets/interests/gura-sea.webp" alt="" decoding="async" fetchpriority="high">
+      <div class="bp-hero-in">
+        <p class="bp-kick"><a href="/#blog">折腾</a></p>
+        <h1>从零搭一个自己的名片站</h1>
+        <p class="bp-meta"><span>He-TW</span><span><time datetime="2026-12-20">2026-12-20</time></span><span>约 270 字</span><span>1 分钟</span></p>
+      </div>
+    </header>
+    <div class="bp-body">
+      <article class="bp-article">
+        <aside class="bp-ai" aria-label="AI 摘要"><p class="bp-ai-h"><em aria-hidden="true">✦</em>AI 摘要<small>示例</small></p><p>作者用 Cloudflare Workers 搭了一个石墨灰风格的个人名片站：静态页面放在边缘节点，内容存 KV，推送到 GitHub 后自动部署；文中记录了为什么不用模板、部署方式，以及博客文章的存放方式。（示例摘要）</p></aside>
+<p class="bp-lead">一直想要一个属于自己的小角落：打开就能看到我在听什么、今天天气怎样，顺手再放几篇随手写的东西。于是在一个周末，我从一张空白页开始。</p>
+<h2 id="为什么不用现成模板">为什么不用现成模板 <a class="bp-anchor" href="#为什么不用现成模板" aria-label="本节链接">#</a></h2>
+<p>模板很好看，但总有一些东西不是我的。我想要石墨灰的底色、一点点红，像深夜还亮着的台灯⁠<sup class="bp-fn-ref"><a href="#fn-1" id="fnref-1">1</a></sup>。部署参照 <a href="https://developers.cloudflare.com/workers/" class="ext" target="_blank" rel="noopener">Cloudflare 官方文档</a> 操作。</p>
+<a class="bp-card" href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener"><b>Cloudflare Workers 文档</b><span>Build and deploy serverless applications on Cloudflare&#39;s global network. 在全球边缘网络上部署无服务器应用。</span><small><i aria-hidden="true">D</i>developers.cloudflare.com</small></a>
+<blockquote><p>少而精，比什么都塞进去要难得多。</p></blockquote>
+<p>所以每加一样东西之前，我都会先问自己：没有它，会不会更好？</p>
+<h2 id="部署只要一行">部署只要一行 <a class="bp-anchor" href="#部署只要一行" aria-label="本节链接">#</a></h2>
+<p>整个站放在 Cloudflare Workers 上，内容存在 <code>KV</code> 里，推到 GitHub 之后自动部署：</p>
+<div class="bp-code"><button type="button" class="bp-copy">复制</button><span class="bp-lang">bash</span><pre><code># 推到 GitHub 后自动部署
+npx wrangler deploy</code></pre></div>
+<figure><img src="/blog/img/desk-example.webp" alt="示例配图" decoding="async"><figcaption>示例配图</figcaption></figure>
+<h3 id="kv-里存什么">KV 里存什么 <a class="bp-anchor" href="#kv-里存什么" aria-label="本节链接">#</a></h3>
+<ul><li>作品、联系方式、导航链接</li><li>站点运行情况（每 30 分钟检测一次）</li><li>博客文章则直接放在仓库里，部署时生成静态页面</li></ul>
+<h2 id="写在最后">写在最后 <a class="bp-anchor" href="#写在最后" aria-label="本节链接">#</a></h2>
+<p>这是一篇示例文章，用来看看排版效果。真正的文章可以在后台写，或者直接在仓库的 <code>content/posts/</code> 里加 Markdown 文件。</p>
+        <ol class="bp-fns"><li id="fn-1">后来这盏「台灯」变成了导航页上那条红色的进度线。 <a href="#fnref-1" aria-label="回到正文">↩</a></li></ol>
+        <p class="bp-tags"><span>#Cloudflare</span><span>#建站</span></p>
+        <nav class="bp-pn" aria-label="上一篇 / 下一篇"><a href="/blog/timetable-reminder/"><small>← 上一篇</small>用 Cloudflare Workers 做课表提醒</a><span class="r"><small>下一篇 →</small>没有了，这是最新的</span></nav>
+      </article>
+      <nav class="bp-toc" aria-label="目录"><p class="bp-toc-h">TABLE OF CONTENTS</p><ol><li class="lv2"><a href="#为什么不用现成模板">为什么不用现成模板</a></li><li class="lv2"><a href="#部署只要一行">部署只要一行</a></li><li class="lv3"><a href="#kv-里存什么">KV 里存什么</a></li><li class="lv2"><a href="#写在最后">写在最后</a></li></ol></nav>
+    </div>
+  </main>
+
+  <button class="bp-ball" id="bp-ball" type="button" aria-label="回到顶部" title="回到顶部"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><circle class="v" cx="24" cy="24" r="22"/></svg><span>0%</span></button>
+
+  <footer class="bottom-band">
+    <p class="band-signature">淡看云烟随风去，笑拥晨光自怡然</p>
+    <p class="band-meta">© 2026 He-TW · 博客</p>
+  </footer>
+  <script src="/assets/blog-post.js?v=1.2" defer></script>
+</body>
+</html>
