@@ -1,0 +1,12 @@
+#!/bin/sh
+# 防误删博客：提交里删了 content/posts 下的文章或图片，但说明里没写「删除」，就拒绝提交。
+# 真想删文章：提交说明里写上「删除」两个字即可（本地后台、线上后台删文章本来就会写）。
+deleted=$(git diff --cached --name-only --diff-filter=D -- content/posts)
+[ -z "$deleted" ] && exit 0
+if grep -q "删除" "$1"; then exit 0; fi
+echo "已拦下：这次提交会删掉下面这些博客文件：" >&2
+echo "$deleted" >&2
+echo "" >&2
+echo "如果不是你想删的：在 Changes 里取消勾选它们，或右键 Discard changes。" >&2
+echo "如果确实要删：在提交说明里写上「删除」两个字再提交。" >&2
+exit 1
