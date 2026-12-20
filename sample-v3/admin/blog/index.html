@@ -328,7 +328,16 @@
       $('pub-all').textContent = '一起发布勾选的 ' + n + ' 篇';
       $('posts').innerHTML = posts.length ? posts.map((p) => '<button class="it' + (cur && !cur.draftId && cur.file === p.file ? ' on' : '') + '" data-file="' + esc(p.file) + '"><b>' + esc(p.title) + '</b><small>' + esc(p.date) + (p.pending ? '<i>部署中</i>' : '') + '</small></button>').join('') : '<p class="none">还没有文章</p>';
     }
+    // 切回这个页面时刷新左边列表（AI 通过 MCP 发布后，草稿会自动删除，这里马上跟着消失）；10 秒内最多一次
+    let lastLoad = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastLoad < 10000) return;
+      loadLists().then(() => {
+        if (cur && cur.draftId && !dirty && !drafts.some((d) => d.id === cur.draftId)) { cur = null; main.innerHTML = '<div class="empty">这份草稿已经发布（或删除）了。</div>'; }
+      }).catch(() => {});
+    });
     async function loadLists() {
+      lastLoad = Date.now();
       const [a, b] = await Promise.all([api('posts'), api('drafts')]);
       posts = a.posts || []; drafts = b.drafts || [];
       renderSide();

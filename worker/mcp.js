@@ -25,9 +25,9 @@ const TOOLS = [
         id: { type: 'string', description: '已有草稿的 id（改草稿时传）' },
         file: { type: 'string', description: '要修改的已发布文章文件名，如 2026-07-29-spotify.md（改已发布文章时传）' },
         title: { type: 'string', description: '标题' },
-        slug: { type: 'string', description: '英文地址：小写字母、数字和 -，如 my-first-post' },
+        slug: { type: 'string', description: '英文地址（网址 /blog/xxx/）：新文章请按内容起一个简短的英文 slug，1～3 个英文单词、不超过 20 个字符，小写字母、数字和 -，如 spotify、cf-r2、nas-setup；不要用拼音长串。不传时会自动生成短的' },
         date: { type: 'string', description: '日期 YYYY-MM-DD，不传就用今天' },
-        category: { type: 'string', description: '分类，尽量用 blog_guide 里已有的' },
+        category: { type: 'string', description: '分类（文章类型）。可以用 blog_guide 里已有的，也可以按内容改成别的或新建分类；修改已发布文章时传它就是改分类' },
         tags: { type: 'array', items: { type: 'string' } },
         summary: { type: 'string', description: '一句话简介（列表里显示），可不填' },
         ai_summary: { type: 'string', description: 'AI 摘要：用 80～140 字客观概括文章讲了什么、结论是什么，不分点、不用 Markdown。建议每篇都写' },
@@ -38,8 +38,13 @@ const TOOLS = [
       required: [],
     },
   },
-  { name: 'publish_draft', description: '把一份草稿发布到网站（提交到 GitHub，约 1–2 分钟后上线）。发布前请先和作者确认。', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
-  { name: 'publish_drafts', description: '把多份草稿一起发布（一次提交、只部署一次）。不传 ids = 全部草稿。发布前请先和作者确认。', inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } } } },
+  {
+    name: 'save_drafts',
+    description: '一次保存多篇草稿（新文章、修改已发布文章都可以，规则和 save_draft 一样：改已发布的传 file，改草稿传 id）。一次调用就能把好几篇都存好；存完后作者确认，再用 publish_drafts 一起发布（一次提交、只部署一次）。',
+    inputSchema: { type: 'object', properties: { posts: { type: 'array', description: '每一项和 save_draft 的参数相同', items: { type: 'object' } } }, required: ['posts'] },
+  },
+  { name: 'publish_draft', description: '把一份草稿发布到网站（提交到 GitHub，约 1–2 分钟后上线；发布后这份草稿自动删除）。发布前请先和作者确认。', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  { name: 'publish_drafts', description: '把多份草稿一起发布（一次提交、只部署一次；发布成功的草稿自动删除）。不传 ids = 全部草稿。发布前请先和作者确认。', inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } } } },
   { name: 'delete_draft', description: '删除一份草稿。', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
 ];
 
@@ -78,7 +83,7 @@ async function one(m, request, env) {
           protocolVersion: PROTOCOLS.includes(v) ? v : PROTOCOLS[0],
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: 'he-tw-blog', version: '1.0.0' },
-          instructions: 'He-TW 的个人博客。写文章：先 blog_guide 看格式，再 save_draft 存草稿；改已发布的文章：read_post 后 save_draft 传 file（不要不传 file 新建草稿）；作者确认后才 publish_draft。',
+          instructions: 'He-TW 的个人博客。写文章：先 blog_guide 看格式，再 save_draft 存草稿（多篇用 save_drafts 一次存完）；改已发布的文章：read_post 后 save_draft 传 file（不要不传 file 新建草稿）；作者确认后才发布（多篇用 publish_drafts 一起发布，只部署一次）。',
         });
       }
       case 'ping': return ok({});
@@ -117,6 +122,15 @@ async function api(request, env, sub, method, body, query) {
   return j;
 }
 
+function shortSlug(src) {
+  const words = String(src).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  let out = '';
+  for (const w of words) { const n = out ? out + '-' + w : w; if (n.length > 20) break; out = n; }
+  if (!out && words.length) out = words[0].slice(0, 20);
+  if (!out) { const d = new Date(Date.now() + 8 * 3600e3); out = 'post-' + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 4); }
+  return out;
+}
+
 async function tool(name, a, request, env) {
   switch (name) {
     case 'blog_guide': {
@@ -125,7 +139,8 @@ async function tool(name, a, request, env) {
       return [
         '# 写作说明',
         '- 作者署名 He-TW，中文博客，石墨灰简约风格；语气自然、少而精。',
-        '- 现有分类：' + cats.join('、'),
+        '- 现有分类：' + cats.join('、') + '（可以按内容改分类或新建分类）',
+        '- 新文章的英文地址 slug 要短：1～3 个英文单词、不超过 20 个字符（如 spotify、cf-r2）',
         '- 正文用 Markdown：## 小节标题（会进右侧目录）、### 小标题、**粗体**、`行内代码`、```语言 代码块```、> 引用、- 列表、| 表格 |、--- 分隔线',
         '- 链接：[文字](https://…)；单独一行写 @[card](https://地址 "标题 | 描述") 会显示成链接卡片',
         '- 图片：单独一行 ![说明](https://图床地址 "说明")；调大小和对齐写在说明后面：![说明|40%|right](地址)（宽度可写 300 或 40%，对齐 left/center/right）',
@@ -145,6 +160,16 @@ async function tool(name, a, request, env) {
     }
     case 'read_post': return (await api(request, env, 'post', 'GET', null, '?file=' + encodeURIComponent(a.file || ''))).content;
     case 'read_draft': return (await api(request, env, 'draft', 'GET', null, '?id=' + encodeURIComponent(a.id || ''))).content;
+    case 'save_drafts': {
+      const list = Array.isArray(a.posts) ? a.posts.slice(0, 30) : [];
+      if (!list.length) throw new Error('posts 不能为空');
+      const out = [];
+      for (const [i, x] of list.entries()) {
+        try { out.push((i + 1) + '. ' + (x.title || x.file || x.id || '') + '：' + await tool('save_draft', x || {}, request, env)); }
+        catch (e) { out.push((i + 1) + '. ' + (x.title || x.file || x.id || '') + '：失败（' + e.message + '）'); }
+      }
+      return out.join('\n') + '\n\n全部存好后，问作者要不要用 publish_drafts 一起发布。';
+    }
     case 'save_draft': {
       let old = null;          // { content, file, sha, id? }
       let id = a.id || '';
@@ -167,7 +192,9 @@ async function tool(name, a, request, env) {
       const [m0, b0] = old ? MD.parseFront(old.content) : [{}, ''];
       if (!old && (!a.title || typeof a.body !== 'string')) throw new Error('新文章需要 title 和 body');
       if (old && old.file && !m0.slug) m0.slug = old.file.replace(/^\d{4}-\d{2}-\d{2}-|\.md$/g, '');
-      const slug = String(a.slug || m0.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+      // 新文章：slug 要短；没给就从标题里的英文单词取，标题全是中文就用 post-月日-随机
+      let slug = String(a.slug || m0.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+      if (!(old && old.file)) slug = shortSlug(slug || String(a.title || m0.title || ''));
       const meta = Object.assign({}, m0, {
         title: String(a.title || m0.title || '').trim(),
         date: /^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : (m0.date || today()),
@@ -183,7 +210,7 @@ async function tool(name, a, request, env) {
       const content = MD.stringifyFront(meta, typeof a.body === 'string' ? a.body : b0);
       const r = await api(request, env, 'draft', 'POST', { id, title: meta.title, content, file: old ? old.file || '' : '', sha: old ? old.sha || '' : '' });
       const editing = old && old.file;
-      return (editing ? '已保存为「' + old.file + '」的修改草稿' : '草稿已保存') + '，id = ' + r.id + (slug ? '' : '（还没有英文地址 slug，发布前需要补上）') +
+      return (editing ? '已保存为「' + old.file + '」的修改草稿' : '草稿已保存') + '，id = ' + r.id + (slug ? '，英文地址 /blog/' + slug + '/' : '（还没有英文地址 slug，发布前需要补上）') +
         '。作者可以在网站后台 /admin/blog/ 查看' + (editing ? '；发布后会覆盖原文章，不会多出一篇' : '') + '。';
     }
     case 'publish_draft': {

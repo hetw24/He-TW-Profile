@@ -80,7 +80,7 @@ Workers KV（命名空间绑定名 CONTENT）：存文字内容 + 后台上传�
 - 地址：`https://你的域名/mcp`，传输方式 Streamable HTTP，请求头 `Authorization: Bearer <MCP_TOKEN>`。
 - WorkBuddy：连接器 → 自定义连接器 → 配置 MCP（编辑 `~/.workbuddy/mcp.json`），在 `mcpServers` 里加入：
   `"he-tw-blog": { "type": "streamableHttp", "url": "https://你的域名/mcp", "headers": { "Authorization": "Bearer 你的MCP_TOKEN" } }`，保存后在连接器列表里点「信任」并启用。连不上就把 type 改成 `http` 试试（不同版本写法不同）。
-- 提供的工具：blog_guide（写作格式说明）、list_posts、read_post、read_draft、save_draft（存草稿，只有你能看到；改已发布的文章传 file，会更新那篇的「修改中」草稿，标题或地址撞上已发布文章也会自动当作修改）、publish_draft（发布一篇）、publish_drafts（多篇一起发布，一次提交只部署一次；AI 应先问你）、delete_draft。图片用图床链接。
+- 提供的工具：blog_guide（写作格式说明）、list_posts、read_post、read_draft、save_draft（存草稿，只有你能看到；改已发布的文章传 file，会更新那篇的「修改中」草稿，标题或地址撞上已发布文章也会自动当作修改）、save_drafts（一次存多篇）、publish_draft（发布一篇）、publish_drafts（多篇一起发布，一次提交只部署一次；AI 应先问你）、delete_draft。图片用图床链接。
 - MCP_TOKEN 等于能改你博客的钥匙：只放在自己电脑的 AI 客户端里，泄露了就到 Cloudflare 换一个。
 
 ### 导航页需要的东西（v7.3 起）

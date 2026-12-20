@@ -538,7 +538,7 @@ def blog_get(route, q):
 def blog_post(route, b):
     if route == "draft":
         os.makedirs(DRAFTS, exist_ok=True)
-        i = re.sub(r"[^a-zA-Z0-9]", "", str(b.get("id") or ""))[:24] or format(int(time.time() * 1000), "x")
+        i = re.sub(r"[^a-zA-Z0-9]", "", str(b.get("id") or ""))[:24] or format(int(time.time() * 1000), "x") + os.urandom(2).hex()
         d = {"id": i, "content": str(b.get("content", "")), "file": b.get("file", ""), "sha": b.get("sha", ""), "title": str(b.get("title", ""))[:80], "updated": time.strftime("%Y-%m-%dT%H:%M:%S")}
         _atomic(os.path.join(DRAFTS, i + ".json"), json.dumps(d, ensure_ascii=False))
         return 200, {"ok": True, "id": i, "updated": d["updated"]}

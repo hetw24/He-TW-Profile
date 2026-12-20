@@ -141,7 +141,7 @@ export async function blogApi(request, env, sub, h) {
         const v = await env.CONTENT.get('blogdraft:' + cleanId(q.get('id')));
         return v == null ? json({ error: '草稿不存在' }, 404) : json(JSON.parse(v), 200, { 'Cache-Control': 'no-store' });
       }
-      const id = cleanId(body.id) || Date.now().toString(36);
+      const id = cleanId(body.id) || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6));   // 加随机尾巴：一次存多篇时不会撞 id
       if (typeof body.content !== 'string' || body.content.length > MAX_POST) return json({ error: '内容太长' }, 400);
       const updated = new Date().toISOString();
       const rec = { id, content: body.content, file: body.file || '', sha: body.sha || '', updated };

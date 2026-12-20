@@ -510,3 +510,11 @@ Home/
 ## 40. 时间轴逐篇切换 + 后台改回整页滚动（2026-12-20，Home-v9.9，blog.js v1.3、app.js v2.1、blog.css v1.6、sw v51）
 - 时间轴（电脑端）不显示滚动条（overflow hidden），滚轮一次只换一篇：blog.js 拦截 #bl-tl 的 wheel，换篇后等滚轮停 160ms 才接受下一次（触控板惯性只算一次），把当前篇平滑滚到中间；blog.js 用 data-up/down 标出能否继续换，app.js innerScroll 读这两个标记，到第一 / 最后一篇再滚才切栏目。注意 ents() 只排除 .bl-yr[hidden]（栏目 main 初始 hidden）。
 - 后台：用户先说改回整页滚动，随后又说「后台不用改了」→ 保持 §36 的一屏布局 +「收起信息」（窗口矮时默认收起，点「展开信息」能看到 AI 摘要等）。
+
+## 41. MCP 一次存多篇（2026-12-20，Home-v10.0）
+- 新工具 save_drafts（posts 数组，每项同 save_draft，最多 30 篇）→ 再 publish_drafts 一起发布（一次提交）。草稿 id 加随机尾巴（Worker 与本地后台），一次存多篇不会撞 id 互相覆盖。
+
+## 42. MCP：短 slug、可改分类、发布后草稿消失（2026-12-20，Home-v10.1）
+- save_draft 新文章 slug 一律经 shortSlug()：取英文单词拼接 ≤20 字符；标题全中文且没给 slug → post-月日-两位随机。改已发布文章不动 slug（避免改网址）。描述里要求 AI 起 1～3 个英文单词的短 slug。
+- category 描述改为可改 / 可新建分类（blog_guide 同步说明）。
+- 发布（单篇 / 一起）成功后草稿本来就会删；后台切回页面时自动刷新列表（10 秒内最多一次），打开的草稿已被发布就提示。
