@@ -2,7 +2,6 @@
    - 时钟：访客本机时间，每秒走
    - 天气：先用网易定位（国内 IP 走直连，开了 VPN 也大多能拿到真实城市），失败再用 ipinfo；坐标交给 Open-Meteo 查天气。30 分钟内不重复查
    - 正在听：本站 Worker 的 /api/nowplaying（代理 ListenBrainz），30 秒刷新一次，只在本栏目可见时刷新
-   - 链接运行情况：/api/status（Worker 定时检测，每 30 分钟一次，存最近 30 天）
    - 每日一言：一言 Hitokoto（失败用内置的几句）
    - 命令行：cd / open 名字、ls、help、whoami、fortune、weather、date、clear、gura、sudo …；Tab 补全，↑↓ 选链接，数字键直达
    数据：window.NAV_DATA（assets/nav-data.js，设置页 /admin/nav/ 修改） */
@@ -14,6 +13,8 @@
   const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   // 站内栏目地址（/#blog、#works …）对应顶栏的切换链接
+  // 右侧装饰列：站内写 ~/本站，站外写域名（像 ls 的最后一列）
+  const host = (u) => { if (!u) return '—'; if (inner(u)) return '~/本站'; try { return new URL(u, location.href).hostname.replace(/^www\./, '') + ' ↗'; } catch (e) { return ''; } };
   const inner = (u) => { const m = /^\/?#([a-z]+)$/.exec(u || ''); return m && document.querySelector('.nav-capsule [data-view-link="' + m[1] + '"]'); };
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,11 +38,11 @@
       a.className = 'nv-row' + (it.url ? '' : ' is-empty');
       if (it.url) { a.href = it.url; const iv = inner(it.url); if (iv) a.dataset.viewLink = iv.dataset.viewLink; else { a.target = '_blank'; a.rel = 'noopener'; } }
       a.dataset.i = i;
-      a.innerHTML = '<span class="n">' + (i < 9 ? i + 1 : '') + '</span><i class="nv-dot"></i><span class="d">' + esc(it.name.replace(/\/$/, '')) + '/</span><span class="s">' + esc(it.desc || '') + '</span><span class="nv-up" aria-hidden="true">' + '<i></i>'.repeat(30) + '</span><span class="ms">—</span>';
+      a.innerHTML = '<span class="n">' + (i < 9 ? i + 1 : '') + '</span><i class="nv-dot' + (it.url && inner(it.url) ? ' in' : '') + '"></i><span class="d">' + esc(it.name.replace(/\/$/, '')) + '/</span><span class="s">' + esc(it.desc || '') + '</span><span class="h">' + esc(host(it.url)) + '</span>';
       a.addEventListener('mouseenter', () => select(i));
       a.addEventListener('focus', () => select(i));
       list.appendChild(a);
-      links.push({ name: it.name.replace(/\/$/, '').toLowerCase(), url: it.url, el: a, check: it.check !== false });
+      links.push({ name: it.name.replace(/\/$/, '').toLowerCase(), url: it.url, el: a });
     });
   });
   let cur = Math.max(0, links.findIndex((l) => l.url));
@@ -207,40 +208,11 @@
     else disc.classList.remove('has-art');
   }
 
-  /* ================= 链接运行情况 ================= */
-  async function status() {
-    let r;
-    try { r = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch (e) { r = null; }
-    const sites = (r && r.sites) || {};
-    const days = [];
-    for (let i = 29; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 864e5);
-      days.push(d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }));
-    }
-    let up = 0, checked = 0, okSum = 0, allSum = 0, msSum = 0, msN = 0;
-    links.forEach((l) => {
-      const x = l.url && sites[l.url];
-      const dot = l.el.querySelector('.nv-dot');
-      const bars = l.el.querySelectorAll('.nv-up i');
-      const ms = l.el.querySelector('.ms');
-      dot.className = 'nv-dot';
-      if (!x || !l.check) { ms.textContent = l.url ? (l.check ? '待检测' : '—') : '—'; return; }
-      checked++;
-      if (x.last && x.last.ok) { up++; dot.classList.add('up'); } else dot.classList.add('down');
-      ms.textContent = x.last && x.last.ok ? x.last.ms + 'ms' : (x.last && x.last.code ? String(x.last.code) : '超时');
-      if (x.last && x.last.ok) { msSum += x.last.ms; msN++; }
-      days.forEach((day, k) => {
-        const v = x.days && x.days[day];
-        if (!v || !v[1]) return;
-        okSum += v[0]; allSum += v[1];
-        const rate = v[0] / v[1];
-        bars[k].className = rate >= 0.99 ? 'ok' : rate >= 0.8 ? 'warn' : 'bad';
-        bars[k].title = day + ' · ' + Math.round(rate * 1000) / 10 + '%';
-      });
-    });
-    const since = /^\d{4}-\d{2}-\d{2}$/.test(D.since || '') ? Math.max(0, Math.floor((Date.now() - new Date(D.since + 'T00:00:00+08:00')) / 864e5)) : null;
-    $('nv-sum').innerHTML = (checked ? '<span class="g">' + up + ' / ' + checked + ' 正常</span> · 30 天可用率 ' + (allSum ? (Math.round(okSum / allSum * 1000) / 10) + '%' : '—') + (msN ? ' · 平均 ' + Math.round(msSum / msN) + 'ms' : '') : '<span>链接检测每 30 分钟一次</span>') +
-      (since != null ? ' · 本站已运行 <b>' + since + '</b> 天' : '');
+  /* ================= 底部一行：链接数 + 本站运行天数 ================= */
+  function since() {
+    const total = links.filter((l) => l.url).length;
+    const n = /^\d{4}-\d{2}-\d{2}$/.test(D.since || '') ? Math.max(0, Math.floor((Date.now() - new Date(D.since + 'T00:00:00+08:00')) / 864e5)) : null;
+    $('nv-sum').innerHTML = '<span class="g">' + total + ' 个链接</span>' + (n != null ? ' · 本站已运行 <b>' + n + '</b> 天' : '');
   }
 
   /* ================= 每日一言 ================= */
@@ -429,9 +401,8 @@
     if (started) return;
     started = true;
     weather();
-    status();
+    since();
     fortune();
-    setInterval(() => { if (visible()) status(); }, 10 * 60e3);
   }
   window.addEventListener('hk:view', (e) => { if (e.detail && e.detail.view === 'nav') start(); });
   document.addEventListener('visibilitychange', () => { if (visible()) { tick(); if (Date.now() - npLast > 5e3) nowPlaying(); } });

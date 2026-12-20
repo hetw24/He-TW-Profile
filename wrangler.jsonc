@@ -22,6 +22,6 @@
     { "binding": "CONTENT", "id": "ed63de85583b4cf49d8209b84085378e" }
   ],
   // 导航页：每 30 分钟检测一次链接是否在线（结果存 KV，页面上显示最近 30 天）
-  "triggers": { "crons": ["*/30 * * * *"] },
+  "triggers": { "crons": [] },
   "observability": { "enabled": true }
 }

@@ -404,7 +404,7 @@ def clean_nav(p):
             n += 1
             if n > 40:
                 raise ValueError("最多 40 个链接")
-            items.append({"name": name, "desc": _s(it.get("desc"), 40), "url": _url(it.get("url")), "check": it.get("check") is not False})
+            items.append({"name": name, "desc": _s(it.get("desc"), 40), "url": _url(it.get("url"))})
         groups.append({"name": _s(g.get("name"), 16), "items": items})
     return {"version": 1, "updated": time.strftime("%Y-%m-%d %H:%M:%S"), "spotifyUid": uid, "listenbrainz": lb, "since": since, "groups": groups}
 
@@ -675,9 +675,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(200, read_contact())
         if self.path.split("?")[0] == "/api/nav":
             return self._json(200, read_nav())
-        # 本地没有定时检测和听歌接口：返回空，页面会显示「待检测 / 还没连接」
-        if self.path.split("?")[0] == "/api/status":
-            return self._json(200, {})
+        # 本地没有听歌接口：返回空，页面会显示「还没连接」
         if self.path.split("?")[0] == "/api/nowplaying":
             return self._json(200, {"configured": False, "local": True})
         if self.path.split("?")[0] == "/api/session":

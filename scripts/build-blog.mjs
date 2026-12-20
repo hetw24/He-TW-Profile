@@ -65,8 +65,9 @@ posts.forEach((p, idx) => {
     ? '<nav class="bp-toc" aria-label="目录"><p class="bp-toc-h">TABLE OF CONTENTS</p><ol>' + toc.map((t) => '<li class="lv' + t.lv + '"><a href="#' + t.id + '">' + esc(t.t) + '</a></li>').join('') + '</ol></nav>'
     : '<nav class="bp-toc is-empty" aria-hidden="true"></nav>';
   const pn = '<nav class="bp-pn" aria-label="上一篇 / 下一篇">' +
-    (older ? '<a href="/blog/' + older.slug + '/"><small>← 上一篇</small>' + esc(older.title) + '</a>' : '<span><small>← 上一篇</small>没有了，这是第一篇</span>') +
-    (newer ? '<a class="r" href="/blog/' + newer.slug + '/"><small>下一篇 →</small>' + esc(newer.title) + '</a>' : '<span class="r"><small>下一篇 →</small>没有了，这是最新的</span>') + '</nav>';
+    // 跟博客列表一样从新到旧：上一篇 = 更新的一篇，下一篇 = 更早的一篇（用户要求）
+    (newer ? '<a href="/blog/' + newer.slug + '/"><small>← 上一篇</small>' + esc(newer.title) + '</a>' : '<span><small>← 上一篇</small>没有了，这是最新的</span>') +
+    (older ? '<a class="r" href="/blog/' + older.slug + '/"><small>下一篇 →</small>' + esc(older.title) + '</a>' : '<span class="r"><small>下一篇 →</small>没有了，这是最早的一篇</span>') + '</nav>';
   const ai = p.ai ? '<aside class="bp-ai" aria-label="AI 摘要"><p class="bp-ai-h"><em aria-hidden="true">✦</em>AI 摘要' + (p.aiModel ? '<small>' + esc(p.aiModel) + '</small>' : '') + '</p><p>' + esc(p.ai) + '</p></aside>' : '';
   const page = `<!doctype html>
 <html lang="zh-CN">

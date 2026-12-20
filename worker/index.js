@@ -6,8 +6,7 @@
  *   2. 内容 API：GET/POST /api/works、/api/contact（存 KV，命名空间绑定名 CONTENT）
  *   3. 前台数据：/assets/works-data.js、/assets/contact-data.js —— KV 里有就用 KV 的，没有就用仓库里的默认文件
  *   4. 后台上传的图片 / 图标：存 KV（media:文件名），从 /media/文件名 读取
- *   5. 导航页（v1.0）：GET /api/nowplaying（Spotify 实时卡片 uid 优先，ListenBrainz 兜底，都不需要 Key）、GET /api/status（链接运行情况）；
- *      定时任务（wrangler.jsonc 里 triggers.crons，每 30 分钟）检测导航页的链接，最近 30 天存 KV（status）
+ *   5. 导航页（v1.0）：GET /api/nowplaying（Spotify 实时卡片 uid 优先，ListenBrainz 兜底，都不需要 Key）；链接状态检测已删除（v10.7）
  *   7. /mcp：博客 MCP 入口（worker/mcp.js），AI 客户端用 MCP_TOKEN 读写草稿、发布
  *   6. 博客后台（v1.0）：/api/blog/*，见 worker/blog.js（文章存 GitHub，草稿存 KV；AI 摘要不再在后台生成，由 MCP 或手写）
  *
@@ -43,16 +42,6 @@ export default {
       if (path.startsWith('/api/cover/')) {
         const hit = /^\/api\/cover\/[0-9a-f]{16}$/.test(path) && (await caches.default.match(new Request('https://cache.local/cover/' + path.slice(11))));
         return hit || new Response('', { status: 404 });
-      }
-      if (path === '/api/status') {
-        // 边缘缓存 5 分钟：检测本来就 30 分钟一次，访客再多也几乎不读 KV
-        const key = new Request('https://cache.local/status');
-        const hit = await caches.default.match(key);
-        if (hit) return hit;
-        const v = (await env.CONTENT.get('status')) || '{}';
-        const res = new Response(v, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
-        ctx.waitUntil(caches.default.put(key, res.clone()));
-        return res;
       }
       if (path === '/api/session') return json({ admin: !!(await readSession(request, env, COOKIE_ADMIN, 'admin')) });
       if (path === '/api/works' || path === '/api/contact' || path === '/api/nav') {
@@ -112,9 +101,6 @@ export default {
   },
 
   // 定时任务：检测导航页里的链接（wrangler.jsonc → triggers.crons）
-  async scheduled(event, env, ctx) {
-    ctx.waitUntil(checkLinks(env));
-  },
 };
 
 /* ================= 登录 / 会话 ================= */
@@ -438,7 +424,7 @@ function cleanNav(p) {
       const name = s(it.name, 24).replace(/\s+/g, '-');
       if (!name) continue;
       if (++n > 40) throw new Error('最多 40 个链接');
-      items.push({ name, desc: s(it.desc, 40), url: cleanUrl(it.url), check: it.check !== false });
+      items.push({ name, desc: s(it.desc, 40), url: cleanUrl(it.url) });
     }
     groups.push({ name: s(g.name, 16), items });
   }
@@ -571,36 +557,6 @@ function agoText(uts) {
 }
 
 // 定时检测：每个链接 GET 一次（8 秒超时），按天累计「成功次数 / 总次数」，只留 30 天
-async function checkLinks(env) {
-  const nav = await navData(env);
-  const urls = [];
-  (nav.groups || []).forEach((g) => (g.items || []).forEach((it) => { if (it.check !== false && /^https?:\/\//.test(it.url || '') && !urls.includes(it.url)) urls.push(it.url); }));
-  const old = (await env.CONTENT.get('status', { type: 'json' })) || {};
-  const sites = {};
-  const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-  const keep = new Date(Date.now() - 31 * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-  await Promise.all(urls.slice(0, 40).map(async (u) => {
-    const t0 = Date.now();
-    let ok = false, code = 0;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 8000);
-    try {
-      const r = await fetch(u, { redirect: 'follow', signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; He-TW-status/1.0)' } });
-      code = r.status;
-      ok = r.status < 400 || [401, 403, 405, 429].includes(r.status);   // 拦机器人的站也算在线
-      try { await r.body?.cancel(); } catch (e) { /* ignore */ }
-    } catch (e) { /* 超时 / 连不上 */ }
-    clearTimeout(timer);
-    const prev = (old.sites && old.sites[u]) || {};
-    const days = {};
-    Object.keys(prev.days || {}).forEach((d) => { if (d > keep) days[d] = prev.days[d]; });
-    const v = days[day] || [0, 0];
-    days[day] = [v[0] + (ok ? 1 : 0), v[1] + 1];
-    sites[u] = { days, last: { ok, code, ms: Date.now() - t0, at: Date.now() } };
-  }));
-  await env.CONTENT.put('status', JSON.stringify({ checked: Date.now(), sites }));
-}
-
 /* ================= 小工具 ================= */
 function json(obj, status = 200, headers = {}) {
   return new Response(JSON.stringify(obj), { status, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, headers) });

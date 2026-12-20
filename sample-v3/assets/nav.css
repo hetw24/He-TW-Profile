@@ -136,25 +136,21 @@
 .nv-list { margin-top: 10px; }
 .nv-grp { margin: 14px 0 2px; color: var(--nv-sun); }
 .nv-grp:first-child { margin-top: 0; }
-.nv-row { display: grid; grid-template-columns: 22px 10px minmax(0, 120px) minmax(0, 1fr) 150px 52px; gap: 12px; align-items: center; margin: 0 -10px; padding: 7px 10px; border-radius: 5px; color: inherit; text-decoration: none; outline: none; }
+.nv-row { display: grid; grid-template-columns: 22px 10px minmax(0, 120px) minmax(0, 1fr) minmax(0, 170px); gap: 12px; align-items: center; margin: 0 -10px; padding: 7px 10px; border-radius: 5px; color: inherit; text-decoration: none; outline: none; }
 .nv-row .n { color: var(--nv-dim); font-size: 11px; }
 .nv-row .d { overflow: hidden; color: var(--nv-blue); white-space: nowrap; text-overflow: ellipsis; }
+.nv-row .h { overflow: hidden; color: var(--nv-dim); font-size: 11px; white-space: nowrap; text-overflow: ellipsis; text-align: right; }
+.nv-dot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--nv-dim); }
+.nv-dot.in { border-color: var(--nv-red); background: var(--nv-red); }
+.nv-row.is-on .nv-dot { border-color: var(--nv-red); }
+.nv-row.is-on .h { color: var(--text-faint); }
+.nv-sum .g { color: var(--nv-green); }
 .nv-row .s { overflow: hidden; color: var(--text-faint); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-.nv-row .ms { color: var(--text-faint); font-size: 11px; text-align: right; }
-.nv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--nv-dim); }
-.nv-dot.up { background: var(--nv-green); box-shadow: 0 0 6px rgba(127, 176, 138, .7); }
-.nv-dot.down { background: var(--nv-red); box-shadow: 0 0 6px rgba(210, 58, 70, .7); }
-.nv-up { display: flex; gap: 2px; height: 14px; }
-.nv-up i { flex: 1; border-radius: 1px; background: #26292a; }
-.nv-up i.ok { background: var(--nv-green); opacity: .75; }
-.nv-up i.warn { background: var(--nv-sun); }
-.nv-up i.bad { background: var(--nv-red); }
 .nv-row.is-on { background: linear-gradient(90deg, rgba(210, 58, 70, .18), transparent); box-shadow: inset 2px 0 0 var(--nv-red); }
 .nv-row.is-on .d { color: #fff; }
 .nv-row.is-empty { cursor: default; opacity: .5; }
 .nv-row.is-empty .s::after { content: "（未设置地址）"; color: var(--nv-dim); }
 .nv-sum { margin: 14px 0 0; color: var(--text-faint); font-size: 12px; }
-.nv-sum .g { color: var(--nv-green); }
 .nv-sum b { color: var(--text); font-weight: 400; }
 
 .nv-side { position: relative; min-width: 0; }
@@ -199,7 +195,6 @@
 
 /* 链接一多就收窄运行条 */
 @media (max-width: 1180px) {
-  .nv-row { grid-template-columns: 22px 10px minmax(0, 110px) minmax(0, 1fr) 100px 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

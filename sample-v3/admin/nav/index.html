@@ -154,11 +154,9 @@
     .one h2 { margin: 0 0 4px; font: 500 26px var(--serif); }
     .one .hint { margin: 0 0 22px; color: var(--faint); font-size: 12px; line-height: 1.8; }
     .one .hint a { color: var(--muted); }
-    .lk { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) auto auto; gap: 10px; align-items: end; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+    .lk { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: end; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
     .lk .field { margin: 0; }
     .lk .no { padding: 0 0 9px; }
-    .chk { display: flex; align-items: center; gap: 6px; height: 38px; color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
-    .chk input { accent-color: var(--red); }
     .lks { display: grid; gap: 8px; }
     @media (max-width: 860px) { .lk { grid-template-columns: 1fr 1fr; } .lk .no { display: none; } }
   </style>
@@ -207,7 +205,6 @@
             '<div class="field"><label>名字</label><input data-g="' + gi + '" data-i="' + ii + '" data-ik="name" value="' + esc(it.name) + '" placeholder="blog"></div>' +
             '<div class="field"><label>说明</label><input data-g="' + gi + '" data-i="' + ii + '" data-ik="desc" value="' + esc(it.desc) + '" placeholder="长文与随笔"></div>' +
             '<div class="field"><label>地址</label><input data-g="' + gi + '" data-i="' + ii + '" data-ik="url" value="' + esc(it.url) + '" placeholder="https://"></div>' +
-            '<label class="chk"><input type="checkbox" data-g="' + gi + '" data-i="' + ii + '" data-ik="check"' + (it.check !== false ? ' checked' : '') + '>检测</label>' +
             '<span class="inline"><button class="btn icon" type="button" title="上移" data-act="up" data-g="' + gi + '" data-i="' + ii + '">↑</button><button class="btn icon danger" type="button" title="删除" data-act="del" data-g="' + gi + '" data-i="' + ii + '">✕</button></span></div>'); }).join('') + '</div>' +
           '<button class="btn dashed add" type="button" data-act="add" data-g="' + gi + '">＋ 添加链接</button></div>').join('') +
         '<button class="btn dashed" type="button" data-act="gadd">＋ 添加分组</button>';
@@ -226,10 +223,10 @@
       if (!b) return;
       const g = +b.dataset.g, i = +b.dataset.i, G = data.groups;
       switch (b.dataset.act) {
-        case 'add': G[g].items.push({ name: '', desc: '', url: '', check: true }); break;
+        case 'add': G[g].items.push({ name: '', desc: '', url: '' }); break;
         case 'del': G[g].items.splice(i, 1); break;
         case 'up': if (i > 0) G[g].items.splice(i - 1, 0, G[g].items.splice(i, 1)[0]); else if (g > 0) G[g - 1].items.push(G[g].items.splice(i, 1)[0]); break;
-        case 'gadd': G.push({ name: '', items: [{ name: '', desc: '', url: '', check: true }] }); break;
+        case 'gadd': G.push({ name: '', items: [{ name: '', desc: '', url: '' }] }); break;
         case 'gdel': if (!G[g].items.length || confirm('删除这个分组和里面的链接？')) G.splice(g, 1); break;
         case 'gup': if (g > 0) G.splice(g - 1, 0, G.splice(g, 1)[0]); break;
       }

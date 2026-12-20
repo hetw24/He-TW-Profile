@@ -528,3 +528,17 @@ Home/
 
 ## 45. 去掉标签，只留分类（2026-12-20，Home-v10.4，sw v54）
 - 用户说标签没用：7 篇文章删掉 tags 行；生成脚本不再输出标签（文章页 .bp-tags、列表 .bl-tag 已删，CSS 一并删）；搜索不再搜标签；后台删「标签」输入框（简介占整行），打开旧文章时丢掉 tags；MCP save_draft 去掉 tags 参数并清掉旧 tags。分类保留。
+
+## 46. 交付包不再带文章（2026-12-20，Home-v10.5）
+- 事故：v10.4 包里的 content/posts 是沙箱旧副本（还顺手删了 tags 行），用户上传后覆盖了他在线上刚改的文章。用户要求：以后改博客不要动文章。
+- 规则：zip 排除 content/posts/*、sample-v3/blog/*、sample-v3/assets/blog-data.js；不批量改文章文件。旧文章里的 tags 行生成脚本会直接忽略，不用删。
+- 恢复方法（给用户）：仓库根目录 `git checkout <上传前的提交> -- content/posts` 再提交推送。
+
+## 47. README 按现在的定位重写（2026-12-20，Home-v10.6）
+- 定位：个人主页 · 博客 · 导航；补上导航、博客、MCP、GITHUB_*/MCP_TOKEN/LISTENBRAINZ_USER、build-blog、keep_vars；改正「KV 不写 ID」（v9.1 起写了）；素材表加古拉。只改了 README.md。
+
+## 48. 删掉链接检测 cron；导航链接换装饰；文章上下篇改为从新到旧（2026-12-20，Home-v10.7）
+- 用户不需要「站点运行情况」：删 worker scheduled()/checkLinks()/`/api/status`，wrangler.jsonc `triggers.crons: []`（空数组才会删掉线上已有的 cron），本地后台与后台导航页的「检测」勾选、nav-data.json 的 check 字段一并删除。
+- 导航链接行（nav.js v2.2 / nav.css v1.9）：原来的状态点 / 30 天条 / 毫秒换成装饰：空心圆点（站内链接实心红）+ 右侧灰色域名列（站内写 `~/本站`，站外 `域名 ↗`，手机隐藏）；底部一行「N 个链接 · 本站已运行 N 天」；标题 `$ ls ./links`。
+- 博客列表顺序本来就是从新到旧，不变。文章页上下篇（build-blog.mjs）改成跟列表一致：← 上一篇 = 更新的一篇，下一篇 → = 更早的一篇。
+- sw VERSION v56。包里依旧不带文章。

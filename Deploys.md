@@ -90,7 +90,7 @@ Workers KV（命名空间绑定名 CONTENT）：存文字内容 + 后台上传�
   - 注册：listenbrainz.org（可以用 MusicBrainz 账号登录）→ Settings → Connect services → Spotify。Spotify 规定每 6 个月要重新连接一次，页面显示「最近播放 · N 天前」很久不变时就去点一下重连。
   - 安卓可以装 Pano Scrobbler，记录网易云 / QQ 音乐等任何播放器到 ListenBrainz。
   - 为什么不用 Last.fm：2026-12-01 起 Last.fm 的 API Key 需要 Pro 订阅。
-- **定时检测**：`wrangler.jsonc` 里 `triggers.crons = */30 * * * *`，每 30 分钟检测导航页链接，结果存 KV 的 `status`（每天约 48 次写入，免费额度 1000 次/天足够）。部署后 Cloudflare 控制台 → Worker → Settings → Triggers 能看到。第一次部署后要等最多 30 分钟才有数据，之前显示「待检测」。
+- **链接状态检测已删除（v10.7）**：`wrangler.jsonc` 里 `triggers.crons` 设为空数组 `[]`，部署时会把 Cloudflare 上原来的每 30 分钟定时任务一起删掉。KV 里遗留的 `status` 键没用了，可以在 KV 里手动删掉，不删也没影响。
 - 天气由访客浏览器直接查：先网易定位（JSONP，ipservice.ws.126.net），失败再 ipinfo.io，然后 Open-Meteo；一言来自 v1.hitokoto.cn。这几个都不需要 Key。
 
 ## 4. 第一次部署（全程网页操作，约 15 分钟）
