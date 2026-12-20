@@ -18,7 +18,7 @@ const SITE = path.join(ROOT, 'sample-v3');
 const OUT = path.join(SITE, 'blog');
 // 封面显示范围：中心点 cover_pos + 放大倍数 cover_zoom（放大可以裁掉图片白边）
 const coverStyle = (p) => (p.coverPos || p.coverZoom > 1) ? ` style="object-position:${p.coverPos || '50% 50%'}${p.coverZoom > 1 ? `;transform:scale(${p.coverZoom});transform-origin:${p.coverPos || '50% 50%'}` : ''}"` : '';
-const CSS_V = '1.6', JS_V = '1.2';
+const CSS_V = '1.8', JS_V = '1.4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,10 +39,10 @@ for (const f of fs.readdirSync(SRC).filter((f) => f.endsWith('.md') && f.toLower
   const slug = (meta.slug || base.replace(/^\d{4}-\d{2}-\d{2}-/, '')).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '') || base;
   const date = String(meta.date || base.slice(0, 10));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { console.warn('跳过（日期格式应为 2026-12-20）：' + f); continue; }
-  const tags = Array.isArray(meta.tags) ? meta.tags : meta.tags ? [meta.tags] : [];
   const { chars, mins } = count(md);
   posts.push({
-    file: f, slug, title: meta.title || slug, date, category: meta.category || tags[0] || '随笔', tags,
+    file: f, slug, title: meta.title || slug, date, category: meta.category || '随笔',   // v1.4：用户不要标签，只留分类
+   
     cover: meta.cover ? imgSrc(meta.cover) : '', coverPos: /^[\d.]+% [\d.]+%$/.test(meta.cover_pos || '') ? meta.cover_pos : '', coverZoom: Math.min(4, Math.max(1, +meta.cover_zoom || 1)),
     summary: meta.summary || plain(md).slice(0, 80) + '…', ai: meta.ai_summary || '', aiModel: meta.ai_model || '',
     chars, mins, md,
@@ -112,7 +112,6 @@ posts.forEach((p, idx) => {
         ${ai}
 ${html}
         ${footnotes}
-        ${p.tags.length ? '<p class="bp-tags">' + p.tags.map((t) => '<span>#' + esc(t) + '</span>').join('') + '</p>' : ''}
         ${pn}
       </article>
       ${tocHtml}

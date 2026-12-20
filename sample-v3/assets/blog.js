@@ -33,7 +33,7 @@
 
   function render() {
     const list = posts.filter((p) => (!cat || p.category === cat) &&
-      (!kw || (p.title + ' ' + p.summary + ' ' + (p.tags || []).join(' ') + ' ' + p.category).toLowerCase().includes(kw)));
+      (!kw || (p.title + ' ' + p.summary + ' ' + p.category).toLowerCase().includes(kw)));
     countEl.textContent = '共 ' + list.length + ' 篇';
     if (!list.length) {
       feat.innerHTML = '';
@@ -72,7 +72,6 @@
     const f = cur[i];
     feat.innerHTML = '<p class="bl-kick">' + (f === posts[0] ? '最新 · ' : '') + esc(f.category) + '</p><a class="bl-feat" href="' + url(f) + '">' + thumb(f, 'bl-feat-img') +
       '<h3>' + esc(f.title) + '</h3><p>' + esc(f.summary) + '</p><div class="bl-ft">' +
-      (f.tags || []).map((x) => '<span class="bl-tag">' + esc(x) + '</span>').join('') +
       '<span>' + f.date + ' · ' + f.mins + ' 分钟</span><span class="bl-more">阅读全文 →</span></div></a>';
     tl.querySelectorAll('.bl-e.is-on').forEach((x) => x.classList.remove('is-on'));
     queueMicrotask(setEdge);

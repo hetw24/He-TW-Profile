@@ -39,7 +39,6 @@
 .bl-feat:hover h3 { color: #fff; }
 .bl-feat p { margin: 0; color: var(--text-faint); font-size: 14px; line-height: 1.85; }
 .bl-ft { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 14px; color: var(--text-faint); font-size: 12px; }
-.bl-tag { padding: 1px 8px; border: 1px solid var(--line); border-radius: 99px; font-size: 11px; }
 .bl-more { margin-left: auto; color: var(--text); font-size: 13px; border-bottom: 1px solid var(--bl-red); padding-bottom: 2px; }
 .bl-ph { display: grid; place-items: center; filter: none; background: linear-gradient(135deg, #34373a, #25282a); border: 1px solid var(--line); color: var(--bl-red); font: 500 48px var(--font-serif); }
 
@@ -81,7 +80,7 @@
 
 /* ============================ 文章页 /blog/文章名/（v1.1 参照用户给的版式：正文左、目录右，右下角进度球） ============================ */
 body.is-post { --bp-red: #d23a46; --bp-w: 1180px; }
-.header-note.bp-back { color: var(--text-faint); text-decoration: none; letter-spacing: .08em; transition: color .2s; }
+.header-note.bp-back { pointer-events: auto; color: var(--text-faint); text-decoration: none; letter-spacing: .08em; transition: color .2s; }
 .header-note.bp-back:hover { color: var(--text); }
 /* 往下滚后顶栏实色底，正文不从导航后面透出来 */
 body.is-post .site-header { transition: background-color .25s ease, box-shadow .25s ease; }
@@ -103,6 +102,10 @@ body.is-post.hk-scrolled .site-header { background-color: rgba(36, 38, 39, .97);
 
 /* 右侧目录：正在读的几节整块高亮（左边红线 + 浅底） */
 .bp-toc { position: sticky; top: calc(var(--header-space, 76px) + 24px); align-self: start; max-height: calc(100vh - var(--header-space, 76px) - 48px); overflow-y: auto; scrollbar-width: none; }
+.bp-toc.is-long { --mt: 0px; --mb: 36px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--mt), #000 calc(100% - var(--mb)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--mt), #000 calc(100% - var(--mb)), transparent); }
+.bp-toc.is-long.at-mid { --mt: 28px; }
+.bp-toc.is-long.at-end { --mt: 28px; --mb: 0px; }
+.bp-toc::-webkit-scrollbar { display: none; }
 .bp-toc-h { margin: 0 0 16px; color: var(--text); font: 500 12px var(--font-mono); letter-spacing: .16em; }
 .bp-toc ol { position: relative; margin: 0; padding: 0; list-style: none; }
 .bp-toc-bar { position: absolute; left: 0; top: 0; width: 2px; height: 0; border-radius: 2px; background: var(--bp-red); opacity: 0; pointer-events: none; transition: transform .12s linear, height .12s linear, opacity .2s; }
@@ -178,8 +181,6 @@ body.is-post.hk-scrolled .site-header { background-color: rgba(36, 38, 39, .97);
 .bp-table th { color: var(--text); font-weight: 500; }
 .bp-fns { margin: 32px 0 0; padding: 12px 0 0 1.2em; border-top: 1px solid var(--line); color: var(--text-faint); font-size: 13px; line-height: 1.8; }
 .bp-fns a { text-decoration: none; }
-.bp-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 0; }
-.bp-tags span { padding: 1px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--text-faint); font-size: 12px; }
 .bp-pn { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 26px; }
 .bp-article .bp-pn a, .bp-pn span { display: block; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 13px; line-height: 1.6; text-decoration: none; transition: border-color .2s, background .2s; }
 .bp-pn span { color: var(--text-faint); }
@@ -200,7 +201,9 @@ body.is-post.hk-scrolled .site-header { background-color: rgba(36, 38, 39, .97);
 .bp-ball circle.v { stroke: var(--bp-red); stroke-linecap: round; stroke-dasharray: 138.23; stroke-dashoffset: calc(138.23 * (1 - var(--p, 0))); }
 .bp-ball span { position: relative; }
 .bp-ball:hover span { font-size: 0; }
-.bp-ball:hover span::after { content: "↑"; font-size: 16px; }
+.bp-ball:hover span::after, .bp-ball.is-done span::after { content: "↑"; font-size: 18px; line-height: 1; }
+.bp-ball.is-done span { font-size: 0; }
+.bp-ball.is-done circle.v { stroke-dashoffset: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .bl-feat-img, .bl-e, .bl-e::before, .bl-e img, .bp-article figure img, .bp-ball, .bp-toc-bar { transition: none; }

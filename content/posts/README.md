@@ -10,7 +10,6 @@
 title: 从零搭一个自己的名片站
 date: 2026-12-20
 category: 折腾            # 分类（博客页上方的筛选按钮），建议：折腾 / 学习 / 随笔
-tags: [Cloudflare, 建站]  # 标签，可不写
 cover: img/xxx.webp       # 封面，可不写（不写就显示分类首字）
 summary: 一句话简介        # 可不写（不写就取正文开头）
 draft: false              # true = 草稿，不会发布

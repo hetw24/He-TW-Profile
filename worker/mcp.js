@@ -28,7 +28,6 @@ const TOOLS = [
         slug: { type: 'string', description: '英文地址（网址 /blog/xxx/）：新文章请按内容起一个简短的英文 slug，1～3 个英文单词、不超过 20 个字符，小写字母、数字和 -，如 spotify、cf-r2、nas-setup；不要用拼音长串。不传时会自动生成短的' },
         date: { type: 'string', description: '日期 YYYY-MM-DD，不传就用今天' },
         category: { type: 'string', description: '分类（文章类型）。可以用 blog_guide 里已有的，也可以按内容改成别的或新建分类；修改已发布文章时传它就是改分类' },
-        tags: { type: 'array', items: { type: 'string' } },
         summary: { type: 'string', description: '一句话简介（列表里显示），可不填' },
         ai_summary: { type: 'string', description: 'AI 摘要：用 80～140 字客观概括文章讲了什么、结论是什么，不分点、不用 Markdown。建议每篇都写' },
         ai_model: { type: 'string', description: '你的模型名（显示在「AI 摘要」旁边），如 DeepSeek-V3' },
@@ -201,7 +200,7 @@ async function tool(name, a, request, env) {
         category: a.category || m0.category || '随笔',
       });
       if (slug) meta.slug = slug;
-      if (Array.isArray(a.tags)) meta.tags = a.tags.map(String);
+      delete meta.tags;   // 不用标签，只留分类
       for (const k of ['summary', 'ai_summary', 'cover']) if (typeof a[k] === 'string') meta[k] = a[k];
       if (typeof a.ai_model === 'string' && a.ai_model) meta.ai_model = a.ai_model;
       if (meta.ai_summary && !meta.ai_model) meta.ai_model = 'AI';

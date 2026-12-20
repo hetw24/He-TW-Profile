@@ -1,4 +1,4 @@
-/* blog-post.js v1.2 · v1.2 目录红线按屏幕范围精确对准 · v1.1 文章页：右侧目录高亮「屏幕里正在显示的几节」、右下角进度球（点一下回顶部）、代码块复制、手机目录展开 */
+/* blog-post.js v1.4 · v1.4 读完显示 100% → 向上箭头 · v1.3 v1.3 目录太长时跟着正文自动滚动 · v1.2 目录红线按屏幕范围精确对准 · v1.1 文章页：右侧目录高亮「屏幕里正在显示的几节」、右下角进度球（点一下回顶部）、代码块复制、手机目录展开 */
 (() => {
   'use strict';
   const body = document.body;
@@ -20,11 +20,15 @@
     if (!art) return;
     // 进度：读到正文末尾 = 100%
     const r = art.getBoundingClientRect();
-    const total = r.height - vh * 0.5;
-    const p = Math.max(0, Math.min(1, total > 0 ? (-r.top + vh * 0.25) / total : 1));
+    // v1.4：正文底部进入屏幕底部 = 100%；页面已经滚到最底也算 100%（之前常停在 9x%）
+    const total = r.height - vh;
+    const atEnd = y + vh >= document.documentElement.scrollHeight - 4;
+    const p = atEnd ? 1 : Math.max(0, Math.min(1, total > 0 ? -r.top / total : 1));
     if (ball) {
       ball.style.setProperty('--p', p.toFixed(4));
-      ballTxt.textContent = Math.round(p * 100) + '%';
+      const done = p >= 0.995;
+      ball.classList.toggle('is-done', done);
+      ballTxt.textContent = done ? '' : Math.round(p * 100) + '%';
       ball.classList.toggle('is-on', y > 200);
     }
     // 目录：每一节 = 从它的标题到下一个标题；和屏幕有重叠的那几节都高亮
@@ -59,12 +63,24 @@
         bar.style.transform = 'translateY(' + y0.toFixed(1) + 'px)';
         bar.style.height = Math.max(6, y1 - y0).toFixed(1) + 'px';
         bar.style.opacity = '1';
+        // v1.3 目录比屏幕长时：目录自己跟着滚，让红线那段始终在目录的中间
+        if (toc.scrollHeight > toc.clientHeight + 2 && !toc.classList.contains('is-open')) {
+          const ol = li0.parentNode;
+          const mid = ol.offsetTop + (y0 + y1) / 2;
+          const want = Math.max(0, Math.min(toc.scrollHeight - toc.clientHeight, mid - toc.clientHeight / 2));
+          if (Math.abs(toc.scrollTop - want) > 1) toc.scrollTop = want;
+          const mx = toc.scrollHeight - toc.clientHeight;
+          toc.classList.toggle('at-mid', want > 2 && want < mx - 2);
+          toc.classList.toggle('at-end', want >= mx - 2);
+        }
       } else if (bar) bar.style.opacity = '0';
     }
   }
   const req = () => { if (!tick) { tick = true; requestAnimationFrame(update); } };
   window.addEventListener('scroll', req, { passive: true });
   window.addEventListener('resize', req, { passive: true });
+  const markLong = () => { if (toc) toc.classList.toggle('is-long', toc.scrollHeight > toc.clientHeight + 2); };
+  markLong(); window.addEventListener('resize', markLong, { passive: true });
   update();
   if (ball) ball.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
   // 手机：点「目录」展开 / 收起
