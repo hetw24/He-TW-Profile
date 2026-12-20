@@ -565,6 +565,59 @@ def blog_post(route, b):
         paths = [os.path.join(POSTS, f), os.path.join(POSTS, "img")] + ([os.path.join(POSTS, old)] if old and old != f else [])
         g = blog_git(("博客：更新 " if b.get("sha") else "博客：发布 ") + f, paths)
         return 200, {"ok": True, "file": f, "sha": "local", "pushed": not g, "note": g}
+    if route == "publish-batch":
+        # 一起发布：所有选中的草稿写进 content/posts/，只生成一次页面、只提交 / 推送一次
+        ids = [re.sub(r"[^a-zA-Z0-9]", "", str(x))[:24] for x in (b.get("ids") or [])]
+        if not ids and os.path.isdir(DRAFTS):
+            ids = [n[:-5] for n in os.listdir(DRAFTS) if n.endswith(".json")]
+        done, skipped, paths, used = [], [], [os.path.join(POSTS, "img")], set()
+        os.makedirs(POSTS, exist_ok=True)
+        for i in ids:
+            p = os.path.join(DRAFTS, i + ".json")
+            if not i or not os.path.exists(p):
+                continue
+            with open(p, encoding="utf-8") as fh:
+                d = json.load(fh)
+            text = d.get("content", "")
+            m = re.match(r"^---\s*\n([\s\S]*?)\n---\s*\n?", text)
+            meta = {}
+            for line in (m.group(1).splitlines() if m else []):
+                if ":" in line:
+                    k, v = line.split(":", 1)
+                    meta[k.strip()] = v.strip().strip('"').strip("'")
+            title = meta.get("title", "") or "（无标题）"
+            slug = meta.get("slug", "") or re.sub(r"^\d{4}-\d{2}-\d{2}-|\.md$", "", d.get("file", "") or "")
+            date = meta.get("date", "")
+            body = text[m.end():] if m else text
+            reason = "" if meta.get("title") else "没有标题"
+            if not reason and not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
+                reason = "日期不对"
+            if not reason and not re.match(r"^[a-z0-9][a-z0-9-]*$", slug):
+                reason = "缺少英文地址"
+            if not reason and not body.strip():
+                reason = "正文是空的"
+            f = "%s-%s.md" % (date, slug)
+            if not reason and (not FILE_RE.match(f) or f in used):
+                reason = "文件名不对或重复"
+            if reason:
+                skipped.append({"id": i, "title": title, "reason": reason})
+                continue
+            used.add(f)
+            _atomic(os.path.join(POSTS, f), text)
+            paths.append(os.path.join(POSTS, f))
+            old = d.get("file") or ""
+            if old and old != f and FILE_RE.match(old) and os.path.exists(os.path.join(POSTS, old)):
+                os.remove(os.path.join(POSTS, old))
+                paths.append(os.path.join(POSTS, old))
+            os.remove(p)
+            done.append({"file": f, "title": title})
+        if not done:
+            return 200, {"ok": True, "published": [], "skipped": skipped}
+        msg = blog_build()
+        if msg:
+            return 500, {"error": msg, "skipped": skipped}
+        g = blog_git("博客：一起发布 %d 篇（%s）" % (len(done), "、".join(x["file"] for x in done)), paths)
+        return 200, {"ok": True, "published": done, "skipped": skipped, "pushed": not g, "note": g}
     if route == "delete":
         f = b.get("file", "")
         if FILE_RE.match(f) and os.path.exists(os.path.join(POSTS, f)):
@@ -680,8 +733,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             sys.stderr.write("[后台] " + (fmt % args) + "\n")
 
 
+def git_sync():
+    """启动时先把 GitHub 上的新提交（比如线上后台发布的文章）拉下来，本地就不会落后。只在没有冲突时快进，不动你没提交的改动。"""
+    import shutil
+    import subprocess
+    git = shutil.which("git")
+    if not git or not os.path.isdir(os.path.join(HOME, ".git")) or "--no-pull" in sys.argv:
+        return
+    try:
+        r = subprocess.run([git, "pull", "--ff-only", "--autostash"], capture_output=True, text=True, cwd=HOME, timeout=60)
+        msg = (r.stdout + r.stderr).strip().splitlines()
+        if r.returncode == 0:
+            out = r.stdout + r.stderr
+            print("已和 GitHub 同步：" + ("已是最新" if ("Already up to date" in out or "已经是最新" in out) else "拉取了线上的新提交"))
+        else:
+            print("没能自动同步 GitHub（%s），可以在 GitHub Desktop 里点 Pull origin。" % (msg[-1] if msg else r.returncode))
+    except Exception as e:  # noqa
+        print("没能自动同步 GitHub：%s" % e)
+
+
 def main():
     os.makedirs(IMG_DIR, exist_ok=True)
+    git_sync()
     handler = partial(Handler, directory=ROOT)
     server = http.server.ThreadingHTTPServer((HOST, PORT), handler)
     url = "http://%s:%d/admin/" % (HOST, PORT)

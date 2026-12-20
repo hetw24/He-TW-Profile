@@ -14,15 +14,16 @@ const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)
 const TOOLS = [
   { name: 'blog_guide', description: '博客写作说明：支持的 Markdown 写法（链接卡片、图片、脚注等）、文章字段、现有分类。写文章前先调用一次。', inputSchema: { type: 'object', properties: {} } },
   { name: 'list_posts', description: '列出已发布的文章和草稿（标题、日期、分类、文件名 / 草稿 id）。', inputSchema: { type: 'object', properties: {} } },
-  { name: 'read_post', description: '读取一篇已发布文章的完整 Markdown（含开头的文章信息）。', inputSchema: { type: 'object', properties: { file: { type: 'string', description: '文件名，如 2026-12-20-my-post.md（list_posts 里有）' } }, required: ['file'] } },
+  { name: 'read_post', description: '读取一篇已发布文章的完整 Markdown（含开头的文章信息）。要修改它：用 save_draft 并传同一个 file，不要新建草稿。', inputSchema: { type: 'object', properties: { file: { type: 'string', description: '文件名，如 2026-12-20-my-post.md（list_posts 里有）' } }, required: ['file'] } },
   { name: 'read_draft', description: '读取一份草稿的完整 Markdown。', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
   {
     name: 'save_draft',
-    description: '新建或更新草稿（存在服务器，只有作者能看到，不会公开）。作者之后可以在网站后台 /admin/blog/ 打开、修改、发布。修改已有草稿时传 id。',
+    description: '保存草稿（存在服务器，只有作者能看到，不会公开；作者可在网站后台 /admin/blog/ 查看、发布）。三种用法：① 改已有草稿：传 id；② 改已发布的文章：传 file（list_posts 里的文件名），会生成或更新这篇文章的「修改中」草稿，发布后覆盖原文，不会多出一篇；③ 写新文章：id 和 file 都不传。只想改其中几项时，其它字段可以不传，会保留原来的。',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: '已有草稿的 id；不传就新建' },
+        id: { type: 'string', description: '已有草稿的 id（改草稿时传）' },
+        file: { type: 'string', description: '要修改的已发布文章文件名，如 2026-07-29-spotify.md（改已发布文章时传）' },
         title: { type: 'string', description: '标题' },
         slug: { type: 'string', description: '英文地址：小写字母、数字和 -，如 my-first-post' },
         date: { type: 'string', description: '日期 YYYY-MM-DD，不传就用今天' },
@@ -32,12 +33,13 @@ const TOOLS = [
         ai_summary: { type: 'string', description: 'AI 摘要：用 80～140 字客观概括文章讲了什么、结论是什么，不分点、不用 Markdown。建议每篇都写' },
         ai_model: { type: 'string', description: '你的模型名（显示在「AI 摘要」旁边），如 DeepSeek-V3' },
         cover: { type: 'string', description: '封面图片链接（图床 https 地址），可不填' },
-        body: { type: 'string', description: '正文 Markdown（不要再写标题和文章信息，直接从正文开始）' },
+        body: { type: 'string', description: '完整正文 Markdown（不要再写标题和文章信息，直接从正文开始）。修改时不传就保留原正文' },
       },
-      required: ['title', 'body'],
+      required: [],
     },
   },
   { name: 'publish_draft', description: '把一份草稿发布到网站（提交到 GitHub，约 1–2 分钟后上线）。发布前请先和作者确认。', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  { name: 'publish_drafts', description: '把多份草稿一起发布（一次提交、只部署一次）。不传 ids = 全部草稿。发布前请先和作者确认。', inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } } } },
   { name: 'delete_draft', description: '删除一份草稿。', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
 ];
 
@@ -76,7 +78,7 @@ async function one(m, request, env) {
           protocolVersion: PROTOCOLS.includes(v) ? v : PROTOCOLS[0],
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: 'he-tw-blog', version: '1.0.0' },
-          instructions: 'He-TW 的个人博客。写文章：先 blog_guide 看格式，再 save_draft 存草稿；作者确认后才 publish_draft。',
+          instructions: 'He-TW 的个人博客。写文章：先 blog_guide 看格式，再 save_draft 存草稿；改已发布的文章：read_post 后 save_draft 传 file（不要不传 file 新建草稿）；作者确认后才 publish_draft。',
         });
       }
       case 'ping': return ok({});
@@ -131,7 +133,7 @@ async function tool(name, a, request, env) {
         '- 脚注：正文里写 [^1]，文末写 [^1]: 脚注内容',
         '- 第一段会作为导语放大显示，写得有吸引力一点。',
         '- 每篇都请填 ai_summary（80～140 字客观摘要，显示在文章开头）和 ai_model（你的模型名）。',
-        '- 存草稿用 save_draft；发布 publish_draft 之前先问作者。',
+        '- 存草稿用 save_draft；改已发布的文章一定要传 file（否则会多出一篇）；发布 publish_draft 之前先问作者。',
       ].join('\n');
     }
     case 'list_posts': {
@@ -144,9 +146,27 @@ async function tool(name, a, request, env) {
     case 'read_post': return (await api(request, env, 'post', 'GET', null, '?file=' + encodeURIComponent(a.file || ''))).content;
     case 'read_draft': return (await api(request, env, 'draft', 'GET', null, '?id=' + encodeURIComponent(a.id || ''))).content;
     case 'save_draft': {
-      let old = null;
-      if (a.id) old = await api(request, env, 'draft', 'GET', null, '?id=' + encodeURIComponent(a.id)).catch(() => null);
-      const [m0] = old ? MD.parseFront(old.content) : [{}];
+      let old = null;          // { content, file, sha, id? }
+      let id = a.id || '';
+      if (!id && !a.file && (a.title || a.slug)) {
+        // 防呆：没传 file，但标题或英文地址和某篇已发布的文章一样 → 当作修改那篇，不另起一篇
+        const ps = (await api(request, env, 'posts', 'GET')).posts || [];
+        const sl = String(a.slug || '').toLowerCase();
+        const same = ps.find((x) => (sl && x.file.replace(/^\d{4}-\d{2}-\d{2}-|\.md$/g, '') === sl) || (a.title && String(x.title).trim() === String(a.title).trim()));
+        if (same) a.file = same.file;
+      }
+      if (id) {
+        old = await api(request, env, 'draft', 'GET', null, '?id=' + encodeURIComponent(id));
+      } else if (a.file) {
+        // 改已发布的文章：先找这篇是不是已经有「修改中」的草稿，有就接着改，没有就以线上原文为底新建一份
+        const d = await api(request, env, 'drafts', 'GET');
+        const hit = (d.drafts || []).find((x) => x.file === a.file);
+        if (hit) { id = hit.id; old = await api(request, env, 'draft', 'GET', null, '?id=' + encodeURIComponent(id)); }
+        else { const p = await api(request, env, 'post', 'GET', null, '?file=' + encodeURIComponent(a.file)); old = { content: p.content, file: p.file, sha: p.sha }; }
+      }
+      const [m0, b0] = old ? MD.parseFront(old.content) : [{}, ''];
+      if (!old && (!a.title || typeof a.body !== 'string')) throw new Error('新文章需要 title 和 body');
+      if (old && old.file && !m0.slug) m0.slug = old.file.replace(/^\d{4}-\d{2}-\d{2}-|\.md$/g, '');
       const slug = String(a.slug || m0.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
       const meta = Object.assign({}, m0, {
         title: String(a.title || m0.title || '').trim(),
@@ -159,10 +179,12 @@ async function tool(name, a, request, env) {
       if (typeof a.ai_model === 'string' && a.ai_model) meta.ai_model = a.ai_model;
       if (meta.ai_summary && !meta.ai_model) meta.ai_model = 'AI';
       if (!meta.ai_summary) delete meta.ai_model;
-      if (meta.cover && !/^https?:\/\//.test(meta.cover) && !/^img\//.test(meta.cover)) delete meta.cover;
-      const content = MD.stringifyFront(meta, String(a.body || ''));
-      const r = await api(request, env, 'draft', 'POST', { id: a.id || '', title: meta.title, content, file: old ? old.file : '', sha: old ? old.sha : '' });
-      return '草稿已保存，id = ' + r.id + (slug ? '' : '（还没有英文地址 slug，发布前需要补上）') + '。作者可以在网站后台 /admin/blog/ 查看。';
+      if (meta.cover && !/^https?:\/\//.test(meta.cover) && !/^img\//.test(meta.cover) && !String(meta.cover).startsWith('/')) delete meta.cover;
+      const content = MD.stringifyFront(meta, typeof a.body === 'string' ? a.body : b0);
+      const r = await api(request, env, 'draft', 'POST', { id, title: meta.title, content, file: old ? old.file || '' : '', sha: old ? old.sha || '' : '' });
+      const editing = old && old.file;
+      return (editing ? '已保存为「' + old.file + '」的修改草稿' : '草稿已保存') + '，id = ' + r.id + (slug ? '' : '（还没有英文地址 slug，发布前需要补上）') +
+        '。作者可以在网站后台 /admin/blog/ 查看' + (editing ? '；发布后会覆盖原文章，不会多出一篇' : '') + '。';
     }
     case 'publish_draft': {
       const d = await api(request, env, 'draft', 'GET', null, '?id=' + encodeURIComponent(a.id || ''));
@@ -175,6 +197,10 @@ async function tool(name, a, request, env) {
         file, content: d.content, sha: d.file === file ? d.sha : '', oldFile: d.file && d.file !== file ? d.file : '', oldSha: d.file && d.file !== file ? d.sha : '', draftId: d.id,
       });
       return '已发布：' + r.file + '，约 1–2 分钟后可以在 /blog/' + meta.slug + '/ 看到。';
+    }
+    case 'publish_drafts': {
+      const r = await api(request, env, 'publish-batch', 'POST', { ids: Array.isArray(a.ids) ? a.ids : [] });
+      return '已一起发布 ' + r.published.length + ' 篇：' + r.published.map((x) => x.title).join('、') + (r.skipped && r.skipped.length ? '；跳过：' + r.skipped.map((x) => x.title + '（' + x.reason + '）').join('、') : '') + '。约 1–2 分钟后上线。';
     }
     case 'delete_draft': await api(request, env, 'draft-delete', 'POST', { id: a.id }); return '草稿已删除。';
   }

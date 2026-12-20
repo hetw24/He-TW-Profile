@@ -1,4 +1,4 @@
-/* app.js v1.9 · v1.9 加栏目「博客」#blog（介绍/导航/博客/兴趣/作品/联系）； v1.8 导航移到兴趣前面（介绍/导航/兴趣/作品/联系）；v1.7 加栏目「导航」#nav · 单页（v1.1 顶栏滚动后实色底 body.hk-scrolled；v1.4 触屏在栏目顶 / 底「再拉一下」切栏目，页面跟手）
+/* app.js v2.0 · v2.0 小区域内部滚动（博客时间轴）没到头时不切栏目；v1.9 加栏目「博客」#blog（介绍/导航/博客/兴趣/作品/联系）； v1.8 导航移到兴趣前面（介绍/导航/兴趣/作品/联系）；v1.7 加栏目「导航」#nav · 单页（v1.1 顶栏滚动后实色底 body.hk-scrolled；v1.4 触屏在栏目顶 / 底「再拉一下」切栏目，页面跟手）
    整个网站只有这一个页面：介绍 / 兴趣 / 作品 / 联系 四个栏目都在里面，切换时不重新打开网页。
    1. 开场 loading：把除红莲动态（Live2D / Spine）以外的图片全部下载并解码完，再进入
    2. 栏目切换：点导航、或在栏目顶 / 底继续滑动；地址栏只改 #gallery / #works / #links，浏览器前进后退可用
@@ -81,6 +81,16 @@
   const atEdge = (dir) => (dir > 0 ? atBottom() : atTop());
   const target = (dir) => VIEWS[VIEWS.indexOf(cur) + dir] || null;
   const settled = () => performance.now() - switchedAt > 700;
+  // v2.0：鼠标在能滚动的小区域里（如博客时间轴）且它还没滚到头，就让它自己滚，不算「切栏目」
+  function innerScroll(el, dir) {
+    for (; el && el !== body && el !== document.documentElement; el = el.parentElement) {
+      if (el.scrollHeight <= el.clientHeight + 1) continue;
+      const oy = getComputedStyle(el).overflowY;
+      if (oy !== 'auto' && oy !== 'scroll') continue;
+      if (dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 1) return true;
+    }
+    return false;
+  }
 
   const hint = document.createElement('div');
   hint.className = 'pg-hint';
@@ -119,13 +129,13 @@
     const mag = Math.abs(d * unit);
     const fresh = now - lastWheel > 180 || mag > lastMag * 1.6 + 4 || dir !== gesture.dir;
     lastWheel = now; lastMag = mag; curMag = mag;
-    if (fresh) gesture = { armed: settled() && atEdge(dir) && !!target(dir), dir, acc: 0 };
+    if (fresh) gesture = { armed: settled() && atEdge(dir) && !!target(dir) && !innerScroll(e.target, dir), dir, acc: 0 };
   }, { passive: true });
   function edgeWheel(e) {
     if ((!e.deltaY && !e.deltaX) || e.ctrlKey) return;
     if (e.defaultPrevented) { gesture.armed = false; return; }   // 被作品翻页用掉了
     if (!gesture.armed) return;
-    if (!atEdge(gesture.dir)) { gesture.armed = false; return; }
+    if (!atEdge(gesture.dir) || innerScroll(e.target, gesture.dir)) { gesture.armed = false; return; }
     e.preventDefault();
     gesture.acc += curMag;
     showHint(gesture.dir, gesture.acc / THRESHOLD);

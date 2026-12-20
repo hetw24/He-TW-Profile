@@ -486,3 +486,23 @@ Home/
 - 用户旧博客 rin.hetw24.dpdns.org（openRin/Rin，后台没有备份导出）。用公开接口 /api/feed?page=1（列表）+ /api/feed/<id>（content 为 Markdown）抓取 7 篇公开文章：cf、tool、openlist、nezha、xserver、game、spotify。
 - 转换：文件名 日期-alias.md；category 统一「折腾」，tags = Rin 的 hashtags，summary 保留；正文第一张图（Rin 头图）→ cover；cf-rin.hetw24.dpdns.org/api/blob 图片下载转 webp（最长边 2000）存 content/posts/img/rin-<slug>-<hash>.webp；去掉与标题重复的开头 # 标题；外部图床（g.blfrp.cn）链接保留。
 - 删除 6 篇示例文章 + desk-example.webp（备份在 /workspace/work/removed/sample-posts/）。用户仓库里若已有这 6 个文件需手动删。
+
+## 36. 博客后台一屏 + 草稿目录 + 本地自动拉取（2026-12-20，Home-v9.5，sw v47，blog.js v1.2）
+- 后台电脑端（≥981px）整页一屏不滚动：侧栏 / 正文 / 预览各自内部滚动；工具栏「收起信息」折叠上方文章信息（localStorage hk-blog-fold；没选过时窗口高 < 820 默认收起）。
+- 草稿列表不再用 KV list()（最终一致，删光后约 60 秒内还显示旧草稿），改为目录键 blogdrafts-index（缺失时从 list 重建）；保存 / 删除 / 发布时同步更新。点到已不存在的草稿会从列表移除。
+- 本地后台启动时 `git pull --ff-only --autostash`（--no-pull 可跳过），把线上后台发布的提交拉下来，GitHub Desktop 不再显示落后。
+
+## 37. 博客栏目一屏 + MCP 改原文不新增草稿（2026-12-20，Home-v9.6，blog.css v1.4、app.js v2.0、sw v48）
+- 用户说的「一页」是前台 #blog 栏目：电脑端（≥981px）body.is-blog 一屏不滚动（同导航页做法），时间轴 #bl-tl 内部滚动（底部渐隐），大图高度 clamp(160px, 100svh-520px, 360px)。
+- app.js v2.0 innerScroll()：滚轮落在还能继续滚的内部区域时不蓄力切栏目；滚到头后再来一下才切。
+- MCP save_draft：新增 file 参数（改已发布文章 → 复用该文件已有的「修改中」草稿，否则以线上原文为底新建），字段都可省略（保留原值）；没传 id/file 但标题或 slug 与已发布文章相同 → 自动当作修改那篇。已测：两次修改同一篇只有 1 份草稿，发布带 sha 覆盖原文件。
+
+## 38. 时间轴联动（2026-12-20，Home-v9.7，blog.js v1.1、sw v49）
+- 电脑端时间轴内部滚动时，用一条随滚动进度从顶部移到底部的「阅读线」选出最近的一篇：左边大图 / 标题 / 简介换成这篇，红点（.bl-e.is-on）和年份高亮跟着走；回到顶部 = 最新一篇（标「最新 ·」）。筛选 / 搜索后从第一篇开始。手机端时间轴不内滚，不联动。
+
+## 39. 一起发布 + 封面显示范围（2026-12-20，Home-v9.8，blog.js(worker) v1.3、前台 blog.js v1.2、blog.css v1.5、sw v50）
+- 用户要求：新文章和修改都先存草稿，再一起发布，减少提交 / 部署次数。后台侧栏草稿前有勾选框（默认全选，取消的记在 localStorage hk-blog-skip），「一起发布勾选的 N 篇」→ /api/blog/publish-batch：Git Data API 一次提交（blobs→tree→commit→PATCH ref），改名会删旧文件；跳过缺标题 / 日期 / 英文地址 / 正文的草稿并说明原因。编辑区按钮：保存草稿（主按钮）/ 只发布这篇（也是一次提交）。
+- 线上上传图片改存 KV（blogimg:<名>，90 天过期），发布引用它的文章时一起提交，之后删 KV；预览走 /api/blog/img?name=（KV 没有就 302 到 GitHub raw）。本地后台 publish-batch：写文件、生成一次、git 提交 / 推送一次。
+- MCP 新增 publish_drafts（ids 可省 = 全部）。
+- 封面「显示范围」对话框：21:9 大图 + 16:9 小图实时预览，拖动选位置、滚轮 / 滑块放大 100–300%（裁白边），存 cover_pos + cover_zoom；文章页大图、列表大图和时间轴缩略图都按 object-position + scale(transform-origin 同点) 显示（列表图片外包 .bl-cw 裁切）。
+- 已测：mock GitHub 下 3 份草稿一起发布 = 1 次 commit（含待提交图片），跳过没地址的；本地临时仓库一起发布 3 篇 = 1 个提交并推送；裁切后 hero 样式正确。

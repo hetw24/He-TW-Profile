@@ -1,4 +1,4 @@
-/* blog.css v1.1 · v1.1 文章页改版（目录在右、进度球、链接卡片、AI 摘要、大图更完整）· 博客：栏目页（#blog：最新一篇大图 + 年 / 月时间轴）和文章页（/blog/文章名/）
+/* blog.css v1.4 · v1.4 电脑端栏目页一屏、时间轴内部滚动；v1.3 图片大小/对齐；v1.1 文章页改版（目录在右、进度球、链接卡片、AI 摘要、大图更完整）· 博客：栏目页（#blog：最新一篇大图 + 年 / 月时间轴）和文章页（/blog/文章名/）
    标题用衬线（与其它栏目一致），正文用黑体（Windows 的中文衬线太细）；红色只做点缀；图片默认压暗，鼠标移上去恢复 */
 
 /* ============================ 栏目页 #blog ============================ */
@@ -59,16 +59,21 @@
   content: ""; position: absolute; left: -13px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%;
   background: var(--bg); border: 1px solid rgba(240, 240, 238, .35); transition: border-color .2s, background .2s;
 }
-.bl-e.is-new::before { background: var(--bl-red); border-color: var(--bl-red); box-shadow: 0 0 0 4px rgba(210, 58, 70, .18); }
+.bl-e.is-on::before { background: var(--bl-red); border-color: var(--bl-red); box-shadow: 0 0 0 4px rgba(210, 58, 70, .18); }
 .bl-e:hover, .bl-e:focus-visible { background: rgba(240, 240, 238, .045); outline: none; }
 .bl-e:hover::before { border-color: var(--bl-red); }
+.bl-e.is-on { background: rgba(240, 240, 238, .035); }
+.bl-e::before { transition: background-color .2s, border-color .2s, box-shadow .2s; }
 .bl-d { color: var(--text-faint); font-family: var(--font-mono); font-size: 12px; }
 .bl-e h5 { margin: 0; color: var(--text); font: 500 15.5px/1.5 var(--font-serif); }
 .bl-e small { display: block; margin-top: 2px; color: var(--text-faint); font-size: 12px; }
 .bl-e small b { margin-right: 8px; color: var(--bl-red); font-weight: 400; }
-.bl-e img, .bl-e .bl-ph { width: 76px; aspect-ratio: 3 / 2; border-radius: 4px; object-fit: cover; filter: saturate(.5) brightness(.75); transition: filter .3s; }
+.bl-cw { display: block; overflow: hidden; }
+.bl-cw > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bl-e .bl-cw-s, .bl-e .bl-ph { width: 76px; aspect-ratio: 3 / 2; border-radius: 4px; object-fit: cover; filter: saturate(.5) brightness(.75); transition: filter .3s; }
 .bl-e .bl-ph { filter: none; font-size: 18px; border-radius: 4px; }
-.bl-e:hover img { filter: none; }
+.bl-e .bl-cw-s { overflow: hidden; }
+.bl-e:hover .bl-cw-s { filter: none; }
 .bl-older { margin: 4px 0 0 96px; padding: 5px 16px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--text-faint); font: 12px var(--font-sans); cursor: pointer; }
 .bl-older:hover { color: var(--text); border-color: var(--line-strong); }
 .bl-empty { margin: 40px 0; color: var(--text-faint); font-size: 14px; }
@@ -198,5 +203,27 @@ body.is-post.hk-scrolled .site-header { background-color: rgba(36, 38, 39, .97);
 .bp-ball:hover span::after { content: "↑"; font-size: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bl-feat-img, .bl-e, .bl-e img, .bp-article figure img, .bp-ball, .bp-toc-bar { transition: none; }
+  .bl-feat-img, .bl-e, .bl-e::before, .bl-e img, .bp-article figure img, .bp-ball, .bp-toc-bar { transition: none; }
+}
+
+/* ---------- v1.4 电脑：博客栏目一屏显示，不出现页面滚动条；文章多了只在右边时间轴里滚动（滚到底再往下滑 = 下一栏） ---------- */
+@media (min-width: 981px) {
+  body.is-blog { height: 100vh; height: 100svh; min-height: 0; padding-top: 0; overflow: hidden; overscroll-behavior: none; }
+  body.is-blog .bottom-band { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; padding: 10px clamp(20px, 4vw, 56px); border-top: 0; background: none; pointer-events: none; }
+  body.is-blog .bottom-band a { pointer-events: auto; }
+  body.is-blog .band-signature { font-size: .82rem; }
+  body.is-blog .band-meta { font-size: 11px; line-height: 1.5; }
+  body.is-blog #blog-main { height: 100%; min-height: 0; overflow: hidden; padding-top: var(--header-space, 76px); box-sizing: border-box; }
+  body.is-blog .bl { display: flex; flex-direction: column; height: 100%; padding-bottom: 56px; box-sizing: border-box; }
+  body.is-blog .bl > * { flex: none; }
+  body.is-blog .bl-grid { flex: 1 1 auto; min-height: 0; align-items: stretch; margin-top: clamp(16px, 3vh, 36px); }
+  body.is-blog .bl-grid > div { min-height: 0; }
+  body.is-blog .bl-grid > div:last-child { display: flex; flex-direction: column; }
+  body.is-blog #bl-tl { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-width: thin; scrollbar-color: rgba(240,240,238,.18) transparent;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+  body.is-blog #bl-tl::-webkit-scrollbar { width: 6px; }
+  body.is-blog #bl-tl::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(240,240,238,.18); }
+  body.is-blog #bl-feat { display: flex; flex-direction: column; overflow: hidden; }
+  body.is-blog .bl-feat-img, body.is-blog #bl-feat .bl-ph { aspect-ratio: auto; height: clamp(160px, calc(100svh - 520px), 360px); }
+  body.is-blog .bl-feat p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 }

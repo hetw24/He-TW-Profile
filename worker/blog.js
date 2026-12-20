@@ -1,5 +1,6 @@
 /**
- * 博客后台接口（/api/blog/*，都要先登录）· v1.0
+ * 博客后台接口（/api/blog/*，都要先登录）· v1.3
+ *   v1.3：发布改用一次提交（Git Data API）；可以把多份草稿「一起发布」= 一次提交、只部署一次；上传的图片先存 KV，发布时跟文章一起提交
  *   文章存在 GitHub 仓库 content/posts/（发布 = 提交一次，Cloudflare 自动重新部署，约 1–2 分钟上线）
  *   草稿存 KV（仓库是公开的，草稿不进仓库）
  *
@@ -8,6 +9,8 @@
  *   GITHUB_REPO        文本 · 仓库，例如 FiberHe/home
  *   GITHUB_BRANCH      文本 · 可不填，默认 main
  */
+
+import MD from '../sample-v3/assets/blog-md.js';
 
 const DIR = 'content/posts';
 const MAX_POST = 1024 * 1024;          // 单篇文章 1MB
@@ -60,20 +63,54 @@ export async function blogApi(request, env, sub, h) {
     }
 
     case 'publish': {
+      // 只发布这一篇（也是一次提交）
       if (!cfg.token || !cfg.repo) return json({ error: '还没设置 GITHUB_TOKEN / GITHUB_REPO，见 Deploys.md' }, 400);
-      const { file, content, sha, oldFile, oldSha, draftId } = body;
+      const { file, content, oldFile, draftId } = body;
       if (!FILE_RE.test(file || '')) return json({ error: '文件名不对（日期-英文地址.md）' }, 400);
       if (typeof content !== 'string' || content.length > MAX_POST) return json({ error: '文章内容不对或太长' }, 400);
-      const put = await gh(cfg, 'PUT', '/contents/' + DIR + '/' + file, {
-        message: (sha ? '博客：更新 ' : '博客：发布 ') + file, content: b64encode(content), branch: cfg.branch, ...(sha ? { sha } : {}),
-      });
-      const pj = await put.json().catch(() => ({}));
-      if (!put.ok) return json({ error: put.status === 409 || put.status === 422 ? '仓库里的这篇已经被改过，请刷新后再发布' : '发布失败（' + put.status + '）' }, 502);
-      if (oldFile && oldFile !== file && FILE_RE.test(oldFile) && oldSha) {
-        await gh(cfg, 'DELETE', '/contents/' + DIR + '/' + oldFile, { message: '博客：改名 ' + oldFile + ' → ' + file, sha: oldSha, branch: cfg.branch });
+      try {
+        const r = await publishItems(env, cfg, [{ file, content, oldFile: oldFile && oldFile !== file && FILE_RE.test(oldFile) ? oldFile : '' }]);
+        if (draftId) await dropDraft(env, cleanId(draftId));
+        return json({ ok: true, file, sha: r.shas[file] || '' });
+      } catch (e) { return json({ error: e.message || '发布失败' }, 502); }
+    }
+
+    case 'publish-batch': {
+      // 一起发布：把选中的草稿（新文章 + 修改）合成一次提交，Cloudflare 只部署一次
+      if (!cfg.token || !cfg.repo) return json({ error: '还没设置 GITHUB_TOKEN / GITHUB_REPO，见 Deploys.md' }, 400);
+      const all = await draftIndex(env);
+      const ids = Array.isArray(body.ids) && body.ids.length ? body.ids.map(cleanId) : all.map((d) => d.id);
+      const items = [], skipped = [], used = new Set();
+      for (const id of ids) {
+        const v = await env.CONTENT.get('blogdraft:' + id);
+        if (!v) continue;
+        const d = JSON.parse(v);
+        const r = draftToItem(d);
+        if (r.error) { skipped.push({ id, title: r.title, reason: r.error }); continue; }
+        if (used.has(r.file)) { skipped.push({ id, title: r.title, reason: '和另一份草稿的文件名重复' }); continue; }
+        used.add(r.file);
+        items.push(Object.assign(r, { id }));
       }
-      if (draftId) await env.CONTENT.delete('blogdraft:' + cleanId(draftId));
-      return json({ ok: true, file, sha: pj.content && pj.content.sha });
+      if (!items.length) return json({ ok: true, published: [], skipped });
+      try {
+        await publishItems(env, cfg, items);
+        for (const it of items) await dropDraft(env, it.id);
+        return json({ ok: true, published: items.map((it) => ({ file: it.file, title: it.title })), skipped });
+      } catch (e) { return json({ error: e.message || '发布失败', skipped }, 502); }
+    }
+
+    case 'img': {
+      // 还没发布的图片（存在 KV）；已经在仓库里的跳到 GitHub 原图
+      const name = String(q.get('name') || '').toLowerCase();
+      if (!IMG_RE.test(name)) return new Response('', { status: 404 });
+      const v = await env.CONTENT.get('blogimg:' + name);
+      if (v) {
+        const bin = atob(v); const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        return new Response(u8, { headers: { 'Content-Type': mime(name), 'Cache-Control': 'private, max-age=300' } });
+      }
+      if (!cfg.repo) return new Response('', { status: 404 });
+      return Response.redirect('https://raw.githubusercontent.com/' + cfg.repo + '/' + cfg.branch + '/' + DIR + '/img/' + name, 302);
     }
 
     case 'delete': {
@@ -85,19 +122,17 @@ export async function blogApi(request, env, sub, h) {
     }
 
     case 'image': {
-      if (!cfg.token || !cfg.repo) return json({ error: '还没设置 GITHUB_TOKEN / GITHUB_REPO' }, 400);
+      // v1.3：先存 KV，不马上提交（每次提交都会触发一次部署）；发布引用它的文章时一起提交
       const name = String(body.name || '').toLowerCase();
       if (!IMG_RE.test(name)) return json({ error: '图片名不对' }, 400);
       const data = String(body.data || '').replace(/^data:[^,]+,/, '');
       if (!data || data.length > MAX_IMG * 1.37) return json({ error: '图片太大（压缩后不超过 4MB）' }, 413);
-      const r = await gh(cfg, 'PUT', '/contents/' + DIR + '/img/' + name, { message: '博客：上传图片 ' + name, content: data, branch: cfg.branch });
-      if (!r.ok && r.status !== 422) return json({ error: '上传失败（' + r.status + '）' }, 502);
-      return json({ ok: true, path: 'img/' + name });
+      await env.CONTENT.put('blogimg:' + name, data, { expirationTtl: 60 * 60 * 24 * 90 });
+      return json({ ok: true, path: 'img/' + name, pending: true });
     }
 
     case 'drafts': {
-      const list = await env.CONTENT.list({ prefix: 'blogdraft:' });
-      const drafts = list.keys.map((k) => Object.assign({ id: k.name.slice(10) }, k.metadata || {}));
+      const drafts = (await draftIndex(env)).slice();
       drafts.sort((a, b) => ((a.updated || '') < (b.updated || '') ? 1 : -1));
       return json({ drafts }, 200, { 'Cache-Control': 'no-store' });
     }
@@ -110,11 +145,15 @@ export async function blogApi(request, env, sub, h) {
       if (typeof body.content !== 'string' || body.content.length > MAX_POST) return json({ error: '内容太长' }, 400);
       const updated = new Date().toISOString();
       const rec = { id, content: body.content, file: body.file || '', sha: body.sha || '', updated };
-      await env.CONTENT.put('blogdraft:' + id, JSON.stringify(rec), { metadata: { title: String(body.title || '').slice(0, 80), updated, file: rec.file } });
+      const meta = { title: String(body.title || '').slice(0, 80), updated, file: rec.file };
+      await env.CONTENT.put('blogdraft:' + id, JSON.stringify(rec), { metadata: meta });
+      const idx = (await draftIndex(env)).filter((d) => d.id !== id);
+      idx.push(Object.assign({ id }, meta));
+      await env.CONTENT.put(DRAFT_INDEX, JSON.stringify(idx));
       return json({ ok: true, id, updated });
     }
     case 'draft-delete':
-      await env.CONTENT.delete('blogdraft:' + cleanId(body.id));
+      await dropDraft(env, cleanId(body.id));
       return json({ ok: true });
 
     case 'meta': {
@@ -133,6 +172,80 @@ export async function blogApi(request, env, sub, h) {
   }
   return json({ error: 'not found' }, 404);
 }
+
+/* ---------- 草稿目录（v1.2）----------
+   KV 的 list() 要等最多约 60 秒才同步（删掉最后一份草稿后列表里还在），
+   所以另存一份目录 blogdrafts-index，读写同一个键，改完马上就能看到。 */
+const DRAFT_INDEX = 'blogdrafts-index';
+async function draftIndex(env) {
+  const v = await env.CONTENT.get(DRAFT_INDEX);
+  if (v != null) { try { return JSON.parse(v); } catch (e) { /* 坏了就重建 */ } }
+  const list = await env.CONTENT.list({ prefix: 'blogdraft:' });
+  const idx = list.keys.map((k) => Object.assign({ id: k.name.slice(10) }, k.metadata || {}));
+  await env.CONTENT.put(DRAFT_INDEX, JSON.stringify(idx));
+  return idx;
+}
+async function dropDraft(env, id) {
+  await env.CONTENT.delete('blogdraft:' + id);
+  const idx = await draftIndex(env);
+  await env.CONTENT.put(DRAFT_INDEX, JSON.stringify(idx.filter((d) => d.id !== id)));
+}
+
+/* ---------- 发布：一次提交（v1.3） ---------- */
+function draftToItem(d) {
+  const [meta, body] = MD.parseFront(d.content || '');
+  const title = String(meta.title || '').trim();
+  if (!title) return { error: '没有标题', title: '（无标题）' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(meta.date || ''))) return { error: '日期不对', title };
+  let slug = String(meta.slug || '');
+  if (!slug && d.file) slug = d.file.replace(/^\d{4}-\d{2}-\d{2}-|\.md$/g, '');
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) return { error: '缺少英文地址', title };
+  if (!String(body).trim()) return { error: '正文是空的', title };
+  const file = meta.date + '-' + slug + '.md';
+  if (!FILE_RE.test(file)) return { error: '文件名不对', title };
+  return { file, title, content: d.content, oldFile: d.file && d.file !== file && FILE_RE.test(d.file) ? d.file : '' };
+}
+async function publishItems(env, cfg, items) {
+  const changes = [];
+  const imgs = new Set();
+  for (const it of items) {
+    changes.push({ path: DIR + '/' + it.file, b64: b64encode(it.content) });
+    if (it.oldFile) changes.push({ path: DIR + '/' + it.oldFile, del: true });
+    for (const m of it.content.matchAll(/(?:^|[("'\s])img\/([a-z0-9][a-z0-9._-]{0,80}\.(?:webp|png|jpe?g|gif|svg))/gi)) imgs.add(m[1].toLowerCase());
+  }
+  const pendingImgs = [];
+  for (const name of imgs) {
+    const v = await env.CONTENT.get('blogimg:' + name);
+    if (v) { changes.push({ path: DIR + '/img/' + name, b64: v }); pendingImgs.push(name); }
+  }
+  const names = items.map((it) => it.file);
+  const msg = items.length === 1 ? (items[0].oldFile || items[0].isUpdate ? '博客：更新 ' : '博客：发布 ') + names[0] : '博客：一起发布 ' + items.length + ' 篇（' + names.join('、') + '）';
+  const shas = await commitFiles(cfg, changes, msg);
+  for (const n of pendingImgs) await env.CONTENT.delete('blogimg:' + n);
+  return { shas };
+}
+async function ghj(cfg, method, p, body) {
+  const r = await gh(cfg, method, p, body);
+  if (!r.ok) throw new Error('GitHub 返回 ' + r.status + (r.status === 401 || r.status === 403 ? '（Token 权限不够或过期）' : r.status === 409 || r.status === 422 ? '（仓库刚被改过，再试一次）' : ''));
+  return r.json();
+}
+async function commitFiles(cfg, changes, message) {
+  const ref = await ghj(cfg, 'GET', '/git/ref/heads/' + encodeURIComponent(cfg.branch));
+  const base = ref.object.sha;
+  const cm = await ghj(cfg, 'GET', '/git/commits/' + base);
+  const tree = [], shas = {};
+  for (const c of changes) {
+    if (c.del) { tree.push({ path: c.path, mode: '100644', type: 'blob', sha: null }); continue; }
+    const b = await ghj(cfg, 'POST', '/git/blobs', { content: c.b64, encoding: 'base64' });
+    tree.push({ path: c.path, mode: '100644', type: 'blob', sha: b.sha });
+    shas[c.path.slice(DIR.length + 1)] = b.sha;
+  }
+  const t = await ghj(cfg, 'POST', '/git/trees', { base_tree: cm.tree.sha, tree });
+  const nc = await ghj(cfg, 'POST', '/git/commits', { message, tree: t.sha, parents: [base] });
+  await ghj(cfg, 'PATCH', '/git/refs/heads/' + encodeURIComponent(cfg.branch), { sha: nc.sha });
+  return shas;
+}
+const mime = (n) => ({ webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml' }[n.split('.').pop()] || 'application/octet-stream');
 
 /* ---------- 工具 ---------- */
 function config(env) {

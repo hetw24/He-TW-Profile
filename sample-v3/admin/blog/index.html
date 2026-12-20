@@ -160,6 +160,10 @@
     .side .it b { display: block; overflow: hidden; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
     .side .it small { color: var(--faint); font: 11px var(--mono); }
     .side .it small i { margin-left: 6px; color: #e3b46a; font-style: normal; }
+    .it-w { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px; align-items: center; }
+    .it-w .pk { width: 14px; height: 14px; margin: 0 0 0 4px; accent-color: var(--red); cursor: pointer; }
+    .side .it small i.nw { color: #8fc7a0; }
+    .pub-all { width: 100%; margin-top: 8px; }
     .side .none { margin: 4px 10px; color: var(--faint); font-size: 12px; }
     .main { min-width: 0; padding: 22px clamp(16px, 3vw, 40px) 80px; }
     .meta-grid { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 0 12px; }
@@ -185,6 +189,17 @@
     .img-pv.left { justify-content: flex-start; } .img-pv.right { justify-content: flex-end; }
     .img-pv img { display: block; max-width: 100%; max-height: 238px; object-fit: contain; border-radius: 6px; }
     .img-act { display: flex; justify-content: flex-end; gap: 8px; }
+    .cropdlg { width: min(640px, calc(100vw - 32px)); }
+    .crop-hint { margin: -4px 0 0; color: var(--faint); font-size: 12px; line-height: 1.6; }
+    .crop-frame { position: relative; aspect-ratio: 21 / 9; overflow: hidden; border-radius: 8px; background: #111; cursor: grab; touch-action: none; user-select: none; }
+    .crop-frame:active { cursor: grabbing; }
+    .crop-frame img, .crop-sm img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .crop-row { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
+    .crop-sm { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #111; }
+    .cover-box > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .cover-box { cursor: pointer; }
+    .cover-box .cv-tip { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; opacity: 0; transition: opacity .15s; }
+    .cover-box:hover .cv-tip { opacity: 1; }
     .cover-url { width: 200px; height: 30px; margin: 0 0 6px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--text); font-size: 12px; outline: none; }
     .cover-url:focus { border-color: var(--red); }
     .cover-box i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--red); pointer-events: none; }
@@ -209,6 +224,27 @@
       .ed { grid-template-columns: 1fr; } #pv { display: none; } #body { border-right: 0; }
       .cover { grid-template-columns: 1fr; }
     }
+
+    /* v9.5：电脑上整页一屏，不出现页面滚动条；只有侧栏、正文、预览各自内部滚动。「收起信息」可把上面的文章信息折起来，写作区更高 */
+    @media (min-width: 981px) {
+      html, body { overflow: hidden; }
+      .bw { height: calc(100vh - 60px); min-height: 0; }
+      .side { height: 100%; }
+      .main { display: flex; flex-direction: column; height: calc(100vh - 60px); padding: 14px clamp(16px, 2.4vw, 32px) 0; overflow: hidden; }
+      .main > * { flex: none; }
+      .main .field { margin-bottom: 8px; gap: 4px; }
+      .main .field input { padding: 6px 10px; }
+      .main .setup { margin-bottom: 10px; padding: 8px 12px; font-size: 12px; }
+      .cover { grid-template-columns: 170px minmax(0, 1fr); margin-bottom: 8px; }
+      .cover-box, .cover-url { width: 170px; }
+      .cover .field textarea { min-height: 0; height: 96px; resize: none; }
+      .main > .ed { flex: 1 1 auto; min-height: 0; margin-top: 2px; grid-template-rows: auto minmax(0, 1fr); }
+      .ed #body { min-height: 0; height: 100%; resize: none; overflow: auto; }
+      .ed #pv { min-height: 0; height: 100%; }
+      .main > .acts { position: static; margin: 0; padding: 10px 0 12px; background: none; }
+      .main.fold > .meta-grid, .main.fold > .cover, .main.fold > .setup { display: none; }
+      .main > .empty, .main > .offline { flex: none; }
+    }
   </style>
 </head>
 <body>
@@ -224,11 +260,21 @@
   <div class="bw">
     <aside class="side">
       <button class="btn primary" id="new" type="button" style="width:100%">＋ 写新文章</button>
-      <h4>草稿（只有你能看到）</h4><div id="drafts"></div>
+      <h4>草稿（只有你能看到）</h4><div id="drafts"></div><button class="btn sm primary pub-all" id="pub-all" type="button" hidden></button>
       <h4>已发布</h4><div id="posts"></div>
     </aside>
     <section class="main" id="main"></section>
   </div>
+  <dialog id="cropdlg" class="imgdlg cropdlg">
+    <form method="dialog">
+      <h3>封面显示范围</h3>
+      <p class="crop-hint">拖动图片选位置，滚轮或滑块放大（放大可以裁掉白边）。上面是文章页顶部的大图，下面是列表里的样子。</p>
+      <div class="crop-frame" id="crop-frame"><img id="crop-img" alt="" draggable="false"></div>
+      <div class="crop-row"><div class="crop-sm"><img id="crop-img2" alt="" draggable="false"></div>
+        <label>放大 <em id="crop-zv">100%</em><input type="range" id="crop-z" min="100" max="300" step="1" value="100"></label></div>
+      <div class="img-act"><button class="btn sm" type="button" id="crop-reset">还原</button><span style="flex:1"></span><button class="btn sm" value="cancel" type="submit">取消</button><button class="btn sm primary" value="ok" type="submit">确定</button></div>
+    </form>
+  </dialog>
   <dialog id="imgdlg" class="imgdlg">
     <form method="dialog" id="imgform">
       <h3 id="img-h">插入图片链接</h3>
@@ -257,6 +303,11 @@
     let cfg = {}, posts = [], drafts = [];
     let cur = null;            // 正在编辑：{ meta, body, file, sha, draftId }
     let dirty = false;
+    // 没手动选过时：窗口矮（< 820px）就默认收起文章信息
+    // 一起发布：默认全部勾选；取消勾选的记在这台电脑上
+    const skip = new Set((() => { try { return JSON.parse(localStorage.getItem('hk-blog-skip') || '[]'); } catch (e) { return []; } })());
+    const saveSkip = () => { try { localStorage.setItem('hk-blog-skip', JSON.stringify([...skip])); } catch (e) { /* ignore */ } };
+    let fold = (() => { try { const v = localStorage.getItem('hk-blog-fold'); return v === null ? innerHeight < 820 : v === '1'; } catch (e) { return innerHeight < 820; } })();
     const blobs = {};          // 刚上传、还没部署的图片：img/xx.webp → 本地预览地址
 
     async function api(path, opt) {
@@ -270,7 +321,11 @@
 
     /* ---------- 左侧列表 ---------- */
     function renderSide() {
-      $('drafts').innerHTML = drafts.length ? drafts.map((d) => '<button class="it' + (cur && cur.draftId === d.id ? ' on' : '') + '" data-draft="' + esc(d.id) + '"><b>' + esc(d.title || '（无标题）') + '</b><small>' + esc((d.updated || '').slice(0, 16).replace('T', ' ')) + (d.file ? '<i>修改中</i>' : '') + '</small></button>').join('') : '<p class="none">没有草稿</p>';
+      $('drafts').innerHTML = drafts.length ? drafts.map((d) => '<div class="it-w"><input type="checkbox" class="pk" data-pick="' + esc(d.id) + '" title="勾选 = 一起发布"' + (skip.has(d.id) ? '' : ' checked') + '>' +
+        '<button class="it' + (cur && cur.draftId === d.id ? ' on' : '') + '" data-draft="' + esc(d.id) + '"><b>' + esc(d.title || '（无标题）') + '</b><small>' + esc((d.updated || '').slice(0, 16).replace('T', ' ')) + (d.file ? '<i>修改</i>' : '<i class="nw">新文章</i>') + '</small></button></div>').join('') : '<p class="none">没有草稿</p>';
+      const n = drafts.filter((d) => !skip.has(d.id)).length;
+      $('pub-all').hidden = !drafts.length; $('pub-all').disabled = !n;
+      $('pub-all').textContent = '一起发布勾选的 ' + n + ' 篇';
       $('posts').innerHTML = posts.length ? posts.map((p) => '<button class="it' + (cur && !cur.draftId && cur.file === p.file ? ' on' : '') + '" data-file="' + esc(p.file) + '"><b>' + esc(p.title) + '</b><small>' + esc(p.date) + (p.pending ? '<i>部署中</i>' : '') + '</small></button>').join('') : '<p class="none">还没有文章</p>';
     }
     async function loadLists() {
@@ -292,7 +347,10 @@
           open(p.content, { file: p.file, sha: p.sha });
         }
         setStatus('已读取');
-      } catch (err) { setStatus(err.message, 'err'); }
+      } catch (err) {
+        if (b.dataset.draft && /不存在/.test(err.message)) { drafts = drafts.filter((d) => d.id !== b.dataset.draft); renderSide(); setStatus('这份草稿已经删掉了', 'err'); return; }
+        setStatus(err.message, 'err');
+      }
     });
     $('new').addEventListener('click', () => {
       if (dirty && !confirm('当前文章还有没保存的修改，确定离开？')) return;
@@ -324,7 +382,7 @@
           '<div class="wide2">' + fld('标签 <em>用逗号分隔</em>', '<input data-m="tags" value="' + esc((m.tags || []).join(', ')) + '" placeholder="Cloudflare, 建站">') + '</div>' +
           '<div class="wide2">' + fld('简介 <em>列表里显示；不填就取正文开头</em>', '<input data-m="summary" value="' + esc(m.summary || '') + '">') + '</div>' +
         '</div>' +
-        '<div class="cover"><div><div class="field"><label>封面 <em>点图选显示中心</em></label><div class="cover-box" id="cover-box">点下面按钮上传</div></div>' +
+        '<div class="cover"><div><div class="field"><label>封面 <em>点图片调显示范围</em></label><div class="cover-box" id="cover-box">点下面按钮上传</div></div>' +
           '<input class="cover-url" id="cover-url" value="' + esc(/^https?:/.test(m.cover || '') ? m.cover : '') + '" placeholder="粘贴图床链接 https://…" spellcheck="false">' +
           '<div class="inline"><button class="btn sm" id="cover-up" type="button">上传图片</button><button class="btn sm danger" id="cover-del" type="button">去掉</button></div></div>' +
           '<div class="field"><label>AI 摘要 <em>通过 MCP 写文章时 AI 会自己填，也可以手写；不填就不显示</em></label>' +
@@ -333,14 +391,15 @@
           '<button data-t="h2" title="大标题">H2</button><button data-t="h3" title="小标题">H3</button><button data-t="b" title="粗体"><b>B</b></button><button data-t="i" title="斜体"><i>I</i></button><button data-t="code" title="行内代码">`代码`</button>' +
           '<span class="sep"></span><button data-t="link" title="链接">链接</button><button data-t="card" title="链接卡片">卡片</button><button data-t="img" title="上传图片（也可以直接粘贴、拖进来）">图片</button><button data-t="imgurl" title="插入图床链接，可调大小和对齐；光标放在已有图片那一行再点，就是修改它">图片链接</button>' +
           '<span class="sep"></span><button data-t="quote">引用</button><button data-t="ul">列表</button><button data-t="pre">代码块</button><button data-t="fn">脚注</button><button data-t="hr">分隔线</button>' +
-          '<span class="r" id="wc"></span><button data-t="pv" title="显示 / 隐藏预览">预览</button></div>' +
+          '<span class="r" id="wc"></span><button data-t="fold" id="fold-btn" title="收起 / 展开上面的文章信息，写作区更高">' + (fold ? '展开信息' : '收起信息') + '</button><button data-t="pv" title="显示 / 隐藏预览">预览</button></div>' +
           '<textarea id="body" spellcheck="false" placeholder="正文（Markdown）。图片可以直接拖进来或粘贴。">' + esc(cur.body) + '</textarea>' +
           '<iframe id="pv" title="预览"></iframe></div>' +
-        '<div class="acts"><button class="btn" id="save-draft" type="button">保存草稿</button>' +
-          '<button class="btn primary" id="publish" type="button">' + (cur.file ? '更新发布' : '发布') + '</button>' +
+        '<div class="acts"><button class="btn primary" id="save-draft" type="button">保存草稿</button>' +
+          '<button class="btn" id="publish" type="button" title="不等其它草稿，马上单独发布这一篇">' + (cur.file ? '只更新这篇' : '只发布这篇') + '</button>' +
           (cur.draftId ? '<button class="btn danger" id="del-draft" type="button">删除草稿</button>' : '') +
           (cur.file && cur.sha ? '<button class="btn danger" id="del-post" type="button">下线（删除文章）</button>' : '') +
-          '<span class="note" id="note">' + (cur.file ? '文件 content/posts/' + esc(cur.file) : '新文章') + ' · Ctrl+S 保存草稿</span></div>';
+          '<span class="note" id="note">' + (cur.file ? '文件 content/posts/' + esc(cur.file) : '新文章') + ' · Ctrl+S 保存草稿 · 存好后在左边勾选「一起发布」</span></div>';
+      main.classList.toggle('fold', fold);
       drawCover(); preview(); count();
     }
     const fld = (l, inner) => '<div class="field"><label>' + l + '</label>' + inner + '</div>';
@@ -364,7 +423,8 @@
     let pvT = 0;
     const schedulePv = () => { clearTimeout(pvT); pvT = setTimeout(preview, 300); };
     function count() { const c = BlogMD.count(cur.body); const w = $('wc'); if (w) w.textContent = c.chars + ' 字 · ' + c.mins + ' 分钟'; }
-    const imgUrl = (src) => blobs[src] || (cfg.raw && /^img\//.test(src) ? cfg.raw + src : BlogMD.imgSrc(src));
+    // 线上：img/ 图片走 /api/blog/img（还没发布的在 KV 里，已发布的会跳到 GitHub 原图）
+    const imgUrl = (src) => blobs[src] || (!cfg.local && /^img\//.test(src) ? '/api/blog/img?name=' + encodeURIComponent(src.slice(4)) : BlogMD.imgSrc(src));
     function preview() {
       const f = $('pv'); if (!f || !cur) return;
       const { html, footnotes } = BlogMD.render(cur.body);
@@ -391,30 +451,63 @@
         const hd = d.getElementById('pv-head'); if (hd.innerHTML !== head) hd.innerHTML = head;
         return;
       }
-      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="/assets/styles.css?v=3.2"><link rel="stylesheet" href="/assets/blog.css?v=1.3">' +
+      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="/assets/styles.css?v=3.2"><link rel="stylesheet" href="/assets/blog.css?v=1.5">' +
         '<style>html{overflow-anchor:auto}body{padding:0 22px 40px;background:#2c2e2f}.bp-article{max-width:none}h1{margin:18px 0 4px;color:#fff;font:600 26px/1.3 var(--font-sans)}.m{margin:0 0 18px;color:#9a9f9d;font:12px var(--font-mono)}</style></head>' +
         '<body class="is-post"><div id="pv-head">' + head + '</div><article class="bp-article" id="pv-art">' + body + '</article></body></html>';
     }
 
-    /* 封面：上传 + 点图选显示中心（cover_pos） */
+    /* 封面：上传 / 粘贴链接；点封面打开「显示范围」：拖动选位置、放大裁掉白边（cover_pos + cover_zoom，文章页和列表都按这个显示） */
+    const coverCss = (pos, z) => 'object-position:' + pos + (z > 1 ? ';transform:scale(' + z + ');transform-origin:' + pos : '');
     function drawCover() {
       const box = $('cover-box'); if (!box) return;
       const c = cur.meta.cover;
       box.classList.toggle('has', !!c);
-      box.style.backgroundImage = c ? 'url("' + imgUrl(c).replace(/"/g, '%22') + '")' : '';
-      box.style.backgroundPosition = cur.meta.cover_pos || '50% 45%';
-      box.innerHTML = c ? '<i style="left:' + (parseFloat((cur.meta.cover_pos || '50% 45%').split(' ')[0])) + '%;top:' + (parseFloat((cur.meta.cover_pos || '50% 45%').split(' ')[1])) + '%"></i>' : '粘贴链接或上传';
+      box.style.backgroundImage = '';
+      box.innerHTML = c ? '<img src="' + esc(imgUrl(c)) + '" alt="" style="' + coverCss(cur.meta.cover_pos || '50% 50%', +cur.meta.cover_zoom || 1) + '"><span class="cv-tip">调整显示范围</span>' : '粘贴链接或上传';
     }
+    let crop = null;
+    function openCrop() {
+      if (!cur.meta.cover) return;
+      const [x, y] = String(cur.meta.cover_pos || '50% 50%').split(' ').map(parseFloat);
+      crop = { x: isNaN(x) ? 50 : x, y: isNaN(y) ? 50 : y, z: Math.min(4, Math.max(1, +cur.meta.cover_zoom || 1)) };
+      $('crop-img').src = imgUrl(cur.meta.cover); $('crop-z').value = Math.round(crop.z * 100);
+      drawCrop(); $('cropdlg').showModal();
+    }
+    function drawCrop() {
+      const pos = crop.x.toFixed(1) + '% ' + crop.y.toFixed(1) + '%';
+      const st = coverCss(pos, crop.z);
+      $('crop-img').setAttribute('style', st); $('crop-img2').setAttribute('style', st); $('crop-img2').src = $('crop-img').src;
+      $('crop-zv').textContent = Math.round(crop.z * 100) + '%';
+    }
+    (() => {
+      const fr = $('crop-frame'); let drag = null;
+      fr.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, cx: crop.x, cy: crop.y }; fr.setPointerCapture(e.pointerId); });
+      fr.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const r = fr.getBoundingClientRect();
+        // 往右拖 = 看左边的内容（和拖地图一样）
+        crop.x = Math.max(0, Math.min(100, drag.cx - (e.clientX - drag.x) / r.width * 100 * 1.6 / crop.z));
+        crop.y = Math.max(0, Math.min(100, drag.cy - (e.clientY - drag.y) / r.height * 100 * 1.6 / crop.z));
+        drawCrop();
+      });
+      const end = () => { drag = null; };
+      fr.addEventListener('pointerup', end); fr.addEventListener('pointercancel', end);
+      fr.addEventListener('wheel', (e) => { e.preventDefault(); crop.z = Math.max(1, Math.min(4, crop.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06))); $('crop-z').value = Math.round(crop.z * 100); drawCrop(); }, { passive: false });
+      $('crop-z').addEventListener('input', (e) => { crop.z = +e.target.value / 100; drawCrop(); });
+      $('crop-reset').addEventListener('click', () => { crop = { x: 50, y: 50, z: 1 }; $('crop-z').value = 100; drawCrop(); });
+      $('cropdlg').addEventListener('close', () => {
+        if ($('cropdlg').returnValue !== 'ok' || !cur) return;
+        cur.meta.cover_pos = Math.round(crop.x) + '% ' + Math.round(crop.y) + '%';
+        if (crop.z > 1.001) cur.meta.cover_zoom = +crop.z.toFixed(2); else delete cur.meta.cover_zoom;
+        drawCover(); mark(); preview();
+      });
+    })();
     main.addEventListener('click', async (e) => {
       const t = e.target.closest('button, #cover-box');
       if (!t) return;
-      if (t.id === 'cover-box' && cur.meta.cover) {
-        const r = t.getBoundingClientRect();
-        cur.meta.cover_pos = Math.round((e.clientX - r.left) / r.width * 100) + '% ' + Math.round((e.clientY - r.top) / r.height * 100) + '%';
-        drawCover(); mark(); return;
-      }
+      if (t.id === 'cover-box' && cur.meta.cover) return openCrop();
       if (t.id === 'cover-up') return $('pick-cover').click();
-      if (t.id === 'cover-del') { delete cur.meta.cover; delete cur.meta.cover_pos; const cu = $('cover-url'); if (cu) cu.value = ''; drawCover(); mark(); return; }
+      if (t.id === 'cover-del') { delete cur.meta.cover; delete cur.meta.cover_pos; delete cur.meta.cover_zoom; const cu = $('cover-url'); if (cu) cu.value = ''; drawCover(); mark(); return; }
       if (t.id === 'save-draft') return saveDraft();
       if (t.id === 'publish') return publish();
       if (t.id === 'del-draft') return delDraft();
@@ -459,6 +552,7 @@
       }
       if (k === 'img') return $('pick-img').click();
       if (k === 'imgurl') return openImg();
+      if (k === 'fold') { fold = !fold; try { localStorage.setItem('hk-blog-fold', fold ? '1' : '0'); } catch (e) { /* ignore */ } main.classList.toggle('fold', fold); $('fold-btn').textContent = fold ? '展开信息' : '收起信息'; return; }
       if (k === 'pv') { $('ed').classList.toggle('solo'); return; }
     }
     /* 图片链接对话框：![说明|宽度|对齐](链接 "说明")；宽度 0 = 原始大小，其余是占正文宽度的百分比 */
@@ -537,7 +631,7 @@
         blobs[j.path] = data;
         if (asCover) { cur.meta.cover = j.path; drawCover(); }
         else block('![' + (file.name.replace(/\.[^.]+$/, '') || '图片') + '](' + j.path + ')');
-        mark(); preview(); setStatus('图片已上传（发布后一起上线）', 'ok');
+        mark(); preview(); setStatus(cfg.local ? '图片已保存' : '图片已保存，发布这篇时一起提交', 'ok');
       } catch (err) { setStatus(err.message, 'err'); }
     }
     $('pick-img').addEventListener('change', (e) => { upload(e.target.files[0], false); e.target.value = ''; });
@@ -574,6 +668,27 @@
         setStatus('草稿已保存 ' + new Date().toLocaleTimeString(), 'ok');
       } catch (err) { setStatus(err.message, 'err'); }
     }
+    async function publishAll() {
+      if (cur && dirty) { await saveDraft(); if (dirty) return; }
+      const pick = drafts.filter((d) => !skip.has(d.id));
+      if (!pick.length) return;
+      if (!confirm('一起发布这 ' + pick.length + ' 篇？\n\n' + pick.map((d) => (d.file ? '修改：' : '新文章：') + (d.title || '（无标题）')).join('\n') + '\n\n只提交一次到 GitHub，约 1–2 分钟后一起上线。')) return;
+      setStatus('一起发布中…');
+      try {
+        const j = await post('publish-batch', { ids: pick.map((d) => d.id) });
+        const wasCur = cur && cur.draftId && pick.some((d) => d.id === cur.draftId) && !(j.skipped || []).some((x) => x.id === cur.draftId);
+        await loadLists();
+        if (wasCur) { cur = null; main.innerHTML = '<div class="empty">已发布 ' + j.published.length + ' 篇，约 1–2 分钟后上线。</div>'; }
+        const sk = (j.skipped || []).map((x) => '「' + x.title + '」' + x.reason).join('；');
+        setStatus((j.published.length ? '已一起发布 ' + j.published.length + ' 篇' + (cfg.local ? (j.pushed ? '并推送到 GitHub' : '（' + (j.note || '没推送') + '）') : '，约 1–2 分钟后上线') : '没有发布') + (sk ? '；跳过：' + sk : ''), sk || j.pushed === false ? 'err' : 'ok');
+      } catch (err) { setStatus(err.message, 'err'); }
+    }
+    $('pub-all').addEventListener('click', publishAll);
+    document.querySelector('.side').addEventListener('change', (e) => {
+      const c = e.target.closest('[data-pick]'); if (!c) return;
+      if (c.checked) skip.delete(c.dataset.pick); else skip.add(c.dataset.pick);
+      saveSkip(); renderSide();
+    });
     async function publish() {
       const er = check(true); if (er) return setStatus(er, 'err');
       const file = fileName();
@@ -589,7 +704,7 @@
     }
     async function delDraft() {
       if (!confirm('删除这份草稿？（已发布的文章不受影响）')) return;
-      try { await post('draft-delete', { id: cur.draftId }); cur.draftId = ''; dirty = false; await loadLists(); main.innerHTML = '<div class="empty">草稿已删除。</div>'; cur = null; setStatus('已删除', 'ok'); } catch (err) { setStatus(err.message, 'err'); }
+      try { const gone = cur.draftId; await post('draft-delete', { id: gone }); drafts = drafts.filter((d) => d.id !== gone); renderSide(); cur.draftId = ''; dirty = false; await loadLists(); main.innerHTML = '<div class="empty">草稿已删除。</div>'; cur = null; setStatus('已删除', 'ok'); } catch (err) { setStatus(err.message, 'err'); }
     }
     async function delPost() {
       if (!confirm('从网站上删除「' + (cur.meta.title || cur.file) + '」？\n仓库里会删除这个文件（GitHub 历史记录里仍然能找到）。')) return;
