@@ -130,6 +130,18 @@ body.is-post.hk-scrolled .site-header { background-color: rgba(36, 38, 39, .97);
 .bp-article figure { margin: 24px 0; }
 .bp-article figure img { display: block; width: auto; max-width: 100%; max-height: min(70vh, 560px); margin: 0 auto; border-radius: 8px; filter: saturate(.85) brightness(.9); transition: filter .3s; }
 .bp-article figure img:hover { filter: none; }
+
+/* v1.3：图片大小 / 对齐（![说明|300|left](图)），以及 GitHub 式 HTML（<img width>、<div align>） */
+.bp-article figure.bp-fig-left img { margin-left: 0; }
+.bp-article figure.bp-fig-right img { margin-right: 0; }
+.bp-article figure.bp-fig-left figcaption { text-align: left; }
+.bp-article figure.bp-fig-right figcaption { text-align: right; }
+.bp-article img { max-width: 100%; height: auto; vertical-align: middle; }
+.bp-article .bp-html { margin: 0 0 1.2em; line-height: 1.8; }
+.bp-article .bp-html img { border-radius: 6px; }
+.bp-article kbd { padding: 1px 6px; border: 1px solid rgba(240,240,238,.25); border-bottom-width: 2px; border-radius: 4px; font: 12px var(--font-mono); }
+.bp-article details { margin: 0 0 1.2em; padding: 10px 14px; border: 1px solid rgba(240,240,238,.12); border-radius: 8px; }
+.bp-article summary { cursor: pointer; color: #fff; }
 .bp-article figcaption { margin-top: 8px; color: var(--text-faint); font-size: 12px; text-align: center; }
 .bp-article sup { font-size: 11px; }
 .bp-article .bp-fn-ref a { text-decoration: none; color: var(--bp-red); font-family: var(--font-mono); }

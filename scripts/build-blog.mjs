@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'content', 'posts');
 const SITE = path.join(ROOT, 'sample-v3');
 const OUT = path.join(SITE, 'blog');
-const CSS_V = '1.2', JS_V = '1.2';
+const CSS_V = '1.3', JS_V = '1.2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

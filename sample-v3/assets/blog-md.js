@@ -1,4 +1,4 @@
-/* blog-md.js v1.0 · 博客用的小型 Markdown 转换（生成脚本 scripts/build-blog.mjs 和后台预览共用同一份，保证预览 = 线上）
+/* blog-md.js v1.2 · v1.2 图片大小/对齐 ![说明|40%|right](图)、安全的 HTML 子集（<img width>、<div align>、<kbd>、<details> 等）· 博客用的小型 Markdown 转换（生成脚本 scripts/build-blog.mjs 和后台预览共用同一份，保证预览 = 线上）
    支持：## 标题（带 # 锚点）、段落、列表、> 引用、``` 代码块、![说明](图)、[链接](地址)（站外自动加 ↗）、
          链接卡片：单独一行的 @[card](https://地址 "标题 | 描述")，或单独一行的网址、
          **粗体**、*斜体*、~~删除~~、`行内代码`、脚注 [^1] / [^1]: 内容、表格、--- 分隔线 */
@@ -50,6 +50,46 @@
     if (/^(https?:)?\/\//.test(src) || src.startsWith('/') || src.startsWith('data:') || src.startsWith('blob:')) return src;
     return '/blog/' + src.replace(/^\.\//, '');      // img/xxx.webp → /blog/img/xxx.webp
   }
+  /* v1.2：图片大小 / 对齐 ——  ![说明|300](url)、![说明|60%|left](url)；也认 GitHub README 那种 HTML（<img width=100>、<div align="left">），只放行安全的标签和属性 */
+  function imgOpts(alt) {
+    const parts = String(alt || '').split('|');
+    let w = '', al = '';
+    while (parts.length > 1) {
+      const t = parts[parts.length - 1].trim().toLowerCase();
+      if (/^\d{1,4}(px|%)?$/.test(t) && !w) { w = /%$/.test(t) ? t : parseInt(t, 10) + 'px'; parts.pop(); }
+      else if (/^(left|center|right|左|中|右)$/.test(t) && !al) { al = { 左: 'left', 中: 'center', 右: 'right' }[t] || t; parts.pop(); }
+      else break;
+    }
+    return { alt: parts.join('|').trim(), w, al };
+  }
+  const SAFE_TAGS = /^(div|p|span|img|br|center|sub|sup|kbd|details|summary|b|i|u|s|small|mark|a|figure|figcaption)$/;
+  function cleanTag(t) {
+    const m = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^>]*?)?)\s*(\/?)>$/.exec(t);
+    if (!m) return '';
+    const tag = m[2].toLowerCase();
+    if (!SAFE_TAGS.test(tag)) return '';
+    if (m[1]) return tag === 'img' || tag === 'br' ? '' : '</' + tag + '>';
+    const out = [];
+    let mm; const re = /([a-zA-Z-]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+))?/g;
+    while ((mm = re.exec(m[3] || ''))) {
+      const k = mm[1].toLowerCase(); let v = (mm[2] || '').replace(/^["']|["']$/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+      if (k === 'align' && /^(left|center|right)$/i.test(v)) out.push('align="' + v.toLowerCase() + '"');
+      else if ((k === 'width' || k === 'height') && /^\d{1,4}(px|%)?$/.test(v)) out.push(k + '="' + v.replace(/px$/, '') + '"');
+      else if (k === 'src' && tag === 'img' && /^(https?:\/\/|\/|img\/|\.\/)/.test(v)) out.push('src="' + esc(imgSrc(v)) + '"');
+      else if (k === 'href' && tag === 'a' && /^(https?:\/\/|\/|#|mailto:)/.test(v)) out.push('href="' + esc(v) + '"' + (/^https?:/.test(v) ? ' target="_blank" rel="noopener"' : ''));
+      else if ((k === 'alt' || k === 'title') && v) out.push(k + '="' + esc(v) + '"');
+      else if (k === 'open' && tag === 'details') out.push('open');
+    }
+    if (tag === 'img') { if (!out.some((a) => a.startsWith('src='))) return ''; out.push('decoding="async"'); }
+    return '<' + tag + (out.length ? ' ' + out.join(' ') : '') + '>';
+  }
+  function figure(alt, src, title) {
+    const o = imgOpts(alt); const cap = title || o.alt;
+    return '<figure' + (o.al ? ' class="bp-fig-' + o.al + '"' : '') + '><img src="' + esc(imgSrc(src)) + '" alt="' + esc(o.alt) + '"' + (o.w ? ' style="width:' + o.w + '"' : '') + ' decoding="async">' +
+      (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>';
+  }
+  const HTML_BLOCK = /^<\/?(div|p|center|details|summary|figure|img)\b/i;
+
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
   function card(url, title, desc) {
     return '<a class="bp-card" href="' + esc(url) + '" target="_blank" rel="noopener"><b>' + esc(title || host(url)) + '</b>' +
@@ -58,8 +98,13 @@
   function inline(s, notes) {
     const codes = [];
     s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+    const tags = [];
+    s = s.replace(/<\/?[a-zA-Z][^<>]*>/g, (t) => { const c = cleanTag(t); if (!c) return t; tags.push(c); return '\u0001' + (tags.length - 1) + '\u0001'; });
     s = esc(s);
-    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g, (_, alt, src) => '<img src="' + esc(imgSrc(src)) + '" alt="' + alt + '" decoding="async">');
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g, (_, alt, src) => {
+      const o = imgOpts(alt.replace(/&amp;/g, '&'));
+      return '<img src="' + esc(imgSrc(src)) + '" alt="' + esc(o.alt) + '"' + (o.w ? ' style="width:' + o.w + '"' : '') + ' decoding="async">';
+    });
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => {
       if (/^\s*javascript:/i.test(u)) u = '#';
       const ext = /^https?:/.test(u);
@@ -72,6 +117,7 @@
     });
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>').replace(/~~([^~]+)~~/g, '<del>$1</del>');
     s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[+i]) + '</code>');
+    s = s.replace(/\u0001(\d+)\u0001/g, (_, i) => tags[+i]);
     return s;
   }
 
@@ -83,7 +129,7 @@
       const f = /^\[\^([^\]]+)\]:\s*(.*)$/.exec(l);
       if (f) notes.text[f[1]] = f[2]; else L.push(l);
     }
-    const isBlockStart = (l) => /^(#{1,4}\s|>\s?|```|[-*+]\s|\d+[.)]\s|---+\s*$|\||@\[card\])/.test(l) || /^!\[[^\]]*\]\([^)]+\)\s*$/.test(l) || /^https?:\/\/\S+\s*$/.test(l);
+    const isBlockStart = (l) => /^(#{1,4}\s|>\s?|```|[-*+]\s|\d+[.)]\s|---+\s*$|\||@\[card\])/.test(l) || HTML_BLOCK.test(l) || /^!\[[^\]]*\]\([^)]+\)\s*$/.test(l) || /^https?:\/\/\S+\s*$/.test(l);
     let i = 0;
     while (i < L.length) {
       const l = L[i];
@@ -109,10 +155,13 @@
         i++; continue;
       }
       if ((m = /^(https?:\/\/\S+)\s*$/.exec(l))) { out.push(card(m[1], '', '')); i++; continue; }
-      if ((m = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/.exec(l))) {
-        const cap = m[3] || m[1];
-        out.push('<figure><img src="' + esc(imgSrc(m[2])) + '" alt="' + esc(m[1]) + '" decoding="async">' + (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>');
-        i++; continue;
+      if ((m = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/.exec(l))) { out.push(figure(m[1], m[2], m[3])); i++; continue; }
+      if (HTML_BLOCK.test(l)) {
+        // HTML 段落（GitHub README 写法）：到空行为止，里面的 Markdown 照常生效
+        const buf = [];
+        while (i < L.length && L[i].trim()) buf.push(L[i++]);
+        out.push('<div class="bp-html">' + inline(buf.join('\n'), notes).replace(/\n/g, ' ') + '</div>');
+        continue;
       }
       if (/^>\s?/.test(l)) {
         const buf = [];
@@ -160,5 +209,5 @@
     const words = (t.replace(/[\u3400-\u9fff\uf900-\ufaff]/g, ' ').match(/[A-Za-z0-9]+/g) || []).length;
     return { chars: cjk + words, mins: Math.max(1, Math.round(cjk / 400 + words / 200)) };
   }
-  return { parseFront, stringifyFront, render, plain, count, imgSrc, esc };
+  return { parseFront, stringifyFront, render, plain, count, imgSrc, imgOpts, esc };
 });

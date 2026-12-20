@@ -168,6 +168,23 @@
     .cover { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 14px; }
     .cover-box { position: relative; width: 200px; aspect-ratio: 16 / 9; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--field) center/cover no-repeat; color: var(--faint); font-size: 12px; display: grid; place-items: center; cursor: crosshair; overflow: hidden; }
     .cover-box.has { border-style: solid; color: transparent; }
+    .imgdlg { width: min(520px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); color: var(--text); }
+    .imgdlg::backdrop { background: rgba(0,0,0,.55); }
+    .imgdlg form { display: grid; gap: 12px; padding: 18px 20px; }
+    .imgdlg h3 { margin: 0; font-size: 15px; font-weight: 600; }
+    .imgdlg label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+    .imgdlg label em { color: var(--faint); font-style: normal; }
+    .imgdlg input:not([type=range]) { height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--text); font-size: 13px; outline: none; }
+    .imgdlg input:focus { border-color: var(--red); }
+    .imgdlg input[type=range] { accent-color: var(--red); }
+    .img-row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; }
+    .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 7px; overflow: hidden; }
+    .seg button { width: 38px; height: 30px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .seg button.on { background: var(--red); color: #fff; }
+    .img-pv { display: flex; min-height: 120px; max-height: 260px; padding: 10px; overflow: hidden; border: 1px dashed var(--line-strong); border-radius: 8px; background: #2c2e2f; color: var(--faint); font-size: 12px; align-items: flex-start; justify-content: center; }
+    .img-pv.left { justify-content: flex-start; } .img-pv.right { justify-content: flex-end; }
+    .img-pv img { display: block; max-width: 100%; max-height: 238px; object-fit: contain; border-radius: 6px; }
+    .img-act { display: flex; justify-content: flex-end; gap: 8px; }
     .cover-url { width: 200px; height: 30px; margin: 0 0 6px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--text); font-size: 12px; outline: none; }
     .cover-url:focus { border-color: var(--red); }
     .cover-box i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--red); pointer-events: none; }
@@ -212,10 +229,23 @@
     </aside>
     <section class="main" id="main"></section>
   </div>
+  <dialog id="imgdlg" class="imgdlg">
+    <form method="dialog" id="imgform">
+      <h3 id="img-h">插入图片链接</h3>
+      <label>图片链接（图床地址）<input id="img-url" placeholder="https://…" spellcheck="false" autocomplete="off"></label>
+      <label>说明 <em>显示在图片下面，可不填</em><input id="img-cap" autocomplete="off"></label>
+      <div class="img-row">
+        <label>宽度 <em id="img-wv">原始大小</em><input type="range" id="img-w" min="0" max="100" step="5" value="0"></label>
+        <label>对齐<span class="seg" id="img-al"><button type="button" data-a="left">左</button><button type="button" data-a="" class="on">中</button><button type="button" data-a="right">右</button></span></label>
+      </div>
+      <div class="img-pv" id="img-pv"><span>填上链接后在这里预览</span></div>
+      <div class="img-act"><button class="btn sm" value="cancel" type="submit">取消</button><button class="btn sm primary" id="img-ok" value="ok" type="submit">插入</button></div>
+    </form>
+  </dialog>
   <input type="file" id="pick-img" accept="image/*" hidden>
   <input type="file" id="pick-cover" accept="image/*" hidden>
 
-  <script src="/assets/blog-md.js?v=1.0"></script>
+  <script src="/assets/blog-md.js?v=1.2"></script>
   <script>
   (() => {
     'use strict';
@@ -301,7 +331,7 @@
           '<textarea data-m="ai_summary" rows="4" placeholder="不填就不显示 AI 摘要">' + esc(m.ai_summary || '') + '</textarea></div></div>' +
         '<div class="ed" id="ed"><div class="tool">' +
           '<button data-t="h2" title="大标题">H2</button><button data-t="h3" title="小标题">H3</button><button data-t="b" title="粗体"><b>B</b></button><button data-t="i" title="斜体"><i>I</i></button><button data-t="code" title="行内代码">`代码`</button>' +
-          '<span class="sep"></span><button data-t="link" title="链接">链接</button><button data-t="card" title="链接卡片">卡片</button><button data-t="img" title="上传图片（也可以直接粘贴、拖进来）">图片</button><button data-t="imgurl" title="插入图床链接">图链</button>' +
+          '<span class="sep"></span><button data-t="link" title="链接">链接</button><button data-t="card" title="链接卡片">卡片</button><button data-t="img" title="上传图片（也可以直接粘贴、拖进来）">图片</button><button data-t="imgurl" title="插入图床链接，可调大小和对齐；光标放在已有图片那一行再点，就是修改它">图片链接</button>' +
           '<span class="sep"></span><button data-t="quote">引用</button><button data-t="ul">列表</button><button data-t="pre">代码块</button><button data-t="fn">脚注</button><button data-t="hr">分隔线</button>' +
           '<span class="r" id="wc"></span><button data-t="pv" title="显示 / 隐藏预览">预览</button></div>' +
           '<textarea id="body" spellcheck="false" placeholder="正文（Markdown）。图片可以直接拖进来或粘贴。">' + esc(cur.body) + '</textarea>' +
@@ -341,11 +371,29 @@
       const fixed = html.replace(/src="\/blog\/(img\/[^"]+)"/g, (_, p) => 'src="' + esc(imgUrl(p)) + '"');
       const m = cur.meta;
       const ai = m.ai_summary ? '<aside class="bp-ai"><p class="bp-ai-h"><em>✦</em>AI 摘要<small>' + esc(m.ai_model || '') + '</small></p><p>' + esc(m.ai_summary) + '</p></aside>' : '';
-      const y = f.contentWindow && f.contentDocument && f.contentDocument.scrollingElement ? f.contentDocument.scrollingElement.scrollTop : 0;
-      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="/assets/styles.css?v=3.2"><link rel="stylesheet" href="/assets/blog.css?v=1.2">' +
-        '<style>body{padding:0 22px 40px;background:#2c2e2f}.bp-article{max-width:none}h1{margin:18px 0 4px;color:#fff;font:600 26px/1.3 var(--font-sans)}.m{margin:0 0 18px;color:#9a9f9d;font:12px var(--font-mono)}</style></head>' +
-        '<body class="is-post"><h1>' + esc(m.title || '（无标题）') + '</h1><p class="m">He-TW · ' + esc(m.date || '') + ' · ' + esc(m.category || '') + '</p><article class="bp-article">' + ai + fixed + footnotes + '</article>' +
-        '<script>addEventListener("load",function(){document.scrollingElement.scrollTop=' + (y | 0) + '})<\/script></body></html>';
+      const head = '<h1>' + esc(m.title || '（无标题）') + '</h1><p class="m">He-TW · ' + esc(m.date || '') + ' · ' + esc(m.category || '') + '</p>';
+      const body = ai + fixed + footnotes;
+      // v9.3：预览只在第一次建一个页面，之后原地替换内容 —— 不再整页重载，滚动位置不会跳
+      const d = f.contentDocument;
+      const art = d && d.getElementById('pv-art');
+      if (art) {
+        if (art.innerHTML !== body) {
+          // 只替换变了的段落：没改的图片不会重新加载、高度不变，所以页面不会跳
+          const tpl = d.createElement('template'); tpl.innerHTML = body;
+          const nw = Array.from(tpl.content.childNodes), old = Array.from(art.childNodes);
+          for (let k = 0; k < Math.max(nw.length, old.length); k++) {
+            const a = old[k], b = nw[k];
+            if (!b) { a.remove(); continue; }
+            if (!a) { art.appendChild(b); continue; }
+            if (a.nodeType !== b.nodeType || (a.outerHTML || a.textContent) !== (b.outerHTML || b.textContent)) art.replaceChild(b, a);
+          }
+        }
+        const hd = d.getElementById('pv-head'); if (hd.innerHTML !== head) hd.innerHTML = head;
+        return;
+      }
+      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="/assets/styles.css?v=3.2"><link rel="stylesheet" href="/assets/blog.css?v=1.3">' +
+        '<style>html{overflow-anchor:auto}body{padding:0 22px 40px;background:#2c2e2f}.bp-article{max-width:none}h1{margin:18px 0 4px;color:#fff;font:600 26px/1.3 var(--font-sans)}.m{margin:0 0 18px;color:#9a9f9d;font:12px var(--font-mono)}</style></head>' +
+        '<body class="is-post"><div id="pv-head">' + head + '</div><article class="bp-article" id="pv-art">' + body + '</article></body></html>';
     }
 
     /* 封面：上传 + 点图选显示中心（cover_pos） */
@@ -410,14 +458,55 @@
         return block('@[card](' + u + ' "' + (t + (d ? ' | ' + d : '')).replace(/"/g, '“') + '")');
       }
       if (k === 'img') return $('pick-img').click();
-      if (k === 'imgurl') {
-        const u = (prompt('图片链接（图床地址）', 'https://') || '').trim();
-        if (!/^https?:\/\/\S+$/.test(u)) return;
-        const cap = (prompt('图片说明（可不填）', '') || '').replace(/"/g, '“');
-        return block('![' + cap + '](' + u + (cap ? ' "' + cap + '"' : '') + ')');
-      }
+      if (k === 'imgurl') return openImg();
       if (k === 'pv') { $('ed').classList.toggle('solo'); return; }
     }
+    /* 图片链接对话框：![说明|宽度|对齐](链接 "说明")；宽度 0 = 原始大小，其余是占正文宽度的百分比 */
+    const IMG_LINE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/;
+    let imgEdit = null, imgAl = '';
+    function lineAt(ta) {
+      const v = ta.value, p = ta.selectionStart;
+      const a = v.lastIndexOf('\n', p - 1) + 1; let b = v.indexOf('\n', p); if (b < 0) b = v.length;
+      return { a, b, text: v.slice(a, b) };
+    }
+    function imgPv() {
+      const u = $('img-url').value.trim(), w = +$('img-w').value;
+      $('img-wv').textContent = w ? w + '%' : '原始大小';
+      const pv = $('img-pv'); pv.className = 'img-pv' + (imgAl ? ' ' + imgAl : '');
+      if (!/^(https?:\/\/|\/|img\/)\S+$/.test(u)) { pv.innerHTML = '<span>填上链接后在这里预览</span>'; return; }
+      let im = pv.querySelector('img');
+      if (!im) { pv.innerHTML = ''; im = document.createElement('img'); im.onerror = () => { pv.innerHTML = '<span>图片打不开，检查一下链接</span>'; }; pv.appendChild(im); }
+      const src = u.startsWith('img/') ? imgUrl(u) : u;
+      if (im.getAttribute('src') !== src) im.src = src;
+      im.style.width = w ? w + '%' : '';
+    }
+    function openImg() {
+      const ta = $('body'); const ln = lineAt(ta); const m = IMG_LINE.exec(ln.text);
+      imgEdit = m ? ln : null;
+      let alt = '', url = '', cap = '';
+      if (m) { const o = BlogMD.imgOpts ? BlogMD.imgOpts(m[1]) : { alt: m[1], w: '', al: '' }; alt = o.alt; url = m[2]; cap = m[3] || ''; imgAl = o.al === 'center' ? '' : o.al; $('img-w').value = /%$/.test(o.w) ? parseInt(o.w, 10) : 0; }
+      else { imgAl = ''; $('img-w').value = 0; const sel = selText().trim(); url = /^https?:\/\/\S+$/.test(sel) ? sel : ''; }
+      $('img-url').value = url; $('img-cap').value = cap || alt;
+      $('img-h').textContent = m ? '修改图片' : '插入图片链接'; $('img-ok').textContent = m ? '更新' : '插入';
+      document.querySelectorAll('#img-al button').forEach((b) => b.classList.toggle('on', b.dataset.a === imgAl));
+      imgPv(); $('imgdlg').showModal(); setTimeout(() => (url ? $('img-cap') : $('img-url')).focus(), 0);
+    }
+    $('img-url').addEventListener('input', imgPv);
+    $('img-w').addEventListener('input', imgPv);
+    $('img-al').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; imgAl = b.dataset.a; document.querySelectorAll('#img-al button').forEach((x) => x.classList.toggle('on', x === b)); imgPv(); });
+    $('imgdlg').addEventListener('close', () => {
+      if ($('imgdlg').returnValue !== 'ok') return;
+      const u = $('img-url').value.trim();
+      if (!/^(https?:\/\/|\/|img\/)\S+$/.test(u)) { setStatus('图片链接要以 https:// 开头', 'err'); return; }
+      const cap = $('img-cap').value.trim().replace(/[\]|"]/g, ' ');
+      const w = +$('img-w').value;
+      const md = '![' + cap + (w ? '|' + w + '%' : '') + (imgAl ? '|' + imgAl : '') + '](' + u + (cap ? ' "' + cap + '"' : '') + ')';
+      const ta = $('body');
+      if (imgEdit) { ta.setRangeText(md, imgEdit.a, imgEdit.b, 'end'); ta.focus(); cur.body = ta.value; mark(); schedulePv(); count(); }
+      else block(md);
+      setStatus(imgEdit ? '图片已更新' : '已插入图片', 'ok');
+    });
+
     const selText = () => { const ta = $('body'); return ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : ''; };
 
     /* 图片：浏览器里先压成 webp（最长边 1600），再上传到仓库 content/posts/img/ */

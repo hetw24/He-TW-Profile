@@ -475,3 +475,14 @@ Home/
 ## 33. 删除后台 AI 生成（2026-12-20，Home-v9.2，sw v44）
 - 用户：接了 MCP 后 AI 能自己填摘要，后台的 AI 生成没用了 → 删掉。后台 AI 摘要只剩文本框（手写 / MCP 填）；删了本机接口、模型选择、localStorage hk-blog-ai、/api/blog/summary、Worker AI_* 变量、本地后台 ai.local.json、本机AI转发.py/.bat。
 - MCP save_draft 新增 ai_model；blog_guide 要求每篇填 ai_summary + ai_model。文章页 AI 摘要显示不变。
+
+## 34. 图片大小 / HTML 子集 / 预览不跳（2026-12-20，Home-v9.3，blog-md v1.2、blog.css v1.3、sw v45）
+- 图片语法：`![说明|40%|right](地址 "说明")`（宽度 300 或 40%，对齐 left/center/right，也认 左/中/右）→ figure.bp-fig-left/right + img style width。行内图片同样支持宽度。
+- 安全 HTML 子集（GitHub README 写法）：div/p/span/img/br/center/sub/sup/kbd/details/summary/b/i/u/s/small/mark/a/figure/figcaption；属性只留 align、width/height（数字或%）、img src（http(s) / / / img/）、a href（http(s) / # mailto，外链加 target）、alt/title、details open；其它标签原样转义，script/on* 全去掉。以 <div|p|center|details|summary|figure|img 开头的段落按 HTML 块处理（包在 .bp-html 里，里面 Markdown 照常）。
+- 后台「图片链接」对话框：链接、说明、宽度滑块（0=原始，5% 步进）、对齐分段按钮、实时预览；光标在已有图片行时点它 = 修改该行。
+- 预览：iframe 只建一次，之后按顶层节点比对只替换变了的块（不再 srcdoc 整页重载），滚动位置不动、图片不重载。用户要求预览不要自动滚动、自己浏览。
+
+## 35. 从 Rin 博客迁移（2026-12-20，Home-v9.4，sw v46）
+- 用户旧博客 rin.hetw24.dpdns.org（openRin/Rin，后台没有备份导出）。用公开接口 /api/feed?page=1（列表）+ /api/feed/<id>（content 为 Markdown）抓取 7 篇公开文章：cf、tool、openlist、nezha、xserver、game、spotify。
+- 转换：文件名 日期-alias.md；category 统一「折腾」，tags = Rin 的 hashtags，summary 保留；正文第一张图（Rin 头图）→ cover；cf-rin.hetw24.dpdns.org/api/blob 图片下载转 webp（最长边 2000）存 content/posts/img/rin-<slug>-<hash>.webp；去掉与标题重复的开头 # 标题；外部图床（g.blfrp.cn）链接保留。
+- 删除 6 篇示例文章 + desk-example.webp（备份在 /workspace/work/removed/sample-posts/）。用户仓库里若已有这 6 个文件需手动删。
