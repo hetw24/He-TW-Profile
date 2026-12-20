@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+.dev.vars
+__pycache__/
+*.tmp
+.DS_Store
+Thumbs.db
+.blog-drafts/
+ai.local.json
+# 博客：部署时自动生成（scripts/build-blog.mjs），不需要提交
+sample-v3/blog/
+sample-v3/assets/blog-data.js

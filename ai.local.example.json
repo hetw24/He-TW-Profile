@@ -1,0 +1,9 @@
+{
+  "_说明": "本地后台的 AI 摘要配置。复制本文件为 ai.local.json（不会提交到 GitHub、不会上传 Cloudflare）。url 可以只填 http://127.0.0.1:端口，默认按 OpenAI 格式（/v1/chat/completions）；你的接口是 Anthropic 格式就把 format 改成 anthropic。model 留空 = 自动用接口 /v1/models 返回的第一个。apiKey 本地接口不需要可留空。label 是文章里显示的模型名。",
+  "url": "http://127.0.0.1:7863",
+  "format": "openai",
+  "apiKey": "",
+  "model": "",
+  "label": "WorkBuddy",
+  "timeout": 90
+}

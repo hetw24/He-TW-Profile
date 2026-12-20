@@ -587,6 +587,7 @@
       } catch (e) { offline(); }
     })();
     function offline() {
+      if (!/^(127\.|localhost$|\[::1\]$)/.test(location.hostname) && location.protocol !== 'file:') { setStatus('后台接口没响应', 'err'); app.innerHTML = '<div class="offline"><b>线上后台接口没有响应。</b><br>网站的页面是好的，但 Cloudflare 上的 Worker（登录、保存、博客发布都靠它）没有运行，所以 <code>/api</code> 返回 404。<br>到 Cloudflare → Workers &amp; Pages 看这个域名绑定的项目：要是 <b>Worker</b>（部署命令 <code>npx wrangler deploy</code>），不能是 Pages；再看最近一次部署日志有没有报错。</div>'; return; }
       setStatus('未连接本地后台', 'err');
       app.innerHTML = '<div class="offline"><b>设置页需要用「本地后台」打开。</b><br>双击网站文件夹里的 <code>本地后台.bat</code>（或运行 <code>python 本地后台.py</code>），' +
         '然后打开 <code>http://127.0.0.1:8001/admin/contact/</code>。</div>';

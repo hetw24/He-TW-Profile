@@ -1,0 +1,12 @@
+{
+  "name": "he-tw-home",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-blog.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.45.0"
+  }
+}

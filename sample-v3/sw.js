@@ -6,13 +6,51 @@
    - 内容数据（contact-data.js / works-data.js）优先拿最新的，断网时用本地那份
    - 其它文件：先用本地的（秒开），同时在后台悄悄更新，下次打开就是新版
    改了网站后不用管这里；想让所有访客立刻丢掉旧缓存，把 VERSION 加一即可。 */
-const VERSION = 'v42';
+const VERSION = 'v43';
 const CACHE = 'he-tw-' + VERSION;
 const PAGES = ['/'];   // v2：整站只有一个页面
 // v3：设置页的页面框架也预存（只是界面代码，公开仓库里本来就有；资料读写都走 /api，仍然要密码）。
 // 没登录时这两个地址会被跳到密码页，那就先不存，登录后打开一次或回到首页时再补存。
 const ADMIN = ['/admin/login/', '/admin/', '/admin/contact/', '/admin/nav/', '/admin/blog/', '/assets/icons-lib.json'];
 const DATA = /\/assets\/(contact|works|nav|blog)-data\.js$/;   // v38：博客文章列表也优先拿最新的
+
+/* v43：博客文章页也预存（点进去秒开）。blog-data.js 里每篇带页面指纹 h，变了才重新下载那一篇 */
+const BLOG_INDEX = '/__blog-index';
+async function warmBlog(cache, dataText) {
+  let posts = [];
+  try { posts = JSON.parse(dataText.slice(dataText.indexOf('{'), dataText.lastIndexOf('}') + 1)).posts || []; } catch (e) { return; }
+  const origin = self.location.origin;
+  let old = {};
+  try { const r = await cache.match(origin + BLOG_INDEX); if (r) old = await r.json(); } catch (e) { /* ignore */ }
+  const now = {};
+  const extra = new Set();
+  await Promise.all(posts.map(async (p) => {
+    if (!/^[a-z0-9-]+$/.test(p.slug || '')) return;
+    const href = origin + '/blog/' + p.slug + '/';
+    now[p.slug] = p.h || '';
+    if (p.cover && p.cover.startsWith('/')) extra.add(origin + p.cover);
+    const have = await cache.match(href);
+    if (have && old[p.slug] === now[p.slug]) return;
+    try {
+      const res = await fetch(href, { cache: 'no-cache' });
+      if (!res.ok || res.redirected) return;
+      await cache.put(href, res.clone());
+      const html = await res.text();
+      for (const m of html.matchAll(/\s(?:src|href)="(\/(?:assets|blog\/img)\/[^"#]+)"/g)) extra.add(origin + m[1]);
+    } catch (e) { /* ignore */ }
+  }));
+  await Promise.all([...extra].map(async (href) => {
+    try {
+      const u = new URL(href);
+      if (skip(u) || (await cache.match(href))) return;
+      const res = await fetch(href);
+      if (res.ok && !res.redirected) await cache.put(href, res);
+    } catch (e) { /* ignore */ }
+  }));
+  // 删掉已下线的文章
+  for (const slug of Object.keys(old)) if (!(slug in now)) await cache.delete(origin + '/blog/' + slug + '/');
+  await cache.put(origin + BLOG_INDEX, new Response(JSON.stringify(now), { headers: { 'Content-Type': 'application/json' } }));
+}
 
 const skip = (url) =>
   url.origin !== self.location.origin ||
@@ -74,6 +112,8 @@ self.addEventListener('install', (event) => {
       }
     }
     await Promise.all([...more].map(grab));
+    const bd = texts.find(([h]) => /\/assets\/blog-data\.js$/.test(new URL(h).pathname));
+    if (bd) await warmBlog(cache, bd[1]);
     await Promise.all(ADMIN.map((p) => grab(new URL(p, self.location.origin).href)));
     await self.skipWaiting();
   })());
@@ -117,11 +157,30 @@ self.addEventListener('fetch', (event) => {
           fetch(req, { cache: 'no-cache' }),
           new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2000)),
         ]);
-        if (res.ok) cache.put(req, res.clone());
+        if (res.ok) {
+          cache.put(req, res.clone());
+          if (url.pathname.endsWith('/blog-data.js')) event.waitUntil(res.clone().text().then((t) => warmBlog(cache, t)));
+        }
         return res;
       } catch (e) {
         return (await cache.match(req, { ignoreSearch: true })) || fetch(req);
       }
+    })());
+    return;
+  }
+
+  // 博客文章页（v43）：本地有就秒开，同时后台确认一下有没有新版
+  if (req.mode === 'navigate' && /^\/blog\/[a-z0-9-]+\/$/.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const key = url.origin + url.pathname;
+      const hit = await cache.match(key);
+      const update = fetch(req, { cache: 'no-cache' }).then((res) => {
+        if (res.ok && !res.redirected) cache.put(key, res.clone());
+        return res;
+      }).catch(() => null);
+      if (hit) { event.waitUntil(update); return hit; }
+      return (await update) || fetch(req);
     })());
     return;
   }
