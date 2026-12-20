@@ -470,3 +470,4 @@ Home/
 - sw.js：安装时和每次拿到新 blog-data.js 时调用 warmBlog()：把所有 /blog/<slug>/ 页面、封面、页面里的 /assets 与 /blog/img 文件存进缓存；记录在缓存键 /__blog-index（slug→h），h 变了才重新下载那一篇，下线的文章删除。文章页导航 = 本地优先 + 后台更新。已测：首页打开后 1 秒内 6 篇全部预存，断网点文章 0.06 秒打开。
 - 后台四个页面：在线上（非 127.0.0.1 / localhost）读不到 /api 时，不再提示「用本地后台打开」，改为说明 Worker 没运行（检查是否部署成 Pages、看部署日志）。
 - 2026-12-20 14:25 检查线上：sw v42 已上线，但 /api/*、/mcp、POST /api/login 全部 404 空响应、/admin/ 不跳登录 → 只部署了静态文件，Worker 没运行。
+- 2026-12-20 14:33 部署报错：KV he-tw-home-content 已存在未绑定 → wrangler.jsonc 写入 id ed63de85583b4cf49d8209b84085378e（用户此前不想写 id，已说明 ID 非机密）。
