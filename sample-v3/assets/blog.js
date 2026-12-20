@@ -1,4 +1,4 @@
-/* blog.js v1.1 · v1.1 电脑端时间轴滚到哪篇，左边大图就换成哪篇，红点跟着走；博客栏目（#blog）：最新一篇大图 + 年 / 月时间轴；分类筛选、搜索
+/* blog.js v1.3 · v1.3 时间轴去掉滚动条，滚轮一次只换一篇；v1.1 左边大图、红点跟随当前文章；博客栏目（#blog）：最新一篇大图 + 年 / 月时间轴；分类筛选、搜索
    数据来自 blog-data.js（部署时由 scripts/build-blog.mjs 从 content/posts/*.md 生成）；点文章 = 整页打开 /blog/文章名/ */
 (() => {
   'use strict';
@@ -75,6 +75,7 @@
       (f.tags || []).map((x) => '<span class="bl-tag">' + esc(x) + '</span>').join('') +
       '<span>' + f.date + ' · ' + f.mins + ' 分钟</span><span class="bl-more">阅读全文 →</span></div></a>';
     tl.querySelectorAll('.bl-e.is-on').forEach((x) => x.classList.remove('is-on'));
+    queueMicrotask(setEdge);
     const e = tl.querySelector('.bl-e[data-i="' + i + '"]');
     if (e) {
       e.classList.add('is-on');
@@ -82,25 +83,41 @@
       const y = e.closest('.bl-yr'); if (y) y.classList.add('is-cur');
     }
   }
-  // 时间轴自己能滚动时（电脑端一屏）：一条「阅读线」随滚动从顶部移到底部，离它最近的那篇就是当前文章
-  let tick = false;
-  function onTlScroll() {
-    tick = false;
-    const max = tl.scrollHeight - tl.clientHeight;
-    if (max <= 2) return;
-    const r = tl.getBoundingClientRect();
-    const line = r.top + 30 + (r.height - 60) * (tl.scrollTop / max);
-    let best = -1, bd = Infinity;
-    tl.querySelectorAll('.bl-e').forEach((e) => {
-      if (e.closest('[hidden]')) return;
-      const b = e.getBoundingClientRect();
-      const d = Math.abs(b.top + b.height / 2 - line);
-      if (d < bd) { bd = d; best = +e.dataset.i; }
-    });
-    if (best >= 0) pick(best);
+  // 电脑端一屏：时间轴没有滚动条，滚轮一下 = 换一篇（左边大图和红点跟着走）；到第一篇 / 最后一篇再滚 = 交给 app.js 切栏目
+  const desk = () => matchMedia('(min-width: 981px)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ents = () => [...tl.querySelectorAll('.bl-e')].filter((e) => !e.closest('.bl-yr[hidden]'));
+  function setEdge() {
+    const es = ents(), k = es.findIndex((e) => +e.dataset.i === active);
+    const more = !!document.getElementById('bl-older');
+    tl.dataset.up = k > 0 ? '1' : ''; tl.dataset.down = (k >= 0 && k < es.length - 1) || more ? '1' : '';
   }
-  tl.addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(onTlScroll); } }, { passive: true });
-  render();
+  function step(dir) {
+    let es = ents(), k = es.findIndex((e) => +e.dataset.i === active) + dir;
+    if (k >= es.length && document.getElementById('bl-older')) { const a = active; showAll = true; render(); pick(a); es = ents(); k = es.findIndex((e) => +e.dataset.i === a) + 1; }
+    if (k < 0 || k >= es.length) return false;
+    const e = es[k];
+    pick(+e.dataset.i);
+    const r = tl.getBoundingClientRect(), b = e.getBoundingClientRect();
+    tl.scrollTo({ top: tl.scrollTop + (b.top - r.top) - (tl.clientHeight - b.height) / 2, behavior: reduce ? 'auto' : 'smooth' });
+    return true;
+  }
+  let lockUntil = 0, quietT = 0, locked = false;
+  tl.addEventListener('wheel', (e) => {
+    if (!desk() || e.ctrlKey) return;
+    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!d) return;
+    const dir = d > 0 ? 1 : -1;
+    const k = ents().findIndex((x) => +x.dataset.i === active);
+    const can = dir > 0 ? tl.dataset.down === '1' : tl.dataset.up === '1';
+    if (!can && !locked) return;               // 到头了：不拦，让 app.js 切栏目
+    e.preventDefault();
+    // 一次滚动（含触控板惯性）只换一篇：换完后等滚轮停 160ms 才接受下一次
+    clearTimeout(quietT); quietT = setTimeout(() => { locked = false; }, 160);
+    if (locked || performance.now() < lockUntil) return;
+    if (k >= -1 && step(dir)) { locked = true; lockUntil = performance.now() + 120; }
+  }, { passive: false });
+  render();  render();
 
   // 键盘：在博客栏目按 / 聚焦搜索
   document.addEventListener('keydown', (e) => {

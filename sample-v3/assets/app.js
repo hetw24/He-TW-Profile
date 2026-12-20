@@ -1,4 +1,4 @@
-/* app.js v2.0 · v2.0 小区域内部滚动（博客时间轴）没到头时不切栏目；v1.9 加栏目「博客」#blog（介绍/导航/博客/兴趣/作品/联系）； v1.8 导航移到兴趣前面（介绍/导航/兴趣/作品/联系）；v1.7 加栏目「导航」#nav · 单页（v1.1 顶栏滚动后实色底 body.hk-scrolled；v1.4 触屏在栏目顶 / 底「再拉一下」切栏目，页面跟手）
+/* app.js v2.1 · v2.1 博客时间轴按篇切换；v2.0 小区域内部滚动（博客时间轴）没到头时不切栏目；v1.9 加栏目「博客」#blog（介绍/导航/博客/兴趣/作品/联系）； v1.8 导航移到兴趣前面（介绍/导航/兴趣/作品/联系）；v1.7 加栏目「导航」#nav · 单页（v1.1 顶栏滚动后实色底 body.hk-scrolled；v1.4 触屏在栏目顶 / 底「再拉一下」切栏目，页面跟手）
    整个网站只有这一个页面：介绍 / 兴趣 / 作品 / 联系 四个栏目都在里面，切换时不重新打开网页。
    1. 开场 loading：把除红莲动态（Live2D / Spine）以外的图片全部下载并解码完，再进入
    2. 栏目切换：点导航、或在栏目顶 / 底继续滑动；地址栏只改 #gallery / #works / #links，浏览器前进后退可用
@@ -84,6 +84,8 @@
   // v2.0：鼠标在能滚动的小区域里（如博客时间轴）且它还没滚到头，就让它自己滚，不算「切栏目」
   function innerScroll(el, dir) {
     for (; el && el !== body && el !== document.documentElement; el = el.parentElement) {
+      // 博客时间轴：一次换一篇，由 blog.js 标出还能不能往上 / 下换
+      if (el.id === 'bl-tl' && 'up' in el.dataset && getComputedStyle(el).overflowY !== 'visible') { if (dir > 0 ? el.dataset.down === '1' : el.dataset.up === '1') return true; continue; }
       if (el.scrollHeight <= el.clientHeight + 1) continue;
       const oy = getComputedStyle(el).overflowY;
       if (oy !== 'auto' && oy !== 'scroll') continue;

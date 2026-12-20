@@ -506,3 +506,7 @@ Home/
 - MCP 新增 publish_drafts（ids 可省 = 全部）。
 - 封面「显示范围」对话框：21:9 大图 + 16:9 小图实时预览，拖动选位置、滚轮 / 滑块放大 100–300%（裁白边），存 cover_pos + cover_zoom；文章页大图、列表大图和时间轴缩略图都按 object-position + scale(transform-origin 同点) 显示（列表图片外包 .bl-cw 裁切）。
 - 已测：mock GitHub 下 3 份草稿一起发布 = 1 次 commit（含待提交图片），跳过没地址的；本地临时仓库一起发布 3 篇 = 1 个提交并推送；裁切后 hero 样式正确。
+
+## 40. 时间轴逐篇切换 + 后台改回整页滚动（2026-12-20，Home-v9.9，blog.js v1.3、app.js v2.1、blog.css v1.6、sw v51）
+- 时间轴（电脑端）不显示滚动条（overflow hidden），滚轮一次只换一篇：blog.js 拦截 #bl-tl 的 wheel，换篇后等滚轮停 160ms 才接受下一次（触控板惯性只算一次），把当前篇平滑滚到中间；blog.js 用 data-up/down 标出能否继续换，app.js innerScroll 读这两个标记，到第一 / 最后一篇再滚才切栏目。注意 ents() 只排除 .bl-yr[hidden]（栏目 main 初始 hidden）。
+- 后台：用户先说改回整页滚动，随后又说「后台不用改了」→ 保持 §36 的一屏布局 +「收起信息」（窗口矮时默认收起，点「展开信息」能看到 AI 摘要等）。

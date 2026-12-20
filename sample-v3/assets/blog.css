@@ -219,10 +219,9 @@ body.is-post.hk-scrolled .site-header { background-color: rgba(36, 38, 39, .97);
   body.is-blog .bl-grid { flex: 1 1 auto; min-height: 0; align-items: stretch; margin-top: clamp(16px, 3vh, 36px); }
   body.is-blog .bl-grid > div { min-height: 0; }
   body.is-blog .bl-grid > div:last-child { display: flex; flex-direction: column; }
-  body.is-blog #bl-tl { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-width: thin; scrollbar-color: rgba(240,240,238,.18) transparent;
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
-  body.is-blog #bl-tl::-webkit-scrollbar { width: 6px; }
-  body.is-blog #bl-tl::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(240,240,238,.18); }
+  body.is-blog #bl-tl { flex: 1 1 auto; min-height: 0; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 28px), transparent); }
+  body.is-blog #bl-tl::-webkit-scrollbar { display: none; }
   body.is-blog #bl-feat { display: flex; flex-direction: column; overflow: hidden; }
   body.is-blog .bl-feat-img, body.is-blog #bl-feat .bl-ph { aspect-ratio: auto; height: clamp(160px, calc(100svh - 520px), 360px); }
   body.is-blog .bl-feat p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
