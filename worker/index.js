@@ -9,7 +9,7 @@
  *   5. 导航页（v1.0）：GET /api/nowplaying（Spotify 实时卡片 uid 优先，ListenBrainz 兜底，都不需要 Key）、GET /api/status（链接运行情况）；
  *      定时任务（wrangler.jsonc 里 triggers.crons，每 30 分钟）检测导航页的链接，最近 30 天存 KV（status）
  *   7. /mcp：博客 MCP 入口（worker/mcp.js），AI 客户端用 MCP_TOKEN 读写草稿、发布
- *   6. 博客后台（v1.0）：/api/blog/*，见 worker/blog.js（文章存 GitHub，草稿存 KV，AI 摘要用通用接口 AI_URL）
+ *   6. 博客后台（v1.0）：/api/blog/*，见 worker/blog.js（文章存 GitHub，草稿存 KV；AI 摘要不再在后台生成，由 MCP 或手写）
  *
  * 没有 R2 / D1 / 数据库；KV 免费额度对个人网站足够（读 10 万次/天，写 1000 次/天）。
  */

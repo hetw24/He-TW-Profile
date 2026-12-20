@@ -471,3 +471,7 @@ Home/
 - 后台四个页面：在线上（非 127.0.0.1 / localhost）读不到 /api 时，不再提示「用本地后台打开」，改为说明 Worker 没运行（检查是否部署成 Pages、看部署日志）。
 - 2026-12-20 14:25 检查线上：sw v42 已上线，但 /api/*、/mcp、POST /api/login 全部 404 空响应、/admin/ 不跳登录 → 只部署了静态文件，Worker 没运行。
 - 2026-12-20 14:33 部署报错：KV he-tw-home-content 已存在未绑定 → wrangler.jsonc 写入 id ed63de85583b4cf49d8209b84085378e（用户此前不想写 id，已说明 ID 非机密）。
+
+## 33. 删除后台 AI 生成（2026-12-20，Home-v9.2，sw v44）
+- 用户：接了 MCP 后 AI 能自己填摘要，后台的 AI 生成没用了 → 删掉。后台 AI 摘要只剩文本框（手写 / MCP 填）；删了本机接口、模型选择、localStorage hk-blog-ai、/api/blog/summary、Worker AI_* 变量、本地后台 ai.local.json、本机AI转发.py/.bat。
+- MCP save_draft 新增 ai_model；blog_guide 要求每篇填 ai_summary + ai_model。文章页 AI 摘要显示不变。

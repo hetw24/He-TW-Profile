@@ -478,8 +478,7 @@ def blog_git(msg, paths):
 
 def blog_get(route, q):
     if route == "config":
-        cfg = ai_config()
-        return 200, {"github": False, "local": True, "ai": bool(cfg), "model": (cfg.get("label") or cfg.get("model")) if cfg else "", "raw": "", "repo": ""}
+        return 200, {"github": False, "local": True, "raw": "", "repo": ""}
     if route == "posts":
         out = []
         if os.path.isdir(POSTS):
@@ -586,111 +585,7 @@ def blog_post(route, b):
         with open(os.path.join(ROOT, "blog", "img", name), "wb") as fh:
             fh.write(base64.b64decode(data))
         return 200, {"ok": True, "path": "img/" + name}
-    if route == "summary":
-        cfg = ai_config()
-        if not cfg:
-            return 400, {"error": "还没配置 AI：在网站文件夹里把 ai.local.example.json 复制成 ai.local.json 填好"}
-        try:
-            text = ai_call(cfg, "标题：" + str(b.get("title", "")) + "\n\n" + str(b.get("content", ""))[:12000])
-        except Exception as e:  # noqa
-            return 502, {"error": "AI 生成失败：%s" % e}
-        text = re.sub(r"<think>[\s\S]*?</think>", "", text).strip().strip('"“”「」')
-        if not text:
-            return 502, {"error": "AI 没有返回内容，再试一次"}
-        return 200, {"summary": re.sub(r"\s*\n+\s*", " ", text), "model": cfg.get("label") or cfg["model"]}
     return 404, {"error": "not found"}
-
-
-AI_PROMPT = "你是博客编辑。用简体中文为文章写一段 80～140 字的摘要：客观概括文章讲了什么、结论是什么，不加标题、不分点、不用 Markdown。只输出摘要本身。"
-
-
-def ai_config():
-    """AI 摘要用哪个模型：读网站文件夹里的 ai.local.json（不提交、不上传）。任何 OpenAI / Anthropic 兼容接口都行。"""
-    p = os.path.join(HOME, "ai.local.json")
-    if os.path.exists(p):
-        try:
-            with open(p, encoding="utf-8") as f:
-                c = json.load(f)
-            if c.get("url"):
-                u = c["url"].strip().rstrip("/")
-                if not re.search(r"/(chat/completions|messages)$", u):
-                    u += ("" if u.endswith("/v1") else "/v1") + ("/messages" if c.get("format") == "anthropic" else "/chat/completions")
-                c["url"] = u
-                if not c.get("model"):
-                    c["model"] = ai_first_model(u, c.get("apiKey") or "")
-                return c
-        except Exception:
-            pass
-    return None
-
-
-def _open(req, timeout):
-    """本机地址不走系统代理（开着 Clash 等代理时 127.0.0.1 也可能被转发出去导致 403）。"""
-    import urllib.request
-    host = re.sub(r"^https?://([^/:]+).*$", r"\1", req.full_url)
-    if host in ("127.0.0.1", "localhost", "::1"):
-        return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout)
-    return urllib.request.urlopen(req, timeout=timeout)
-
-
-def ai_first_model(url, key):
-    """model 没填：问接口 /v1/models，用第一个。"""
-    import urllib.request
-    try:
-        base = re.sub(r"/(chat/completions|messages)$", "", url)
-        req = urllib.request.Request(base + "/models", headers={"Authorization": "Bearer " + key} if key else {})
-        j = json.loads(_open(req, 8).read().decode("utf-8"))
-        data = j.get("data") or j.get("models") or []
-        if data:
-            return data[0].get("id") or data[0].get("name") or ""
-    except Exception:
-        pass
-    return ""
-
-
-def ai_call(cfg, user_text):
-    """支持两种接口格式：地址里有 /messages 当 Anthropic，否则当 OpenAI chat/completions；也兼容只返回流式（SSE）的本地代理。"""
-    import urllib.request
-    url = cfg["url"]
-    anth = cfg.get("format") == "anthropic" or "/messages" in url
-    headers = {"Content-Type": "application/json"}
-    key = cfg.get("apiKey") or ""
-    if anth:
-        body = {"model": cfg["model"], "max_tokens": 600, "system": AI_PROMPT, "messages": [{"role": "user", "content": user_text}]}
-        headers["anthropic-version"] = "2023-06-01"
-        if key:
-            headers["x-api-key"] = key
-            headers["Authorization"] = "Bearer " + key
-    else:
-        body = {"model": cfg["model"], "max_tokens": 600, "temperature": 0.4, "messages": [{"role": "system", "content": AI_PROMPT}, {"role": "user", "content": user_text}]}
-        if key:
-            headers["Authorization"] = "Bearer " + key
-    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
-    raw = _open(req, int(cfg.get("timeout", 90))).read().decode("utf-8", "ignore")
-    if raw.lstrip().startswith("data:") or "\ndata:" in raw or raw.lstrip().startswith("event:"):
-        out = []
-        for line in raw.splitlines():
-            line = line.strip()
-            if not line.startswith("data:"):
-                continue
-            d = line[5:].strip()
-            if d == "[DONE]":
-                break
-            try:
-                j = json.loads(d)
-            except Exception:
-                continue
-            if anth:
-                if j.get("type") == "content_block_delta" and j.get("delta", {}).get("type") == "text_delta":
-                    out.append(j["delta"].get("text", ""))
-            else:
-                for ch in j.get("choices") or []:
-                    out.append((ch.get("delta") or {}).get("content") or "")
-        return "".join(out)
-    j = json.loads(raw)
-    if anth:
-        return "".join(c.get("text", "") for c in j.get("content", []) if c.get("type") == "text")
-    return j["choices"][0]["message"].get("content") or ""
 
 
 def _atomic(path, text):

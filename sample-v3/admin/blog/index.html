@@ -171,14 +171,6 @@
     .cover-url { width: 200px; height: 30px; margin: 0 0 6px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--text); font-size: 12px; outline: none; }
     .cover-url:focus { border-color: var(--red); }
     .cover-box i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--red); pointer-events: none; }
-    .ai-box { position: relative; }
-    .ai-row { display: grid; grid-template-columns: auto minmax(130px, 1fr) auto minmax(150px, 1.2fr) 110px auto; gap: 6px; align-items: center; }
-    .ai-row select, .ai-row input { height: 30px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--text); font-size: 12px; outline: none; }
-    .ai-row input:focus, .ai-row select:focus { border-color: var(--red); }
-    .ai-row .btn.icon { width: 30px; height: 30px; }
-    .ai-msg { min-height: 16px; margin: 0; color: var(--faint); font-size: 11px; line-height: 1.6; }
-    .ai-msg.err { color: #ff8a93; }
-    .ai-src-server .ai-row { grid-template-columns: auto 1fr auto; } .ai-src-server #ai-model, .ai-src-server #ai-ref, .ai-src-server #ai-base, .ai-src-server #ai-key { display: none; }
     .ed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin-top: 6px; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; background: var(--field); }
     .ed.solo { grid-template-columns: 1fr; }
     .ed.solo iframe { display: none; }
@@ -236,10 +228,6 @@
     let cur = null;            // 正在编辑：{ meta, body, file, sha, draftId }
     let dirty = false;
     const blobs = {};          // 刚上传、还没部署的图片：img/xx.webp → 本地预览地址
-    // AI 设置只存在这台电脑的浏览器里（localStorage）：本机接口地址、Key、选的模型
-    const AI_KEY = 'hk-blog-ai';
-    const aiSet = Object.assign({ src: 'local', base: 'http://127.0.0.1:7863/v1', key: '', model: '', models: [] }, (() => { try { return JSON.parse(localStorage.getItem(AI_KEY) || '{}'); } catch (e) { return {}; } })());
-    const saveAi = () => { try { localStorage.setItem(AI_KEY, JSON.stringify(aiSet)); } catch (e) { /* ignore */ } };
 
     async function api(path, opt) {
       const r = await fetch('/api/blog/' + path, Object.assign({ cache: 'no-store' }, opt || {}));
@@ -309,14 +297,8 @@
         '<div class="cover"><div><div class="field"><label>封面 <em>点图选显示中心</em></label><div class="cover-box" id="cover-box">点下面按钮上传</div></div>' +
           '<input class="cover-url" id="cover-url" value="' + esc(/^https?:/.test(m.cover || '') ? m.cover : '') + '" placeholder="粘贴图床链接 https://…" spellcheck="false">' +
           '<div class="inline"><button class="btn sm" id="cover-up" type="button">上传图片</button><button class="btn sm danger" id="cover-del" type="button">去掉</button></div></div>' +
-          '<div class="ai-box field"><label>AI 摘要 <em>生成后可以手动改</em></label>' +
-          '<textarea data-m="ai_summary" rows="4" placeholder="不填就不显示 AI 摘要">' + esc(m.ai_summary || '') + '</textarea>' +
-          '<div class="ai-row"><select id="ai-src" title="用哪里的模型"><option value="local">本机接口</option>' + (cfg.ai ? '<option value="server">服务器（' + esc(cfg.model) + '）</option>' : '') + '</select>' +
-          '<select id="ai-model" title="模型"><option value="">' + esc(aiSet.model || '（先点 ⟳ 读取模型）') + '</option></select>' +
-          '<button class="btn sm icon" id="ai-ref" type="button" title="读取模型列表">⟳</button>' +
-          '<input id="ai-base" value="' + esc(aiSet.base) + '" title="本机接口地址（OpenAI 兼容）" spellcheck="false">' +
-          '<input id="ai-key" type="password" value="' + esc(aiSet.key) + '" placeholder="Key（可不填）" title="接口 Key，只存在这台电脑的浏览器里" autocomplete="off"><button class="btn sm primary" id="ai-gen" type="button">✦ 生成</button></div>' +
-          '<p class="ai-msg" id="ai-msg"></p></div></div>' +
+          '<div class="field"><label>AI 摘要 <em>通过 MCP 写文章时 AI 会自己填，也可以手写；不填就不显示</em></label>' +
+          '<textarea data-m="ai_summary" rows="4" placeholder="不填就不显示 AI 摘要">' + esc(m.ai_summary || '') + '</textarea></div></div>' +
         '<div class="ed" id="ed"><div class="tool">' +
           '<button data-t="h2" title="大标题">H2</button><button data-t="h3" title="小标题">H3</button><button data-t="b" title="粗体"><b>B</b></button><button data-t="i" title="斜体"><i>I</i></button><button data-t="code" title="行内代码">`代码`</button>' +
           '<span class="sep"></span><button data-t="link" title="链接">链接</button><button data-t="card" title="链接卡片">卡片</button><button data-t="img" title="上传图片（也可以直接粘贴、拖进来）">图片</button><button data-t="imgurl" title="插入图床链接">图链</button>' +
@@ -329,7 +311,7 @@
           (cur.draftId ? '<button class="btn danger" id="del-draft" type="button">删除草稿</button>' : '') +
           (cur.file && cur.sha ? '<button class="btn danger" id="del-post" type="button">下线（删除文章）</button>' : '') +
           '<span class="note" id="note">' + (cur.file ? '文件 content/posts/' + esc(cur.file) : '新文章') + ' · Ctrl+S 保存草稿</span></div>';
-      drawCover(); preview(); count(); initAi();
+      drawCover(); preview(); count();
     }
     const fld = (l, inner) => '<div class="field"><label>' + l + '</label>' + inner + '</div>';
     const fileName = () => (cur.meta.date || '') + '-' + (cur.meta.slug || '') + '.md';
@@ -385,8 +367,6 @@
       }
       if (t.id === 'cover-up') return $('pick-cover').click();
       if (t.id === 'cover-del') { delete cur.meta.cover; delete cur.meta.cover_pos; const cu = $('cover-url'); if (cu) cu.value = ''; drawCover(); mark(); return; }
-      if (t.id === 'ai-gen') return genAI(t);
-      if (t.id === 'ai-ref') return loadModels(false);
       if (t.id === 'save-draft') return saveDraft();
       if (t.id === 'publish') return publish();
       if (t.id === 'del-draft') return delDraft();
@@ -477,89 +457,15 @@
     main.addEventListener('dragover', (e) => { if (e.target.id === 'body') e.preventDefault(); });
     main.addEventListener('drop', (e) => { if (e.target.id !== 'body') return; const f = Array.from(e.dataTransfer.files || [])[0]; if (f && /^image\//.test(f.type)) { e.preventDefault(); upload(f, false); } });
 
-    /* AI 摘要：「本机接口」= 浏览器直接请求你电脑上的 OpenAI 兼容接口（线上后台也能用，只要在这台电脑上打开）；「服务器」= Worker 的 AI_URL */
-    const aiBase = () => String(aiSet.base || '').trim().replace(/\/+$/, '').replace(/\/(chat\/completions|models)$/, '');
-    const aiHeaders = () => Object.assign({ 'Content-Type': 'application/json' }, aiSet.key ? { Authorization: 'Bearer ' + aiSet.key } : {});
-    const aiMsg = (t, err) => { const el = $('ai-msg'); if (el) { el.textContent = t || ''; el.className = 'ai-msg' + (err ? ' err' : ''); } };
-    const corsTip = '连不上本机接口：确认它在运行；如果在运行，多半是它不允许网页跨域访问，双击网站文件夹里的「本机AI转发.bat」，再把地址改成 http://127.0.0.1:7864/v1';
-    function initAi() {
-      const src = $('ai-src'); if (!src) return;
-      if (aiSet.src === 'server' && !cfg.ai) aiSet.src = 'local';
-      src.value = aiSet.src;
-      src.closest('.ai-box').classList.toggle('ai-src-server', aiSet.src === 'server');
-      fillModels();
-      if (aiSet.src === 'local' && !aiSet.models.length) loadModels(true);
-    }
-    function fillModels() {
-      const sel = $('ai-model'); if (!sel) return;
-      const list = Array.from(new Set((aiSet.models || []).concat(aiSet.model ? [aiSet.model] : [])));
-      sel.innerHTML = list.length ? list.map((m) => '<option' + (m === aiSet.model ? ' selected' : '') + '>' + esc(m) + '</option>').join('') : '<option value="">（先点 ⟳ 读取模型）</option>';
-      if (!aiSet.model && list[0]) { aiSet.model = list[0]; saveAi(); }
-    }
-    async function loadModels(quiet) {
-      aiMsg('读取模型列表…');
-      try {
-        const r = await fetch(aiBase() + '/models', { headers: aiSet.key ? { Authorization: 'Bearer ' + aiSet.key } : {}, cache: 'no-store' });
-        if (!r.ok) throw new Error('接口返回 ' + r.status);
-        const j = await r.json();
-        aiSet.models = (j.data || j.models || []).map((x) => x.id || x.name).filter(Boolean);
-        if (aiSet.models.length && !aiSet.models.includes(aiSet.model)) aiSet.model = aiSet.models[0];
-        saveAi(); fillModels();
-        aiMsg(aiSet.models.length ? '已读取 ' + aiSet.models.length + ' 个模型' : '接口没有返回模型列表，请确认接口地址', !aiSet.models.length);
-      } catch (err) { if (!quiet || aiSet.models.length === 0) aiMsg(err instanceof TypeError ? corsTip : '读取失败：' + err.message, true); }
-    }
     main.addEventListener('change', (e) => {
       const t = e.target;
-      if (t.id === 'ai-src') { aiSet.src = t.value; saveAi(); initAi(); }
-      else if (t.id === 'ai-model') { aiSet.model = t.value; saveAi(); }
-      else if (t.id === 'ai-base') { aiSet.base = t.value.trim(); aiSet.models = []; saveAi(); loadModels(false); }
-      else if (t.id === 'ai-key') { aiSet.key = t.value; saveAi(); }
-      else if (t.id === 'cover-url') {
+      if (t.id === 'cover-url') {
         const u = t.value.trim();
         if (u && !/^https?:\/\/\S+$/.test(u)) { setStatus('封面链接要以 http(s):// 开头', 'err'); return; }
         if (u) cur.meta.cover = u; else if (/^https?:/.test(cur.meta.cover || '')) delete cur.meta.cover;
         drawCover(); mark();
       }
     });
-    const AI_PROMPT = '你是博客编辑。用简体中文为文章写一段 80～140 字的摘要：客观概括文章讲了什么、结论是什么，不加标题、不分点、不用 Markdown。只输出摘要本身。';
-    async function localSummary(title, text) {
-      if (!aiSet.model) throw new Error('先选一个模型（点 ⟳ 读取）');
-      let r;
-      try {
-        r = await fetch(aiBase() + '/chat/completions', { method: 'POST', headers: aiHeaders(), body: JSON.stringify({
-          model: aiSet.model, stream: false, max_tokens: 600, temperature: 0.4,
-          messages: [{ role: 'system', content: AI_PROMPT }, { role: 'user', content: '标题：' + title + '\n\n' + text.slice(0, 12000) }] }) });
-      } catch (e) { throw new Error(corsTip); }
-      const raw = await r.text();
-      if (!r.ok) throw new Error('AI 接口返回 ' + r.status + (raw ? '：' + raw.slice(0, 120) : ''));
-      let out = '';
-      if (/^\s*(data:|event:)/.test(raw)) {
-        for (const line of raw.split(/\r?\n/)) {
-          const d = line.startsWith('data:') ? line.slice(5).trim() : '';
-          if (!d || d === '[DONE]') continue;
-          try { for (const c of JSON.parse(d).choices || []) out += (c.delta && c.delta.content) || ''; } catch (e) { /* skip */ }
-        }
-      } else {
-        const j = JSON.parse(raw);
-        out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
-      }
-      out = out.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^["“「]|["”」]$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
-      if (!out) throw new Error('AI 没有返回内容，再试一次');
-      return { summary: out, model: aiSet.model };
-    }
-    async function genAI(btn) {
-      const text = BlogMD.plain(cur.body);
-      if (text.replace(/\s/g, '').length < 30) return setStatus('正文太短，先多写一点', 'err');
-      btn.disabled = true; setStatus('AI 生成中…'); aiMsg('');
-      try {
-        const j = aiSet.src === 'server' ? await post('summary', { title: cur.meta.title || '', content: text }) : await localSummary(cur.meta.title || '', text);
-        cur.meta.ai_summary = j.summary; cur.meta.ai_model = j.model;
-        main.querySelector('[data-m="ai_summary"]').value = j.summary;
-        mark(); preview(); setStatus('摘要已生成（可以手动改）', 'ok');
-      } catch (err) { setStatus('生成失败', 'err'); aiMsg(err.message, true); }
-      btn.disabled = false;
-    }
-
     /* 保存 / 发布 */
     function check(forPublish) {
       if (!String(cur.meta.title || '').trim()) return '先填标题';

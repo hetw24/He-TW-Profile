@@ -29,7 +29,8 @@ const TOOLS = [
         category: { type: 'string', description: '分类，尽量用 blog_guide 里已有的' },
         tags: { type: 'array', items: { type: 'string' } },
         summary: { type: 'string', description: '一句话简介（列表里显示），可不填' },
-        ai_summary: { type: 'string', description: 'AI 摘要（80～140 字），可不填' },
+        ai_summary: { type: 'string', description: 'AI 摘要：用 80～140 字客观概括文章讲了什么、结论是什么，不分点、不用 Markdown。建议每篇都写' },
+        ai_model: { type: 'string', description: '你的模型名（显示在「AI 摘要」旁边），如 DeepSeek-V3' },
         cover: { type: 'string', description: '封面图片链接（图床 https 地址），可不填' },
         body: { type: 'string', description: '正文 Markdown（不要再写标题和文章信息，直接从正文开始）' },
       },
@@ -128,6 +129,7 @@ async function tool(name, a, request, env) {
         '- 图片：单独一行 ![说明](https://图床地址 "说明")',
         '- 脚注：正文里写 [^1]，文末写 [^1]: 脚注内容',
         '- 第一段会作为导语放大显示，写得有吸引力一点。',
+        '- 每篇都请填 ai_summary（80～140 字客观摘要，显示在文章开头）和 ai_model（你的模型名）。',
         '- 存草稿用 save_draft；发布 publish_draft 之前先问作者。',
       ].join('\n');
     }
@@ -153,7 +155,9 @@ async function tool(name, a, request, env) {
       if (slug) meta.slug = slug;
       if (Array.isArray(a.tags)) meta.tags = a.tags.map(String);
       for (const k of ['summary', 'ai_summary', 'cover']) if (typeof a[k] === 'string') meta[k] = a[k];
-      if (typeof a.ai_summary === 'string' && a.ai_summary && !meta.ai_model) meta.ai_model = 'AI';
+      if (typeof a.ai_model === 'string' && a.ai_model) meta.ai_model = a.ai_model;
+      if (meta.ai_summary && !meta.ai_model) meta.ai_model = 'AI';
+      if (!meta.ai_summary) delete meta.ai_model;
       if (meta.cover && !/^https?:\/\//.test(meta.cover) && !/^img\//.test(meta.cover)) delete meta.cover;
       const content = MD.stringifyFront(meta, String(a.body || ''));
       const r = await api(request, env, 'draft', 'POST', { id: a.id || '', title: meta.title, content, file: old ? old.file : '', sha: old ? old.sha : '' });

@@ -2,15 +2,11 @@
  * 博客后台接口（/api/blog/*，都要先登录）· v1.0
  *   文章存在 GitHub 仓库 content/posts/（发布 = 提交一次，Cloudflare 自动重新部署，约 1–2 分钟上线）
  *   草稿存 KV（仓库是公开的，草稿不进仓库）
- *   AI 摘要：通用接口（任何 OpenAI / Anthropic 兼容的模型服务），只在后台点「生成」时调用一次，结果写进文章
  *
  * 需要的设置（Cloudflare → Worker → Settings → Variables and Secrets）：
  *   GITHUB_TOKEN       Secret · GitHub 细粒度 Token，只给这个仓库「Contents: Read and write」
  *   GITHUB_REPO        文本 · 仓库，例如 FiberHe/home
  *   GITHUB_BRANCH      文本 · 可不填，默认 main
- *   AI_URL / AI_MODEL  文本 · 可不填（不填就不能一键生成摘要，可以手写）：接口地址和模型名
- *   AI_API_KEY         Secret · 接口要 Key 就填
- *   AI_FORMAT          文本 · openai（默认）或 anthropic；AI_LABEL 文本 · 文章里显示的模型名
  */
 
 const DIR = 'content/posts';
@@ -34,7 +30,7 @@ export async function blogApi(request, env, sub, h) {
 
   switch (sub) {
     case 'config':
-      return json({ github: !!cfg.token && !!cfg.repo, repo: cfg.repo, branch: cfg.branch, ai: !!aiConfig(env), model: (aiConfig(env) || {}).label || (aiConfig(env) || {}).model || '',
+      return json({ github: !!cfg.token && !!cfg.repo, repo: cfg.repo, branch: cfg.branch,
         raw: cfg.repo ? 'https://raw.githubusercontent.com/' + cfg.repo + '/' + cfg.branch + '/' + DIR + '/' : '' });
 
     case 'posts': {
@@ -121,19 +117,6 @@ export async function blogApi(request, env, sub, h) {
       await env.CONTENT.delete('blogdraft:' + cleanId(body.id));
       return json({ ok: true });
 
-    case 'summary': {
-      const ai = aiConfig(env);
-      if (!ai) return json({ error: '还没配置 AI（AI_URL / AI_MODEL，见 Deploys.md），也可以直接手写摘要' }, 400);
-      const text = String(body.content || '').slice(0, 12000);
-      if (text.replace(/\s/g, '').length < 30) return json({ error: '正文太短，先多写一点' }, 400);
-      let s;
-      try { s = await aiCall(ai, '标题：' + String(body.title || '') + '\n\n' + text); }
-      catch (e) { return json({ error: e.message || 'AI 生成失败' }, 502); }
-      s = s.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^["“「]|["”」]$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
-      if (!s) return json({ error: 'AI 没有返回内容，再试一次' }, 502);
-      return json({ summary: s, model: ai.label || ai.model });
-    }
-
     case 'meta': {
       // 链接卡片：读网页的标题和简介
       let u;
@@ -149,46 +132,6 @@ export async function blogApi(request, env, sub, h) {
     }
   }
   return json({ error: 'not found' }, 404);
-}
-
-/* ---------- AI 摘要：通用接口（OpenAI chat/completions 或 Anthropic messages 格式都行） ---------- */
-const AI_PROMPT = '你是博客编辑。用简体中文为文章写一段 80～140 字的摘要：客观概括文章讲了什么、结论是什么，不加标题、不分点、不用 Markdown。只输出摘要本身。';
-function aiConfig(env) {
-  let url = String(env.AI_URL || '').trim().replace(/\/+$/, '');
-  if (!url || !env.AI_MODEL) return null;
-  const format = String(env.AI_FORMAT || '').toLowerCase() === 'anthropic' || /\/messages$/.test(url) ? 'anthropic' : 'openai';
-  if (!/\/(chat\/completions|messages)$/.test(url)) url += (/\/v\d+$/.test(url) ? '' : '/v1') + (format === 'anthropic' ? '/messages' : '/chat/completions');
-  return { url, format, key: env.AI_API_KEY || '', model: env.AI_MODEL, label: env.AI_LABEL || '' };
-}
-async function aiCall(ai, userText) {
-  const anth = ai.format === 'anthropic';
-  const headers = { 'Content-Type': 'application/json' };
-  if (ai.key) { headers.Authorization = 'Bearer ' + ai.key; if (anth) headers['x-api-key'] = ai.key; }
-  if (anth) headers['anthropic-version'] = '2023-06-01';
-  const body = anth
-    ? { model: ai.model, max_tokens: 600, system: AI_PROMPT, messages: [{ role: 'user', content: userText }] }
-    : { model: ai.model, max_tokens: 600, temperature: 0.4, messages: [{ role: 'system', content: AI_PROMPT }, { role: 'user', content: userText }] };
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
-  let r;
-  try { r = await fetch(ai.url, { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal }); }
-  catch (e) { throw new Error('连不上 AI 接口'); } finally { clearTimeout(t); }
-  const raw = await r.text();
-  if (!r.ok) throw new Error(r.status === 429 ? 'AI 太频繁或额度用完了，稍后再试' : 'AI 生成失败（' + r.status + '）');
-  if (/^\s*(data:|event:)/.test(raw)) {      // 只给流式（SSE）的接口
-    let out = '';
-    for (const line of raw.split(/\r?\n/)) {
-      const d = line.startsWith('data:') ? line.slice(5).trim() : '';
-      if (!d || d === '[DONE]') continue;
-      try {
-        const j = JSON.parse(d);
-        if (anth) { if (j.type === 'content_block_delta' && j.delta && j.delta.text) out += j.delta.text; }
-        else for (const c of j.choices || []) out += (c.delta && c.delta.content) || '';
-      } catch (e) { /* skip */ }
-    }
-    return out;
-  }
-  const j = JSON.parse(raw);
-  return anth ? (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('') : ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '');
 }
 
 /* ---------- 工具 ---------- */

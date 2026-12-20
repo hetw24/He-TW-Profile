@@ -63,18 +63,11 @@ Workers KV（命名空间绑定名 CONTENT）：存文字内容 + 后台上传�
 | `GITHUB_TOKEN` | **Secret** | 发布文章用。GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate：Repository access 只选这个网站仓库，Permissions → Repository → **Contents: Read and write**，其它都不给；有效期按自己习惯（到期后换一个） |
 | `GITHUB_REPO` | 文本（也可以用 Secret） | 仓库名，例如 `FiberHe/home`（也可以直接粘贴仓库网址） |
 | `GITHUB_BRANCH` | 文本 · 可选 | 默认 `main` |
-| `AI_URL` | 文本 · 可选 | AI 摘要接口地址，任何 OpenAI 兼容服务都行（例如 `https://api.deepseek.com`、腾讯云 TokenHub `https://tokenhub.tencentmaas.com/v1/chat/completions`）；只填域名会自动补 `/v1/chat/completions`。不填就只能手写摘要 |
-| `AI_MODEL` | 文本 · 可选 | 模型名，例如 `deepseek-chat`、`hy3` |
-| `AI_API_KEY` | Secret · 可选 | 接口的 Key |
-| `AI_FORMAT` | 文本 · 可选 | `openai`（默认）或 `anthropic`（Claude 那种 /v1/messages 接口） |
-| `AI_LABEL` | 文本 · 可选 | 文章里「AI 摘要」旁边显示的模型名，不填就显示 AI_MODEL |
 
 - 流程：后台写 → 「保存草稿」存 KV（只有你能看到，不进公开仓库）→ 「发布」= 往仓库 `content/posts/` 提交一个 `.md` → Workers Builds 自动重新部署，约 1–2 分钟上线。上传的图片也提交到 `content/posts/img/`（浏览器里先压成 webp，最长边 1600）。
 - 删除文章 = 在仓库里删掉文件；公开仓库的历史记录里仍然找得到，介意的话不要发布敏感内容。
-- AI 摘要只在点「生成」时调用一次，结果写进文章，访客打开文章不会请求 AI。
-- **用自己电脑上的模型（推荐）**：后台 AI 摘要下面选「本机接口」，地址填 `http://127.0.0.1:7863/v1`（OpenAI 兼容），点 ⟳ 读取模型、下拉选一个，点「✦ 生成」。请求是**你的浏览器**直接发给本机的，线上后台（只要在这台电脑上打开）和本地后台都能用，端口不用暴露到公网。地址、Key、选的模型存在这台电脑的浏览器里，下次自动沿用（换浏览器或清除网站数据要重新填）。
-- 如果提示「连不上本机接口」而接口确实在运行，说明它不允许网页跨域：双击 `sample-v3/本机AI转发.bat`（监听 7864，转发到 7863 并加上跨域许可，只允许你的网站和本地后台调用），后台地址改成 `http://127.0.0.1:7864/v1`。网站换了域名要改 `本机AI转发.py` 里的 ALLOW。
-- 本地后台（`本地后台.bat`）也能用 /admin/blog/：发布会写进 `content/posts/`、运行 `node scripts/build-blog.mjs`（需要装 Node.js），并**自动 git commit + push**（用你电脑上 git 已有的登录，只提交 content/posts 里的文件）；草稿存在 `.blog-drafts/`（已在 .gitignore）；本地的 AI 摘要读网站文件夹里的 `ai.local.json`（把 `ai.local.example.json` 复制一份改名再填；已在 .gitignore，不会上传）：`url` 可以只写 `http://127.0.0.1:端口`，`model` 留空自动用接口返回的第一个模型，`format` 填 `openai` 或 `anthropic`；本机地址不走系统代理。
+- AI 摘要（v9.2 起后台不再一键生成）：通过 MCP 让 AI 写文章时它会顺手填好 `ai_summary`，也可以在后台手写；不填就不显示。
+- 本地后台（`本地后台.bat`）也能用 /admin/blog/：发布会写进 `content/posts/`、运行 `node scripts/build-blog.mjs`（需要装 Node.js），并**自动 git commit + push**（用你电脑上 git 已有的登录，只提交 content/posts 里的文件）；草稿存在 `.blog-drafts/`（已在 .gitignore）。
 
 ### 后台提示「线上后台接口没有响应」
 说明网站只部署了静态文件，Worker 没跑（/api 返回 404）。检查：Cloudflare → Workers & Pages → 绑定域名的项目必须是 **Worker**（Workers Builds，部署命令 `npx wrangler deploy`），不能是 Pages；然后看最近一次部署日志有没有报错。
