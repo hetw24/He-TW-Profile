@@ -58,6 +58,11 @@
       window.HK_START = v;
     })();
   </script>
+  <script>
+    /* v2.3：这次打开网站已经加载过一遍（比如从博客文章点「返回博客」回来），图片都在缓存里，不再显示开场 loading */
+    try { if (sessionStorage.getItem('hk-booted')) document.documentElement.classList.add('hk-warm'); } catch (e) {}
+  </script>
+  <style>.hk-warm .boot { display: none; }</style>
   <div class="boot" id="boot" role="status" aria-live="polite">
     <div class="boot-in">
       <p class="boot-brand">He-TW<i>.</i></p>
@@ -628,6 +633,6 @@
   <script src="assets/nav.js?v=2.2" defer></script>
   <script src="assets/blog-data.js" defer></script>
   <script src="assets/blog.js?v=1.5" defer></script>
-  <script src="assets/app.js?v=2.2" defer></script>
+  <script src="assets/app.js?v=2.3" defer></script>
 </body>
 </html>

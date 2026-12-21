@@ -18,7 +18,7 @@ const SITE = path.join(ROOT, 'sample-v3');
 const OUT = path.join(SITE, 'blog');
 // 封面显示范围：中心点 cover_pos + 放大倍数 cover_zoom（放大可以裁掉图片白边）
 const coverStyle = (p) => (p.coverPos || p.coverZoom > 1) ? ` style="object-position:${p.coverPos || '50% 50%'}${p.coverZoom > 1 ? `;transform:scale(${p.coverZoom});transform-origin:${p.coverPos || '50% 50%'}` : ''}"` : '';
-const CSS_V = '1.9', JS_V = '1.4';
+const CSS_V = '1.9', JS_V = '1.5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

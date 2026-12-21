@@ -1,4 +1,4 @@
-/* blog-post.js v1.4 · v1.4 读完显示 100% → 向上箭头 · v1.3 v1.3 目录太长时跟着正文自动滚动 · v1.2 目录红线按屏幕范围精确对准 · v1.1 文章页：右侧目录高亮「屏幕里正在显示的几节」、右下角进度球（点一下回顶部）、代码块复制、手机目录展开 */
+/* blog-post.js v1.5 · v1.5 「返回博客」从博客列表点进来时直接后退（浏览器保留的页面秒回，不重新加载）· v1.4 读完显示 100% → 向上箭头 · v1.3 v1.3 目录太长时跟着正文自动滚动 · v1.2 目录红线按屏幕范围精确对准 · v1.1 文章页：右侧目录高亮「屏幕里正在显示的几节」、右下角进度球（点一下回顶部）、代码块复制、手机目录展开 */
 (() => {
   'use strict';
   const body = document.body;
@@ -96,4 +96,14 @@
     if (navigator.clipboard) navigator.clipboard.writeText(code.textContent).then(() => done(true), () => done(false));
     else done(false);
   });
+  // v1.5：从本站点进来的，「返回博客」 / 分类直接后退到原来的页面（浏览器缓存里的整页，秒回、不重新加载、滚动位置也在）
+  document.querySelectorAll('a[href="/#blog"]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    let ref = null;
+    try { ref = document.referrer ? new URL(document.referrer) : null; } catch (x) {}
+    if (ref && ref.origin === location.origin && !ref.pathname.startsWith('/blog/') && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  }));
 })();

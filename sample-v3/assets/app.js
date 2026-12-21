@@ -296,8 +296,10 @@
   const all = Promise.all(list.map(one));
   const timeout = new Promise((r) => setTimeout(r, 8000));           // 网太慢也最多等 8 秒（没下完的继续在后台下）
   const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-  Promise.race([Promise.all([all, fonts]), timeout]).then(() => {
-    const wait = Math.max(0, 450 - (performance.now() - started));    // 太快时也让 loading 停留一下，不闪
+  const warm = document.documentElement.classList.contains('hk-warm');   // v2.3：本次会话已加载过，直接进入，图片在后台继续解码
+  Promise.race([warm ? Promise.resolve() : Promise.all([all, fonts]), timeout]).then(() => {
+    const wait = warm ? 0 : Math.max(0, 450 - (performance.now() - started));    // 太快时也让 loading 停留一下，不闪
+    try { sessionStorage.setItem('hk-booted', '1'); } catch (e) {}
     setTimeout(() => {
       if (boot) {
         boot.classList.add('is-done');
