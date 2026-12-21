@@ -23,16 +23,16 @@
   <meta name="twitter:description" content="比起按部就班，更喜欢折腾与探索，在代码、技术和生活的缝隙里，寻找属于自己的无限可能">
   <meta name="twitter:image" content="assets/og.jpg">
   <link rel="preload" as="image" href="assets/character-cutout.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/styles.css?v=3.3">
+  <link rel="stylesheet" href="assets/styles.css?v=3.4">
   <link rel="stylesheet" href="assets/leibox.css?v=1.3">
   <link rel="stylesheet" href="assets/nikke/stage.css?v=2.3">
-  <link rel="stylesheet" href="assets/interests.css?v=3.8">
+  <link rel="stylesheet" href="assets/interests.css?v=4.1">
   <link rel="stylesheet" href="assets/works.css?v=2.0">
   <link rel="stylesheet" href="assets/contact.css?v=3.2">
   <link rel="stylesheet" href="assets/nav.css?v=1.9">
-  <link rel="stylesheet" href="assets/blog.css?v=1.8">
+  <link rel="stylesheet" href="assets/blog.css?v=1.9">
   <link rel="stylesheet" href="assets/app.css?v=1.0">
-  <link rel="stylesheet" href="assets/mobile.css?v=1.9">
+  <link rel="stylesheet" href="assets/mobile.css?v=2.0">
   <style>
     /* 开场 loading：样式写在这里，页面一打开就能显示 */
     .boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: linear-gradient(180deg, #303334, #242627); color: #F0F0EE; transition: opacity .5s ease, visibility .5s; }
@@ -274,10 +274,12 @@
         </div>
         <!-- 04 遐蝶：Spine 动态立绘（模型来自 hsr.nanoka.cc），原来的森林背景隐藏（data-hide），换成月下花海 bg.webp。引擎 / 骨骼 / 贴图都是点进来才下载；手机只显示一张静态图 -->
         <div class="ix-panel" data-ix="castorice" hidden>
-          <div class="ix-spine" data-base="assets/interests/castorice/" data-hide="大背景,前景花,草,投影,藤蔓" role="img" aria-label="遐蝶站在月下花海里，身后是死龙玻吕刻斯，蝴蝶环绕">
+          <div class="ix-spine" data-base="assets/interests/castorice/" data-hide="大背景,前景花,草,投影,藤蔓,龙6" data-near="发,后发,嘴,头,手,眉,眼,耳,胸,脖子,脸,腿,裙,身体,鼻子" data-keep="蝴蝶,光效,光晕" role="img" aria-label="遐蝶站在月下花海里，身后是死龙玻吕刻斯，蝴蝶环绕">
             <img class="ix-spine-bg" data-src="assets/interests/castorice/bg.webp" alt="" aria-hidden="true" width="1344" height="756" decoding="async">
+            <div class="ix-spine-sky" aria-hidden="true"><i></i><i></i></div>
             <div class="ix-spine-host"></div>
             <img class="ix-spine-still" data-src="assets/interests/castorice/still.webp" alt="" aria-hidden="true" width="1720" height="1320" decoding="async">
+            <div class="ix-spine-mist" aria-hidden="true"></div>
           </div>
         </div>
       </div>
@@ -616,7 +618,7 @@
   <script src="assets/script.js?v=1.2" defer></script>
   <script src="assets/works-data.js?v=1" defer></script>
   <script src="assets/works.js?v=2.0" defer></script>
-  <script src="assets/interests.js?v=2.5" defer></script>
+  <script src="assets/interests.js?v=2.7" defer></script>
   <script src="assets/nikke/stage.js?v=2.3" defer></script>
   <script src="assets/contact-data.js?v=6b2492e7" defer></script>
   <script src="assets/contact.js?v=2.9" defer></script>

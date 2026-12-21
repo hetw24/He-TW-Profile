@@ -18,7 +18,7 @@ const SITE = path.join(ROOT, 'sample-v3');
 const OUT = path.join(SITE, 'blog');
 // 封面显示范围：中心点 cover_pos + 放大倍数 cover_zoom（放大可以裁掉图片白边）
 const coverStyle = (p) => (p.coverPos || p.coverZoom > 1) ? ` style="object-position:${p.coverPos || '50% 50%'}${p.coverZoom > 1 ? `;transform:scale(${p.coverZoom});transform-origin:${p.coverPos || '50% 50%'}` : ''}"` : '';
-const CSS_V = '1.8', JS_V = '1.4';
+const CSS_V = '1.9', JS_V = '1.4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -82,9 +82,9 @@ posts.forEach((p, idx) => {
   ${p.cover ? `<meta property="og:image" content="${esc(p.cover)}">` : ''}
   <meta name="theme-color" content="#1c1e1f">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/styles.css?v=3.2">
+  <link rel="stylesheet" href="/assets/styles.css?v=3.4">
   <link rel="stylesheet" href="/assets/blog.css?v=${CSS_V}">
-  <link rel="stylesheet" href="/assets/mobile.css?v=1.9">
+  <link rel="stylesheet" href="/assets/mobile.css?v=2.0">
 </head>
 <body class="is-post">
   <div class="site-background" aria-hidden="true"></div>

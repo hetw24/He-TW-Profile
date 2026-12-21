@@ -244,6 +244,7 @@ body.is-interests main.ix-app {
   position: absolute;
   inset: -3% -3% auto;
   width: 106%;
+  max-width: none;   /* v4.1：全站 img 有 max-width:100%，会把 106% 压回 100%，鼠标移到右边缘时背景露出一条边 */
   height: 106%;
   object-fit: cover;
   object-position: 50% 0%;
@@ -656,3 +657,88 @@ body[data-ix="castorice"] .ix-loader {
   body[data-ix="castorice"] .ix-view::before { display: none; }
   body[data-ix="castorice"] .ix-divider { background: linear-gradient(90deg, var(--panel-left), rgba(0, 0, 0, 0)); }
 }
+
+/* v3.9：花海上方的夜空原图几乎是黑的，显得空——叠一层纯 CSS 的星空：
+   淡紫 / 淡蓝星云 + 一条斜着的银河 + 两层星点（一层慢慢闪），只铺在上半部分、往下渐隐进花海。不额外请求图片 */
+.ix-spine-sky {
+  position: absolute;
+  inset: 0 0 38% 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .7s ease;
+  background:
+    radial-gradient(ellipse 34% 40% at 22% 28%, rgba(150, 110, 230, .30), rgba(150, 110, 230, 0) 70%),
+    radial-gradient(ellipse 30% 34% at 80% 18%, rgba(90, 140, 240, .24), rgba(90, 140, 240, 0) 70%),
+    radial-gradient(ellipse 22% 26% at 55% 8%, rgba(220, 150, 230, .16), rgba(220, 150, 230, 0) 70%),
+    linear-gradient(160deg, rgba(0, 0, 0, 0) 30%, rgba(170, 160, 255, .10) 42%, rgba(235, 220, 255, .16) 48%, rgba(170, 160, 255, .10) 54%, rgba(0, 0, 0, 0) 66%);
+  -webkit-mask: linear-gradient(180deg, #000 55%, transparent);
+          mask: linear-gradient(180deg, #000 55%, transparent);
+}
+.ix-spine.is-ready .ix-spine-sky { opacity: 1; }
+.ix-spine-sky i { position: absolute; inset: 0; }
+/* 小星星：几组不同间距的点阵错开叠，看起来是随机的 */
+.ix-spine-sky i:first-child {
+  background:
+    radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, .85), transparent),
+    radial-gradient(1px 1px at 90px 140px, rgba(220, 215, 255, .7), transparent),
+    radial-gradient(1.5px 1.5px at 160px 60px, rgba(255, 255, 255, .9), transparent),
+    radial-gradient(1px 1px at 230px 190px, rgba(200, 220, 255, .65), transparent);
+  background-size: 260px 230px;
+}
+.ix-spine-sky i:last-child {
+  background:
+    radial-gradient(1.5px 1.5px at 60px 80px, #fff, transparent),
+    radial-gradient(2px 2px at 300px 40px, rgba(230, 215, 255, .95), transparent),
+    radial-gradient(1.5px 1.5px at 210px 260px, rgba(210, 230, 255, .9), transparent),
+    radial-gradient(1px 1px at 380px 170px, #fff, transparent);
+  background-size: 430px 320px;
+  background-position: 37px 11px;
+  animation: ix-twinkle 5s ease-in-out infinite alternate;
+}
+@keyframes ix-twinkle { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ix-spine-sky { transition: none; } .ix-spine-sky i:last-child { animation: none; opacity: .7; } }
+
+/* v3.9：遐蝶左栏排版跟其他角色一致——光锥卡片不占文字的高度（浮在名字右侧），
+   序号 / 出处 / 名字 / 英文名的间距和上下位置都跟红莲、折木、古拉一样 */
+@media (min-width: 981px) {
+  body[data-ix="castorice"] .ix-bio-head { display: block; position: relative; margin-bottom: clamp(18px, 3.4vh, 30px); }
+  body[data-ix="castorice"] .ix-bio-head .ix-lc { position: absolute; right: 0; bottom: 0; margin: 0; }
+}
+
+/* v4.0：人物和花海更融在一起（电脑 + 手机）
+   1. 人物稍微压一点饱和度和亮度，跟月夜的色温一致；
+   2. 人物上面盖一层：脚下一团淡紫蓝的雾（把脚和花海接起来）、四周轻微暗角、月光方向一点冷光（soft-light 混合，只改色调不挡画面）；
+   3. 手机部分在 mobile.css（v4.0 段） */
+.ix-spine-host, .ix-spine-still { filter: saturate(.9) brightness(.95); }
+.ix-spine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .7s ease;
+  background:
+    radial-gradient(ellipse 70% 22% at var(--fx) 100%, rgba(150, 160, 255, .30), rgba(150, 160, 255, 0) 70%),
+    linear-gradient(0deg, rgba(110, 120, 230, .22), rgba(110, 120, 230, 0) 24%),
+    radial-gradient(ellipse 60% 50% at 55% 40%, rgba(200, 190, 255, .14), rgba(200, 190, 255, 0) 70%),
+    radial-gradient(ellipse 120% 110% at 55% 50%, rgba(0, 0, 0, 0) 60%, rgba(10, 8, 24, .45));
+  mix-blend-mode: soft-light;
+}
+.ix-spine.is-ready::after { opacity: 1; }
+/* 脚下的雾本身再叠一层普通混合，看得出是雾（放在人物上方，z-index 3） */
+.ix-spine-mist {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 26%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .7s ease;
+  background:
+    radial-gradient(ellipse 55% 60% at var(--fx) 100%, rgba(185, 190, 255, .22), rgba(185, 190, 255, 0) 70%),
+    linear-gradient(0deg, rgba(120, 130, 230, .16), rgba(120, 130, 230, 0));
+}
+.ix-spine.is-ready .ix-spine-mist { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ix-spine::after { transition: none; } }

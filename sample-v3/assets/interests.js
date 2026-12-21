@@ -186,7 +186,24 @@
         bg.src = bg.dataset.src;
       });
     }
-    var player = null, busy = false, hidden = null;
+    var player = null, busy = false, hidden = null, tinted = null;
+    /* v4.1 夜色调色：模型原本画给森林的亮背景，放进月夜里死龙、翅膀那些浅色边缘会发白、跟夜空打架。
+       每帧给插槽颜色乘一个偏蓝紫的系数（只作用在模型自己的像素上，背景不受影响）：
+       人物本身（data-near 里列的名字开头）只轻轻压一点，死龙 / 翅膀 / 光效这些离得远的压得多，像有空气透视。
+       动画里有颜色关键帧：先认出上一帧我们写进去的值，还原成原色再乘，避免一帧帧越乘越暗 */
+    var NEAR = (root.dataset.near || '').split(',').filter(Boolean);
+    var KEEP = (root.dataset.keep || '').split(',').filter(Boolean);
+    var T_NEAR = [0.96, 0.95, 1], T_FAR = [0.74, 0.74, 0.92];
+    function tintOf(name) {
+      if (KEEP.some(function (h) { return name.indexOf(h) === 0; })) return null;
+      return NEAR.some(function (h) { return name.indexOf(h) === 0; }) ? T_NEAR : T_FAR;
+    }
+    function tint(o) {
+      var c = o.s.color, w = o.w;
+      if (!w || c.r !== w[0] || c.g !== w[1] || c.b !== w[2]) o.b = [c.r, c.g, c.b];   // 动画改过颜色（或第一次）：记下原色
+      c.r = o.b[0] * o.t[0]; c.g = o.b[1] * o.t[1]; c.b = o.b[2] * o.t[2];
+      o.w = [c.r, c.g, c.b];
+    }
     if (LITE) root.classList.add('is-lite');
 
     function fetchBytes(url, onBytes) {
@@ -265,12 +282,17 @@
               viewport: { x: -4300, y: -3050, width: 8600, height: 6600, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0, transitionTime: 0 },
               // 每帧动画算完后把要藏的插槽设成透明（动画里有颜色关键帧，只在开头设一次会被盖掉）
               // data-hide 里写的是名字开头（「前景花」= 前景花a1…d6 全部）
-              update: HIDE.length ? function (p) {
-                if (!hidden) hidden = p.skeleton.slots.filter(function (sl) {
-                  return HIDE.some(function (h) { return sl.data.name.indexOf(h) === 0; });
-                });
+              update: function (p) {
+                if (!hidden) {
+                  hidden = p.skeleton.slots.filter(function (sl) {
+                    return HIDE.some(function (h) { return sl.data.name.indexOf(h) === 0; });
+                  });
+                  tinted = p.skeleton.slots.map(function (sl) { return { s: sl, t: tintOf(sl.data.name) }; })
+                    .filter(function (o) { return o.t; });
+                }
                 for (var i = 0; i < hidden.length; i++) hidden[i].color.a = 0;
-              } : undefined,
+                for (var j = 0; j < tinted.length; j++) tint(tinted[j]);
+              },
               success: function (p) { resolve(p); },
               error: function (p, msg) { reject(new Error(msg)); }
             });

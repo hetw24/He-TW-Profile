@@ -1,4 +1,4 @@
-/* blog.css v1.4 · v1.4 电脑端栏目页一屏、时间轴内部滚动；v1.3 图片大小/对齐；v1.1 文章页改版（目录在右、进度球、链接卡片、AI 摘要、大图更完整）· 博客：栏目页（#blog：最新一篇大图 + 年 / 月时间轴）和文章页（/blog/文章名/）
+/* blog.css v1.9 · v1.9 红色小字提亮加粗；v1.4 电脑端栏目页一屏、时间轴内部滚动；v1.3 图片大小/对齐；v1.1 文章页改版（目录在右、进度球、链接卡片、AI 摘要、大图更完整）· 博客：栏目页（#blog：最新一篇大图 + 年 / 月时间轴）和文章页（/blog/文章名/）
    标题用衬线（与其它栏目一致），正文用黑体（Windows 的中文衬线太细）；红色只做点缀；图片默认压暗，鼠标移上去恢复 */
 
 /* ============================ 栏目页 #blog ============================ */
@@ -228,4 +228,10 @@ body.is-post.hk-scrolled .site-header { background-color: rgba(36, 38, 39, .97);
   body.is-blog #bl-feat { display: flex; flex-direction: column; overflow: hidden; }
   body.is-blog .bl-feat-img, body.is-blog #bl-feat .bl-ph { aspect-ratio: auto; height: clamp(160px, calc(100svh - 520px), 360px); }
   body.is-blog .bl-feat p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* v1.9：红色小字跟兴趣页一样——用亮一点的红 + 加粗（变量在 styles.css :root） */
+.bl-kick, .bl-e small b, .bp-ai-h em, .bp-article .bp-fn-ref a {
+  color: var(--lb-red-text, #ff6f7a);
+  font-weight: var(--red-text-weight, 600);
 }

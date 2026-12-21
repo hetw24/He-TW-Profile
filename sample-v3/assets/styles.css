@@ -5,6 +5,10 @@
 :root {
   color-scheme: dark;
 
+  /* 红色小字（全站统一）：比点缀色 #d23a46 亮、加粗，深灰底上才看得清。博客文章页不加载 leibox.css，所以放在这里 */
+  --lb-red-text: #ff6f7a;
+  --red-text-weight: 600;
+
   --font-serif: "Newsreader", "Iowan Old Style", "Georgia", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
   --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, ui-monospace, monospace;
