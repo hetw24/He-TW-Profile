@@ -95,6 +95,36 @@
     if (push) { try { history.pushState({ ix: id }, '', '#' + id); pushed = true; } catch (x) {} }
 
     Object.keys(scenes).forEach(function (k) { if (k === id) scenes[k].load(); else scenes[k].stop(); });
+    edgeSoon(id);
+  }
+
+  /* v4.2 过渡色：读取当前画面（背景图 / 背景视频）左边缘一条的平均颜色，压暗后给分隔栏的渐变用。
+     画面可能还在下载，进来后隔一会儿再读几次；读不到（还没加载 / 跨域）就保持默认的近黑色 */
+  var edgeCanvas = null, edgeTimers = [];
+  function edgeOf(el) {
+    var w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight;
+    if (!w || !h) return null;
+    if (!edgeCanvas) edgeCanvas = document.createElement('canvas');
+    edgeCanvas.width = 4; edgeCanvas.height = 32;
+    var g = edgeCanvas.getContext('2d', { willReadFrequently: true });
+    try {
+      g.drawImage(el, 0, 0, Math.max(1, Math.round(w * 0.06)), h, 0, 0, 4, 32);
+      var d = g.getImageData(0, 0, 4, 32).data, r = 0, gg = 0, b = 0, n = d.length / 4;
+      for (var i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+      var k = 0.45;   // 压暗：只做过渡，不要抢画面
+      return [r / n * k, gg / n * k, b / n * k].map(Math.round).join(', ');
+    } catch (e) { return null; }
+  }
+  function edgeSoon(id) {
+    edgeTimers.forEach(clearTimeout);
+    edgeTimers = [200, 900, 2500, 6000].map(function (t) {
+      return setTimeout(function () {
+        if (current !== id) return;
+        var el = detail.querySelector('.ix-panel[data-ix="' + id + '"] .ix-scene-bg, .ix-panel[data-ix="' + id + '"] .ix-spine-bg, .ix-panel[data-ix="' + id + '"] .nk-bg');
+        var c = el && edgeOf(el);
+        if (c) detail.style.setProperty('--ix-edge', c);
+      }, t);
+    });
   }
 
   function leave() {

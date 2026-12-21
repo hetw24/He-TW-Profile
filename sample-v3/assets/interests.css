@@ -742,3 +742,20 @@ body[data-ix="castorice"] .ix-loader {
 }
 .ix-spine.is-ready .ix-spine-mist { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .ix-spine::after { transition: none; } }
+
+/* v4.2：左栏和右侧画面之间的阴影只做过渡（用户：太重影响观感，一点点即可），颜色跟着画面走：
+   interests.js 读取当前画面左边缘的颜色，压暗后写进 --ix-edge（"r, g, b"），分隔栏从左栏灰色 → 画面边缘的暗色 → 透明；
+   画面伸到分隔栏底下，去掉原来右侧那一大段黑色渐变和场景自带的左侧压暗 */
+.ix-detail { --ix-edge: 10, 11, 12; }
+@media (min-width: 981px) {
+  .ix-view { margin-left: -48px; }
+  .ix-view::before { display: none; }
+  .ix-divider, body[data-ix] .ix-divider {
+    background: linear-gradient(90deg, var(--panel-left), rgba(var(--ix-edge), .55) 45%, rgba(var(--ix-edge), 0));
+  }
+  .ix-scene::after, .ix-scene--sea::after {
+    background-image:
+      linear-gradient(90deg, rgba(var(--ix-edge), .18), rgba(var(--ix-edge), 0) 6%),
+      linear-gradient(180deg, rgba(0, 0, 0, .18), transparent 16%, transparent 76%, rgba(0, 0, 0, .4));
+  }
+}
