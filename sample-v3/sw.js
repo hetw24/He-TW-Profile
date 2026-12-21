@@ -6,7 +6,7 @@
    - 内容数据（contact-data.js / works-data.js）优先拿最新的，断网时用本地那份
    - 其它文件：先用本地的（秒开），同时在后台悄悄更新，下次打开就是新版
    改了网站后不用管这里；想让所有访客立刻丢掉旧缓存，把 VERSION 加一即可。 */
-const VERSION = 'v56';
+const VERSION = 'v57';
 const CACHE = 'he-tw-' + VERSION;
 const PAGES = ['/'];   // v2：整站只有一个页面
 // v3：设置页的页面框架也预存（只是界面代码，公开仓库里本来就有；资料读写都走 /api，仍然要密码）。
@@ -57,6 +57,7 @@ const skip = (url) =>
   url.pathname.startsWith('/api/') ||
   url.pathname === '/sw.js' ||
   url.pathname.startsWith('/assets/nikke/c472/') ||    // 红莲模型、贴图、背景视频：延迟加载，不预存
+  url.pathname.startsWith('/assets/interests/castorice/') ||   // 遐蝶 Spine 模型和贴图：同上，点进去才下载
   url.pathname.endsWith('/spine-player.min.js');       // 动态引擎同上（舞台的样式和小脚本照常预存）
 
 /* ---------- 安装：找出四个页面用到的全部文件，存进本地 ---------- */

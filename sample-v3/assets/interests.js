@@ -1,4 +1,5 @@
-/* interests.js v2.1 — 兴趣页
+/* interests.js v2.2 — 兴趣页
+   v2.2：加 04 遐蝶（Spine 动态立绘，模型来自 hsr.nanoka.cc，自带背景；手机只显示静态图）
    1. 第一屏：只有居中的切换组件（手风琴预览卡），只下载两张预览图
    2. 点击某一条 → 显示整屏加载页 → 下载这一条需要的文件 → 进入全屏详情（左：角色介绍 / 右：展示）
       · 红莲：Spine 动态，由 nikke/stage.js 下载并汇报进度（window.IxLoader）
@@ -17,7 +18,8 @@
   var NAMES = {
     scarlet: { kicker: 'NIKKE · SCARLET', title: '红莲<span>：</span>弑神' },
     oreki: { kicker: 'HYOUKA · OREKI', title: '折木<span>·</span>奉太郎' },
-    gura: { kicker: 'HOLOLIVE EN · GURA', title: '噶呜<span>·</span>古拉' }
+    gura: { kicker: 'HOLOLIVE EN · GURA', title: '噶呜<span>·</span>古拉' },
+    castorice: { kicker: 'HONKAI: STAR RAIL · CASTORICE', title: '遐蝶' }
   };
 
   /* ---------- 整屏加载页 ---------- */
@@ -150,6 +152,127 @@
     var panel = detail.querySelector('.ix-panel[data-ix="' + id + '"] .ix-scene');
     if (panel) scenes[id] = makeScene(id, panel, SCENE_OPT[id]);
   });
+  var spineRoot = detail.querySelector('.ix-panel[data-ix="castorice"] .ix-spine');
+  if (spineRoot) scenes.castorice = makeSpine('castorice', spineRoot);
+
+  /* ---------- 遐蝶：Spine 动态立绘 ----------
+     · 引擎和红莲共用 assets/nikke/spine-player.min.js（谁先进来谁下载，另一个直接用）
+     · 骨骼 .skel.gz + 图集 + 两张贴图自己下载（带进度），交给 Spine 时用内存地址，不会下载第二次
+     · 只播 All（12 秒循环：龙、蝴蝶、草、飘带全在里面），离开详情就暂停
+     · 手机（触屏且宽度 ≤ 1024）不跑 Spine，只显示一张静态图，省流量也省电 */
+  function makeSpine(id, root) {
+    var base = root.dataset.base;
+    var host = root.querySelector('.ix-spine-host');
+    var still = root.querySelector('.ix-spine-still');
+    var LITE = window.matchMedia('(pointer: coarse) and (max-width: 1024px)').matches || /[?&]lite\b/.test(location.search);
+    var ENGINE = 'assets/nikke/spine-player.min.js';
+    // 预估大小，只用来算进度条（实际以下载到的字节为准）
+    var FILES = [
+      { url: base + 'Xiadie.skel.gz', size: 251083 },
+      { url: base + 'Xiadie.atlas', size: 10491 },
+      { url: base + 'Xiadie.webp', size: 1173232 },
+      { url: base + 'Xiadie_2.webp', size: 698578 }
+    ];
+    var player = null, busy = false;
+    if (LITE) root.classList.add('is-lite');
+
+    function fetchBytes(url, onBytes) {
+      return fetch(url).then(function (res) {
+        if (!res.ok) throw new Error(url + ' ' + res.status);
+        if (!res.body || !res.body.getReader) return res.arrayBuffer().then(function (b) { onBytes(b.byteLength); return new Uint8Array(b); });
+        var reader = res.body.getReader(), chunks = [], n = 0;
+        return (function pump() {
+          return reader.read().then(function (r) {
+            if (r.done) {
+              var out = new Uint8Array(n), o = 0;
+              chunks.forEach(function (c) { out.set(c, o); o += c.length; });
+              return out;
+            }
+            chunks.push(r.value); n += r.value.length; onBytes(r.value.length);
+            return pump();
+          });
+        })();
+      });
+    }
+    function gunzipUrl(bytes) {
+      var blob = new Blob([bytes]);
+      if (bytes[0] === 0x1f && bytes[1] === 0x8b && 'DecompressionStream' in window) {
+        return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob().then(function (b) { return URL.createObjectURL(b); });
+      }
+      return Promise.resolve(URL.createObjectURL(blob));
+    }
+    function loadScript(src) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = src; s.onload = resolve; s.onerror = function () { reject(new Error(src)); };
+        document.head.appendChild(s);
+      });
+    }
+
+    function loadLite() {
+      IxLoader.set(0.1, '载入图片');
+      still.onload = function () { busy = false; loaded[id] = true; root.classList.add('is-ready'); if (current === id) IxLoader.close(); };
+      still.onerror = function () { busy = false; IxLoader.fail('加载失败 · 点击重试'); };
+      still.src = still.dataset.src;
+    }
+
+    function load() {
+      if (loaded[id]) { start(); return; }
+      if (busy) return;
+      busy = true;
+      if (LITE) { loadLite(); return; }
+      var total = FILES.reduce(function (a, f) { return a + f.size; }, 0) + (window.spine ? 0 : 234064);
+      var got = 0;
+      var tick = function (n) { got += n; IxLoader.set(Math.min(0.96, got / total), '载入动态立绘'); };
+      IxLoader.set(0.02, '载入动态立绘');
+      var engine = window.spine ? Promise.resolve() : fetchBytes(ENGINE, tick).then(function (b) {
+        if (window.spine) return;   // 下载期间红莲那边已经装好了
+        return loadScript(URL.createObjectURL(new Blob([b], { type: 'text/javascript' })));
+      });
+      Promise.all([engine].concat(FILES.map(function (f) { return fetchBytes(f.url, tick); }))).then(function (r) {
+        // 图集里的名字是中文：Spine 解 base64 时不按 UTF-8 解码，所以图集让它自己再取一次（刚下载过，走浏览器缓存）
+        var raw = {};
+        raw[base + 'Xiadie.webp'] = URL.createObjectURL(new Blob([r[3]], { type: 'image/webp' }));
+        raw[base + 'Xiadie_2.webp'] = URL.createObjectURL(new Blob([r[4]], { type: 'image/webp' }));
+        return gunzipUrl(r[1]).then(function (skelUrl) {
+          IxLoader.set(0.98, '准备舞台');
+          return new Promise(function (resolve, reject) {
+            new spine.SpinePlayer(host, {
+              skelUrl: skelUrl,
+              atlasUrl: base + 'Xiadie.atlas',
+              rawDataURIs: raw,
+              animation: 'All',
+              premultipliedAlpha: false,
+              alpha: true,
+              backgroundColor: '#00000000',
+              showControls: false,
+              showLoading: false,
+              // 只框住人物、死龙和花丛（模型整体很大，边上是飘出去的粒子）
+              viewport: { x: -4300, y: -3050, width: 8600, height: 6600, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0, transitionTime: 0 },
+              success: function (p) { resolve(p); },
+              error: function (p, msg) { reject(new Error(msg)); }
+            });
+          });
+        });
+      }).then(function (p) {
+        busy = false;
+        player = p;
+        loaded[id] = true;
+        root.classList.add('is-ready');
+        if (reduce.matches || current !== id || document.hidden) p.pause();
+        if (current === id) IxLoader.close();
+      }).catch(function (err) {
+        busy = false;
+        if (window.console) console.warn('[castorice]', err);
+        if (current === id) IxLoader.fail('加载失败 · 点击重试');
+      });
+    }
+    function start() { if (player && current === id && !reduce.matches && !document.hidden) player.play(); }
+    function stop() { if (player) player.pause(); }
+    document.addEventListener('ix:retry', function (e) { if (e.detail === id) { IxLoader.open('载入动态立绘'); load(); } });
+    document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+    return { load: load, stop: stop };
+  }
 
   function makeScene(id, root, opt) {
     var bg = root.querySelector('.ix-scene-bg');
@@ -271,7 +394,7 @@
     return { load: load, stop: stop };
   }
 
-  /* ---------- 打开时：带 #scarlet / #oreki / #gura 就直接进入（刷新、分享链接） ---------- */
+  /* ---------- 打开时：带 #scarlet / #oreki / #gura / #castorice 就直接进入（刷新、分享链接） ---------- */
   var h = location.hash.slice(1);
   if (NAMES[h]) {
     try { history.replaceState({ ix: h }, '', '#' + h); } catch (x) {}

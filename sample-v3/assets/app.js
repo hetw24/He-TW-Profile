@@ -12,7 +12,7 @@
   const TITLE = { home: 'He-TW · 个人名片', gallery: '兴趣 · He-TW', works: '作品 · He-TW', nav: '导航 · He-TW', blog: '博客 · He-TW', links: '联系 · He-TW' };
   const CLS = { home: 'is-paged is-home', gallery: 'is-paged is-interests', works: 'is-paged is-works', nav: 'is-navp', blog: 'is-blog', links: 'is-contact' };
   const ALL_CLS = ['is-paged', 'is-home', 'is-interests', 'is-works', 'is-navp', 'is-blog', 'is-contact'];
-  const HASH = { '': 'home', home: 'home', gallery: 'gallery', scarlet: 'gallery', oreki: 'gallery', gura: 'gallery', works: 'works', nav: 'nav', blog: 'blog', links: 'links' };
+  const HASH = { '': 'home', home: 'home', gallery: 'gallery', scarlet: 'gallery', oreki: 'gallery', gura: 'gallery', castorice: 'gallery', works: 'works', nav: 'nav', blog: 'blog', links: 'links' };
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mains = {};
   VIEWS.forEach((v) => { mains[v] = document.querySelector('main[data-view="' + v + '"]'); });

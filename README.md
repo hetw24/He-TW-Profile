@@ -20,7 +20,7 @@
 | **介绍** | `/` | 首屏人物 + 签名 |
 | **导航** | `/#nav` | 终端风起始页：正在听（Spotify / ListenBrainz）、天气与时间、每日一言、常用站点 |
 | **博客** | `/#blog` | 时间轴文章列表，按分类筛选；文章页 `/blog/<slug>/` 带目录与阅读进度 |
-| **兴趣** | `/#gallery` | 喜欢的角色：红莲 Spine 动态舞台、折木教室视差、古拉 |
+| **兴趣** | `/#gallery` | 喜欢的角色：红莲 Spine 动态舞台、折木教室视差、古拉、遐蝶 Spine 动态立绘 |
 | **作品** | `/#works` | 作品卡片，背景跟随切换 |
 | **联系** | `/#links` | 关于、爱好、社交、经历、设备与工具、近况；右侧名片 + 目录 |
 | **后台** | `/admin/` | 顶栏齿轮进入，需要密码：作品、联系、导航、博客 |
@@ -117,6 +117,7 @@
 |---|---|
 | `assets/nikke/`（红莲 Spine 模型、贴图、视频） | © SHIFT UP《胜利女神：NIKKE》，仅作个人非商业展示 |
 | `assets/interests/gura*`、`assets/nav/gura.png` | Gawr Gura © COVER Corporation（hololive），仅作个人非商业展示 |
+| `assets/interests/castorice*`（遐蝶 Spine 模型、贴图，取自 hsr.nanoka.cc） | © HoYoverse《崩坏：星穹铁道》，仅作个人非商业展示 |
 | `assets/interests/oreki*` 等 | 版权归原作品所有，仅作个人展示 |
 | `assets/character*.webp`、`signature.webp`、`og.jpg` | 本站作者个人形象素材，请勿使用 |
 | `content/posts/` 文章与图片 | 作者所有，转载请注明出处 |

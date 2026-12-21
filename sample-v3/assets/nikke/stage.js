@@ -289,9 +289,9 @@
   // 引擎（spine-player.min.js）也不在页面里写 <script>，到这里才下载
   let enginePromise = null;
   function loadEngine(report) {
-    if (window.spine) return Promise.resolve();
+    // 引擎可能已经被兴趣页的遐蝶舞台下载过（interests.js），这时只补特效层
     if (!enginePromise) {
-      enginePromise = (OFFLINE
+      enginePromise = (window.spine ? Promise.resolve() : OFFLINE
         ? loadScript(assetRoot + 'spine-player.min.js')
         : fetchBytes(assetRoot + 'spine-player.min.js', SIZE.engine, 'engine', report)
             .then((bytes) => loadScript(URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' })))))
