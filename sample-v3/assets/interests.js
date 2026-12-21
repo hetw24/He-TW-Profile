@@ -1,4 +1,7 @@
-/* interests.js v2.2 — 兴趣页
+/* interests.js v2.5 — 兴趣页
+   v2.5：遐蝶的光锥（角色名旁边，指针倾斜 + 反光；点开大图，手机手指拖动倾斜）
+   v2.4：遐蝶连草地一起藏掉（data-hide 按名字开头匹配），人物直接站在花海上
+   v2.3：遐蝶隐藏模型自带的森林背景（data-hide），换成月下花海；封面换图
    v2.2：加 04 遐蝶（Spine 动态立绘，模型来自 hsr.nanoka.cc，自带背景；手机只显示静态图）
    1. 第一屏：只有居中的切换组件（手风琴预览卡），只下载两张预览图
    2. 点击某一条 → 显示整屏加载页 → 下载这一条需要的文件 → 进入全屏详情（左：角色介绍 / 右：展示）
@@ -164,6 +167,8 @@
     var base = root.dataset.base;
     var host = root.querySelector('.ix-spine-host');
     var still = root.querySelector('.ix-spine-still');
+    var bg = root.querySelector('.ix-spine-bg');
+    var HIDE = (root.dataset.hide || '').split(',').filter(Boolean);   // 要藏起来的插槽（模型自带的背景）
     var LITE = window.matchMedia('(pointer: coarse) and (max-width: 1024px)').matches || /[?&]lite\b/.test(location.search);
     var ENGINE = 'assets/nikke/spine-player.min.js';
     // 预估大小，只用来算进度条（实际以下载到的字节为准）
@@ -173,7 +178,15 @@
       { url: base + 'Xiadie.webp', size: 1173232 },
       { url: base + 'Xiadie_2.webp', size: 698578 }
     ];
-    var player = null, busy = false;
+    // 背景图：和模型一起下载，算进进度
+    function loadBg() {
+      if (!bg) return Promise.resolve();
+      return new Promise(function (resolve) {
+        bg.onload = bg.onerror = function () { resolve(); };
+        bg.src = bg.dataset.src;
+      });
+    }
+    var player = null, busy = false, hidden = null;
     if (LITE) root.classList.add('is-lite');
 
     function fetchBytes(url, onBytes) {
@@ -211,6 +224,7 @@
 
     function loadLite() {
       IxLoader.set(0.1, '载入图片');
+      loadBg();
       still.onload = function () { busy = false; loaded[id] = true; root.classList.add('is-ready'); if (current === id) IxLoader.close(); };
       still.onerror = function () { busy = false; IxLoader.fail('加载失败 · 点击重试'); };
       still.src = still.dataset.src;
@@ -229,7 +243,7 @@
         if (window.spine) return;   // 下载期间红莲那边已经装好了
         return loadScript(URL.createObjectURL(new Blob([b], { type: 'text/javascript' })));
       });
-      Promise.all([engine].concat(FILES.map(function (f) { return fetchBytes(f.url, tick); }))).then(function (r) {
+      Promise.all([engine].concat(FILES.map(function (f) { return fetchBytes(f.url, tick); }), [loadBg()])).then(function (r) {
         // 图集里的名字是中文：Spine 解 base64 时不按 UTF-8 解码，所以图集让它自己再取一次（刚下载过，走浏览器缓存）
         var raw = {};
         raw[base + 'Xiadie.webp'] = URL.createObjectURL(new Blob([r[3]], { type: 'image/webp' }));
@@ -249,6 +263,14 @@
               showLoading: false,
               // 只框住人物、死龙和花丛（模型整体很大，边上是飘出去的粒子）
               viewport: { x: -4300, y: -3050, width: 8600, height: 6600, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0, transitionTime: 0 },
+              // 每帧动画算完后把要藏的插槽设成透明（动画里有颜色关键帧，只在开头设一次会被盖掉）
+              // data-hide 里写的是名字开头（「前景花」= 前景花a1…d6 全部）
+              update: HIDE.length ? function (p) {
+                if (!hidden) hidden = p.skeleton.slots.filter(function (sl) {
+                  return HIDE.some(function (h) { return sl.data.name.indexOf(h) === 0; });
+                });
+                for (var i = 0; i < hidden.length; i++) hidden[i].color.a = 0;
+              } : undefined,
               success: function (p) { resolve(p); },
               error: function (p, msg) { reject(new Error(msg)); }
             });
@@ -392,6 +414,77 @@
     document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
 
     return { load: load, stop: stop };
+  }
+
+  /* ---------- 遐蝶 · 光锥：3D 倾斜 + 反光 ----------
+     只改 CSS 变量 --rx / --ry（倾斜角）和 --gx / --gy（反光位置），其余都交给 CSS */
+  function tilt(box, max) {
+    var raf = 0, nx = 0, ny = 0;
+    function paint() {
+      raf = 0;
+      box.style.setProperty('--ry', (nx * max).toFixed(2) + 'deg');
+      box.style.setProperty('--rx', (-ny * max).toFixed(2) + 'deg');
+      box.style.setProperty('--gx', (50 + nx * 45).toFixed(1) + '%');
+      box.style.setProperty('--gy', (50 + ny * 45).toFixed(1) + '%');
+      box.style.setProperty('--sx', (50 - nx * 40).toFixed(1) + '%');
+    }
+    return {
+      at: function (x, y, r) {   // 指针在 r 里的位置 → -1 … 1
+        nx = Math.max(-1, Math.min(1, ((x - r.left) / (r.width || 1) - 0.5) * 2));
+        ny = Math.max(-1, Math.min(1, ((y - r.top) / (r.height || 1) - 0.5) * 2));
+        box.classList.add('is-tilt');
+        if (!raf) raf = requestAnimationFrame(paint);
+      },
+      reset: function () { nx = ny = 0; box.classList.remove('is-tilt'); if (!raf) raf = requestAnimationFrame(paint); }
+    };
+  }
+  var lc = detail.querySelector('.ix-lc');
+  var lcv = document.querySelector('.ix-lcv');
+  if (lc && lcv) {
+    var small = tilt(lc, 16);
+    lc.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch' || reduce.matches) return;
+      small.at(e.clientX, e.clientY, lc.getBoundingClientRect());
+    });
+    lc.addEventListener('pointerleave', small.reset);
+
+    var stage = lcv.querySelector('.ix-lcv-stage');
+    var big = tilt(stage, 14);
+    var bigImg = stage.querySelector('img');
+    var lastFocus = null;
+    function openLc() {
+      if (!bigImg.src) bigImg.src = bigImg.dataset.src;
+      lastFocus = document.activeElement;
+      lcv.hidden = false;
+      void lcv.offsetWidth;
+      lcv.classList.add('is-on');
+      lcv.querySelector('.ix-lcv-close').focus({ preventScroll: true });
+    }
+    function closeLc() {
+      lcv.classList.remove('is-on');
+      big.reset();
+      setTimeout(function () { lcv.hidden = true; }, 300);
+      if (lastFocus) lastFocus.focus({ preventScroll: true });
+    }
+    lc.addEventListener('click', openLc);
+    lcv.querySelector('.ix-lcv-close').addEventListener('click', closeLc);
+    lcv.addEventListener('click', function (e) { if (e.target === lcv) closeLc(); });
+    // 电脑：指针在整屏任意位置都带动倾斜；手机：手指按住拖动
+    var down = false;
+    lcv.addEventListener('pointerdown', function (e) { down = true; if (e.pointerType === 'touch') big.at(e.clientX, e.clientY, stage.getBoundingClientRect()); });
+    lcv.addEventListener('pointermove', function (e) {
+      if (reduce.matches || (e.pointerType === 'touch' && !down)) return;
+      var r = e.pointerType === 'touch' ? stage.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+      big.at(e.clientX, e.clientY, r);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (t) { lcv.addEventListener(t, function (e) { down = false; if (e.pointerType === 'touch') big.reset(); }); });
+    lcv.addEventListener('pointerleave', big.reset);
+    window.addEventListener('keydown', function (e) {
+      if (!lcv.hidden && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeLc(); }
+    }, true);
+    // 离开遐蝶详情时顺手关掉
+    window.addEventListener('hk:view', function () { if (!lcv.hidden) closeLc(); });
+    window.addEventListener('popstate', function () { if (!lcv.hidden) closeLc(); });
   }
 
   /* ---------- 打开时：带 #scarlet / #oreki / #gura / #castorice 就直接进入（刷新、分享链接） ---------- */

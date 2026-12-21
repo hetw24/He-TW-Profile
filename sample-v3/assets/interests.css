@@ -441,36 +441,200 @@ body[data-ix="oreki"] .ix-loader {
 }
 @media (prefers-reduced-motion: reduce) { .ix-scene--sea .ix-scene-light { animation: none; } }
 
-/* ---------- 遐蝶：Spine 动态立绘（v2.4）。模型自带背景（边缘是不规则的晕染），外面用深紫夜色衬底 ---------- */
+/* ---------- 遐蝶：Spine 动态立绘（v2.9） ----------
+   模型自带的森林背景和那块草地都藏起来（data-hide），人物和死龙直接站在月下花海上，构图居中；
+   脚下加一团柔和的影子，像是真的踩在花海里。位置用容器单位（cqw / cqh）算，舞台多大都对得上：
+   立绘框宽高比 = Spine 视口 8600 : 6600；脚在框里约 (55%, 86%) 的位置 */
 .ix-spine {
+  --w: 106cqw;       /* 立绘框宽度 */
+  --fx: 59cqw;       /* 脚在舞台里的横向位置 */
+  --fy: 102cqh;       /* 脚在舞台里的纵向位置（花海里） */
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 60% 55% at 55% 48%, rgba(150, 120, 210, .16), transparent 72%),
-    #0e0c16;
+  container-type: size;
+  background: #0e0c16;
 }
-.ix-spine-host, .ix-spine-still {
+.ix-spine-bg {
   position: absolute;
-  inset: 2% 1% 2% 4%;
-  width: 95%;
-  height: 96%;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+/* 脚下的影子 */
+.ix-spine::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--fx) - var(--w) * .16);
+  top: calc(var(--fy) - var(--w) * .018);
+  width: calc(var(--w) * .32);
+  height: calc(var(--w) * .05);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(18, 10, 40, .55), rgba(18, 10, 40, .25) 55%, transparent);
+  filter: blur(4px);
   opacity: 0;
   transition: opacity .7s ease;
+  pointer-events: none;
 }
+.ix-spine.is-ready::before { opacity: 1; }
+.ix-spine-host, .ix-spine-still {
+  position: absolute;
+  z-index: 2;
+  width: var(--w);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 8600 / 6600;
+  left: calc(var(--fx) - var(--w) * .55);
+  top: calc(var(--fy) - var(--w) / 1.303 * .86);
+}
+.ix-spine-still { display: none; }
+.ix-spine-bg, .ix-spine-host, .ix-spine-still { opacity: 0; transition: opacity .7s ease; }
+.ix-spine.is-ready .ix-spine-bg, .ix-spine.is-ready .ix-spine-host { opacity: 1; }
 .ix-spine-host .spine-player { background: transparent !important; }
-.ix-spine-still { object-fit: contain; display: none; }
-.ix-spine.is-ready .ix-spine-host { opacity: 1; }
 .ix-spine.is-lite .ix-spine-host { display: none; }
 .ix-spine.is-lite .ix-spine-still { display: block; }
 .ix-spine.is-lite.is-ready .ix-spine-still { opacity: 1; }
+/* 手机竖屏：人物比舞台略宽，居中，脚在下方花海里 */
+@media (max-width: 980px) {
+  .ix-spine { --w: 150cqw; --fx: 60cqw; --fy: 96cqh; }
+}
 body[data-ix="castorice"] .ix-loader {
   background:
     radial-gradient(ellipse 50% 45% at 50% 55%, rgba(160, 120, 220, .10), rgba(0, 0, 0, 0) 70%),
     linear-gradient(180deg, #232526, #1b1d1e);
 }
-@media (prefers-reduced-motion: reduce) { .ix-spine-host, .ix-spine-still { transition: none; } }
-/* 手机竖屏：静态图铺满舞台，人物居中放大（边缘的晕染裁掉一些） */
+@media (prefers-reduced-motion: reduce) { .ix-spine-bg, .ix-spine-host, .ix-spine-still, .ix-spine::before { transition: none; } }
+
+/* ---------- 遐蝶 · 光锥（v3.0）：和角色名一排，放在分隔栏左侧 ----------
+   空间感：卡片跟着指针在 3D 里倾斜，玻璃反光跟着移动（只照在卡片上），投影往反方向偏，平时轻轻浮动 */
+.ix-bio-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: clamp(18px, 3.4vh, 30px); }
+.ix-bio-head .ix-bio-en { margin-bottom: 0; }
+.ix-lc {
+  --rx: 0deg; --ry: 0deg; --gx: 30%; --gy: 20%; --lift: 0px;
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0 calc(-1 * clamp(4px, 1vw, 16px)) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+  perspective: 700px;
+}
+.ix-lc .ix-lc-card { width: clamp(92px, min(8.6vw, 15vh), 150px); animation: ix-lc-float 6s ease-in-out infinite; }
+.ix-lc-card {
+  position: relative;
+  display: block;
+  transform: translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1);
+  will-change: transform;
+}
+.ix-lc.is-tilt .ix-lc-card, .ix-lcv-stage.is-tilt .ix-lc-card { transition: transform .08s linear; }
+.ix-lc-card img { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(40, 20, 80, .35)); }
+/* 反光：用卡片本身的透明度当遮罩，只亮在卡片上 */
+.ix-lc-glare {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, .55), rgba(220, 200, 255, .18) 22%, transparent 48%),
+    linear-gradient(115deg, transparent 30%, rgba(190, 170, 255, .16) 45%, rgba(255, 255, 255, .22) 50%, rgba(170, 220, 255, .14) 55%, transparent 70%);
+  background-size: 100% 100%, 260% 100%;
+  background-position: 0 0, var(--sx, 60%) 0;
+  mix-blend-mode: screen;
+  -webkit-mask: var(--lc-mask) center / 100% 100% no-repeat;
+          mask: var(--lc-mask) center / 100% 100% no-repeat;
+  opacity: .55;
+  transition: opacity .4s ease;
+  pointer-events: none;
+}
+.ix-lc { --lc-mask: url("interests/castorice/lc-thumb.webp"); }
+.ix-lcv { --lc-mask: url("interests/castorice/lc.webp"); }
+.ix-lc:hover .ix-lc-glare, .ix-lc.is-tilt .ix-lc-glare, .ix-lcv-stage.is-tilt .ix-lc-glare { opacity: 1; }
+.ix-lc-shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 22px;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent);
+  filter: blur(6px);
+  transform: translate(calc(var(--ry) * -.6), calc(var(--rx) * .4));
+  transition: transform .5s ease;
+  pointer-events: none;
+}
+.ix-lc-cap {
+  max-width: 11em;
+  color: var(--text-faint);
+  font: 400 10px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+  text-align: center;
+  transition: color .2s ease;
+}
+.ix-lc-cap i { display: block; color: var(--lb-red, #d23a46); font-style: normal; letter-spacing: .24em; }
+.ix-lc:hover .ix-lc-cap { color: var(--text-muted); }
+.ix-lc:focus-visible { outline: 1px solid var(--line-strong); outline-offset: 6px; }
+@keyframes ix-lc-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+
+/* 大图预览 */
+.ix-lcv {
+  --rx: 0deg; --ry: 0deg; --gx: 30%; --gy: 20%; --lift: 0px;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 18px;
+  padding: 24px;
+  background: radial-gradient(ellipse 60% 55% at 50% 45%, rgba(120, 90, 190, .28), transparent 70%), rgba(8, 7, 14, .86);
+  -webkit-backdrop-filter: blur(6px);
+          backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity .3s ease;
+  touch-action: none;
+}
+.ix-lcv[hidden] { display: none; }
+.ix-lcv.is-on { opacity: 1; }
+.ix-lcv-stage { position: relative; perspective: 1100px; }
+.ix-lcv-stage .ix-lc-card { width: min(78vw, 46vh, 460px); }
+.ix-lcv-stage .ix-lc-shadow { bottom: -14px; }
+.ix-lcv-cap { display: grid; justify-items: center; gap: 4px; margin: 0; text-align: center; }
+.ix-lcv-cap i { color: var(--lb-red, #d23a46); font: 400 10px/1 var(--font-mono); font-style: normal; letter-spacing: .28em; }
+.ix-lcv-cap b { color: var(--text); font-family: var(--font-serif); font-size: 1.3rem; font-weight: 500; letter-spacing: .1em; }
+.ix-lcv-cap span { color: var(--text-faint); font-family: var(--font-serif); font-style: italic; font-size: .9rem; }
+.ix-lcv-close {
+  position: absolute;
+  top: calc(var(--header-space, 76px) + 8px);
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgba(20, 18, 28, .6);
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 手机：光锥变成名字右边的一张小卡 + 一行字，点开才看大图（大图里手指拖动倾斜） */
 @media (max-width: 980px) {
-  .ix-spine.is-lite .ix-spine-still { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 47% 50%; }
+  .ix-lc { grid-auto-flow: column; align-items: center; gap: 10px; margin-right: 0; cursor: pointer; }
+  .ix-lc .ix-lc-card { width: 52px; animation: none; }
+  .ix-lc .ix-lc-shadow { display: none; }
+  .ix-lc-cap { max-width: 7.5em; text-align: left; }
+  .ix-lc-cap::after { content: "点击预览 ›"; display: block; margin-top: 3px; color: var(--text-muted); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ix-lc .ix-lc-card { animation: none; }
+  .ix-lc-card, .ix-lc-shadow, .ix-lcv { transition: none; }
 }

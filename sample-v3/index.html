@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="assets/styles.css?v=3.2">
   <link rel="stylesheet" href="assets/leibox.css?v=1.2">
   <link rel="stylesheet" href="assets/nikke/stage.css?v=2.3">
-  <link rel="stylesheet" href="assets/interests.css?v=2.4">
+  <link rel="stylesheet" href="assets/interests.css?v=3.5">
   <link rel="stylesheet" href="assets/works.css?v=2.0">
   <link rel="stylesheet" href="assets/contact.css?v=3.2">
   <link rel="stylesheet" href="assets/nav.css?v=1.9">
@@ -140,7 +140,7 @@
           <span class="lb-acc-cap"><b>03</b><span>古拉 · Gawr</span><i>hololive EN · 点击进入</i></span>
         </button>
         <button class="lb-acc-cell" type="button" data-ix="castorice" aria-label="进入：遐蝶 · Castorice">
-          <img src="assets/interests/castorice.webp" alt="" width="1100" height="1100" decoding="async" style="object-position:48% 40%">
+          <img src="assets/interests/castorice.webp" alt="" width="1600" height="1100" decoding="async" style="object-position:58% 24%">
           <span class="lb-acc-cap"><b>04</b><span>遐蝶 · Castorice</span><i>崩坏：星穹铁道 · 点击进入</i></span>
         </button>
       </div>
@@ -198,8 +198,21 @@
         <article class="ix-bio" data-ix="castorice" hidden>
           <p class="ix-bio-no">04 / 04</p>
           <p class="ix-bio-series">崩坏：星穹铁道 · HoYoverse</p>
-          <h2 class="ix-bio-name">遐蝶</h2>
-          <p class="ix-bio-en">Castorice</p>
+          <div class="ix-bio-head">
+            <div>
+              <h2 class="ix-bio-name">遐蝶</h2>
+              <p class="ix-bio-en">Castorice</p>
+            </div>
+            <!-- 光锥：电脑上悬停会跟着指针倾斜（玻璃反光 + 投影），点开看大图；手机上是一个小条，点开全屏预览、手指拖动倾斜 -->
+            <button class="ix-lc" type="button" aria-label="查看光锥：让告别，更美一些" title="光锥 · 让告别，更美一些">
+              <span class="ix-lc-shadow" aria-hidden="true"></span>
+              <span class="ix-lc-card">
+                <img src="assets/interests/castorice/lc-thumb.webp" alt="" width="300" height="356" loading="lazy" decoding="async">
+                <span class="ix-lc-glare" aria-hidden="true"></span>
+              </span>
+              <span class="ix-lc-cap"><i>光锥</i>让告别，更美一些</span>
+            </button>
+          </div>
           <p class="ix-bio-quote">生死皆为旅途，<br>当蝴蝶停落枝头，那凋零的又将新生。</p>
           <p class="ix-bio-text">来自终日飘雪的哀地里亚，冥河的女儿，寻索「死亡」火种的黄金裔。指尖碰到的生命都会凋零，却一直温柔地守着世间的魂灵，身边跟着巨大的死龙。</p>
           <dl class="ix-facts">
@@ -259,15 +272,29 @@
             <canvas class="ix-dust ix-dust--front" aria-hidden="true"></canvas>
           </div>
         </div>
-        <!-- 04 遐蝶：Spine 动态立绘（模型来自 hsr.nanoka.cc，自带背景）。引擎 / 骨骼 / 贴图都是点进来才下载；手机只显示一张静态图 -->
+        <!-- 04 遐蝶：Spine 动态立绘（模型来自 hsr.nanoka.cc），原来的森林背景隐藏（data-hide），换成月下花海 bg.webp。引擎 / 骨骼 / 贴图都是点进来才下载；手机只显示一张静态图 -->
         <div class="ix-panel" data-ix="castorice" hidden>
-          <div class="ix-spine" data-base="assets/interests/castorice/" role="img" aria-label="遐蝶站在花丛里，身后是死龙玻吕刻斯，蝴蝶环绕">
+          <div class="ix-spine" data-base="assets/interests/castorice/" data-hide="大背景,前景花,草,投影,藤蔓" role="img" aria-label="遐蝶站在月下花海里，身后是死龙玻吕刻斯，蝴蝶环绕">
+            <img class="ix-spine-bg" data-src="assets/interests/castorice/bg.webp" alt="" aria-hidden="true" width="1344" height="756" decoding="async">
             <div class="ix-spine-host"></div>
             <img class="ix-spine-still" data-src="assets/interests/castorice/still.webp" alt="" aria-hidden="true" width="1720" height="1320" decoding="async">
           </div>
         </div>
       </div>
     </section>
+
+    <!-- ========== 光锥大图预览（电脑点击 / 手机点小条打开） ========== -->
+    <div class="ix-lcv" role="dialog" aria-modal="true" aria-label="光锥：让告别，更美一些" hidden>
+      <div class="ix-lcv-stage">
+        <span class="ix-lc-shadow" aria-hidden="true"></span>
+        <span class="ix-lc-card">
+          <img data-src="assets/interests/castorice/lc.webp" alt="光锥「让告别，更美一些」：遐蝶回眸，紫色蝴蝶与花瓣环绕" width="915" height="1087" decoding="async">
+          <span class="ix-lc-glare" aria-hidden="true"></span>
+        </span>
+      </div>
+      <p class="ix-lcv-cap"><i>光锥 · 五星 · 记忆</i><b>让告别，更美一些</b><span>Make Farewells More Beautiful</span></p>
+      <button class="ix-lcv-close" type="button" aria-label="关闭">×</button>
+    </div>
 
     <!-- ========== 加载页：进入详情、文件还没下完时盖住整屏 ========== -->
     <div class="ix-loader" role="status" aria-live="polite" hidden>
@@ -589,7 +616,7 @@
   <script src="assets/script.js?v=1.2" defer></script>
   <script src="assets/works-data.js?v=1" defer></script>
   <script src="assets/works.js?v=2.0" defer></script>
-  <script src="assets/interests.js?v=2.2" defer></script>
+  <script src="assets/interests.js?v=2.5" defer></script>
   <script src="assets/nikke/stage.js?v=2.3" defer></script>
   <script src="assets/contact-data.js?v=6b2492e7" defer></script>
   <script src="assets/contact.js?v=2.9" defer></script>
