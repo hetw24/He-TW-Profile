@@ -6,12 +6,12 @@
    - 内容数据（contact-data.js / works-data.js）优先拿最新的，断网时用本地那份
    - 其它文件：先用本地的（秒开），同时在后台悄悄更新，下次打开就是新版
    改了网站后不用管这里；想让所有访客立刻丢掉旧缓存，把 VERSION 加一即可。 */
-const VERSION = 'v70';
+const VERSION = 'v71';
 const CACHE = 'he-tw-' + VERSION;
 const PAGES = ['/'];   // v2：整站只有一个页面
 // v3：设置页的页面框架也预存（只是界面代码，公开仓库里本来就有；资料读写都走 /api，仍然要密码）。
 // 没登录时这两个地址会被跳到密码页，那就先不存，登录后打开一次或回到首页时再补存。
-const ADMIN = ['/admin/login/', '/admin/', '/admin/contact/', '/admin/nav/', '/admin/blog/', '/assets/icons-lib.json'];
+const ADMIN = ['/admin/login/', '/admin/', '/admin/contact/', '/admin/nav/', '/admin/blog/', '/assets/icons-lib.json', '/assets/admin-mobile.css?v=1.0'];
 const DATA = /\/assets\/(contact|works|nav|blog)-data\.js$/;   // v38：博客文章列表也优先拿最新的
 
 /* v43：博客文章页也预存（点进去秒开）。blog-data.js 里每篇带页面指纹 h，变了才重新下载那一篇 */
