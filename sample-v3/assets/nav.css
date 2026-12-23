@@ -614,3 +614,4 @@
 .nv-ana { flex: none; width: 128px; height: 128px; padding: 0; border-left: 0; }
 .pv-hero .nv-np { padding-left: 40px; border-left: 1px solid var(--nv-line); }
 .nv-who { align-items: flex-start; }
+.nv-who { position: relative; }

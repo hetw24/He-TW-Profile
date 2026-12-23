@@ -543,17 +543,19 @@
   else { fortune(); setTimeout(() => { if (!started) weather(); }, 2000); }   // 其它栏目时提前准备好一言和天气，切过来不用等
 })();
 
-// 指针钟底部对齐 date 那一行（电脑端；手机端由 mobile.css 定位）
+// 指针钟：电脑端放在光标右边（留一点距离），上沿对齐数字钟、下沿对齐 date 行；手机端由 mobile.css 定位
 (() => {
-  const ana = document.getElementById('nv-ana'), dt = document.getElementById('nv-date'), who = ana && ana.parentElement;
-  if (!ana || !dt || !who) return;
+  const ana = document.getElementById('nv-ana'), dt = document.getElementById('nv-date'), cur = document.querySelector('.nv-cur'), clk = document.getElementById('nv-clock'), who = ana && ana.parentElement;
+  if (!ana || !dt || !cur || !clk || !who) return;
+  const mq = matchMedia('(max-width: 980px)');
   const fit = () => {
-    ana.style.marginTop = '';
-    if (getComputedStyle(ana).position === 'absolute') return;
-    const w = who.getBoundingClientRect(), a = ana.getBoundingClientRect(), d = dt.getBoundingClientRect();
+    ana.style.cssText = '';
+    if (mq.matches) return;
+    const w = who.getBoundingClientRect();
     if (!w.height) return;
-    const z = (w.height / who.offsetHeight) || 1;
-    ana.style.marginTop = ((d.bottom - a.bottom) / z) + 'px';
+    const z = (w.height / who.offsetHeight) || 1, c = cur.getBoundingClientRect(), k = clk.getBoundingClientRect(), d = dt.getBoundingClientRect();
+    const top = (k.top - w.top) / z + 6, size = (d.bottom - w.top) / z - top;
+    ana.style.cssText = 'position:absolute;left:' + ((c.right - w.left) / z + 40) + 'px;top:' + top + 'px;width:' + size + 'px;height:' + size + 'px';
   };
   addEventListener('resize', fit, { passive: true });
   addEventListener('hk:view', () => requestAnimationFrame(fit));
