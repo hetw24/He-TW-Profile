@@ -615,3 +615,6 @@
 .pv-hero .nv-np { padding-left: 40px; border-left: 1px solid var(--nv-line); }
 .nv-who { align-items: flex-start; }
 .nv-who { position: relative; }
+
+/* v3.3 指针钟已去掉 */
+.nv-ana { display: none; }
