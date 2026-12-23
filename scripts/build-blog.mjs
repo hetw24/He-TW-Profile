@@ -84,7 +84,7 @@ posts.forEach((p, idx) => {
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/styles.css?v=3.4">
   <link rel="stylesheet" href="/assets/blog.css?v=${CSS_V}">
-  <link rel="stylesheet" href="/assets/mobile.css?v=2.4">
+  <link rel="stylesheet" href="/assets/mobile.css?v=3.0">
 </head>
 <body class="is-post">
   <div class="site-background" aria-hidden="true"></div>

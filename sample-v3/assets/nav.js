@@ -1,4 +1,4 @@
-/* nav.js v2.7 · v2.7 链接图标可在后台选（Iconify），图标统一灰 + 红；声波纹 32 根、播放时才动 · v2.6 v2.6 进度条改声波纹、链接图标带品牌色、今年进度改 12 个月分格 + 还剩几天 · v2.5 v2.5 去头像、链接加图标并按分组包起来、今年进度、一言打字机、封面取色做背景光 · v2.1 v2.1 站内链接（/#blog）本页切换 · v2.0 v2.0 正在听节奏：播放 20 秒 / 暂停 30 秒 / 空闲 90 秒，回到页面或鼠标移到卡片立即刷新 · v1.9 v1.9 识别暂停（显示已暂停、进度停住）· v1.8 v1.8 一言改用本地语句库 assets/nav/quotes.js（不联网）· v1.7 v1.7 正在听按歌曲剩余时间安排下次查询（播放中最多 60 秒一次、不播放 2 分钟一次）· v1.6 v1.6 命令输出固定两行、内容变化不再重算缩放（只在窗口大小变化时）· v1.5 v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
+/* nav.js v3.0 · v3.0 简约代码风：大号等宽时钟 + key/value 信息块、字符进度条、极简指针钟（秒是绕圈的红点） · v2.9 v2.9 年进度改成整年点阵日历（canvas，一天画一次）、指针钟改表盘（日期窗 / 星期 / 秒圈） · v2.8 v2.8 点阵数字钟 + 指针钟、搜索框左右键换引擎、去掉 1–9 直达与年进度 · v2.7 v2.7 链接图标可在后台选（Iconify），图标统一灰 + 红；声波纹 32 根、播放时才动 · v2.6 v2.6 进度条改声波纹、链接图标带品牌色、今年进度改 12 个月分格 + 还剩几天 · v2.5 v2.5 去头像、链接加图标并按分组包起来、今年进度、一言打字机、封面取色做背景光 · v2.1 v2.1 站内链接（/#blog）本页切换 · v2.0 v2.0 正在听节奏：播放 20 秒 / 暂停 30 秒 / 空闲 90 秒，回到页面或鼠标移到卡片立即刷新 · v1.9 v1.9 识别暂停（显示已暂停、进度停住）· v1.8 v1.8 一言改用本地语句库 assets/nav/quotes.js（不联网）· v1.7 v1.7 正在听按歌曲剩余时间安排下次查询（播放中最多 60 秒一次、不播放 2 分钟一次）· v1.6 v1.6 命令输出固定两行、内容变化不再重算缩放（只在窗口大小变化时）· v1.5 v1.5 进度移到状态栏（顶边红线 + ♪ 百分比）· v1.4 v1.4 一言秒出（先显示缓存、预取下一句）· v1.3 v1.3 电脑窗口太矮时整体等比缩小，保证一屏放下（Chrome 有书签栏时也不滚动）· v1.2 v1.2 加搜索框（谷歌/必应/百度）· v1.1 v1.1 正在听支持 Spotify 实时卡片（有进度，本地每秒走）· 第五栏「导航」（终端风）
    - 时钟：访客本机时间，每秒走
    - 天气：先用网易定位（国内 IP 走直连，开了 VPN 也大多能拿到真实城市），失败再用 ipinfo；坐标交给 Open-Meteo 查天气。30 分钟内不重复查
    - 正在听：本站 Worker 的 /api/nowplaying（代理 ListenBrainz），30 秒刷新一次，只在本栏目可见时刷新
@@ -85,24 +85,36 @@
     hEl.textContent = pad(d.getHours());
     mEl.textContent = pad(d.getMinutes());
     sEl.textContent = ':' + pad(d.getSeconds());
+    ana(d);
     if (d.getSeconds() === 0 || !yearDone) year(d);
+  }
+  // 指针钟：刻度只画一次，之后每秒只改三根指针的 transform
+  const anaH = $('nv-ana-h'), anaM = $('nv-ana-m'), anaS = $('nv-ana-s');
+  function ana(d) {
+    if (!anaH) return;
+    const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+    anaH.setAttribute('transform', 'rotate(' + (h * 30).toFixed(2) + ' 60 60)');
+    anaM.setAttribute('transform', 'rotate(' + (m * 6).toFixed(2) + ' 60 60)');
+    anaS.setAttribute('transform', 'rotate(' + s * 6 + ' 60 60)');
   }
   // 今年进度：2026 ▰▰▰▰▱ 98%
   let yearDone = false;
+  // 今年进度：一整年的点阵日历（列 = 周，行 = 周一到周日），过去的天红色、今天白色、之后的节日金色；canvas 每天只画一次
+  let yearDay = '';
   function year(d) {
-    const el = $('nv-year');
-    if (!el) return;
-    const y = d.getFullYear(), a = new Date(y, 0, 1), b = new Date(y + 1, 0, 1);
-    const p = (d - a) / (b - a), left = Math.ceil((b - d) / 864e5) - 1;
-    const mo = d.getMonth(), mp = (d - new Date(y, mo, 1)) / (new Date(y, mo + 1, 1) - new Date(y, mo, 1));
-    const M = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
-    let seg = '';
-    for (let i = 0; i < 12; i++) seg += '<i class="' + (i < mo ? 'on' : i === mo ? 'now' : '') + '"' + (i === mo ? ' style="--m:' + (mp * 100).toFixed(1) + '%"' : '') + ' title="' + M[i] + '月"></i>';
-    el.innerHTML = '<span class="nv-year-y">' + y + '</span><span class="nv-year-seg">' + seg + '</span><span class="nv-year-t">' + (left > 0 ? '还剩 <b>' + left + '</b> 天' : '最后一天') + '</span>';
-    el.title = '今年已经过去 ' + (p * 100).toFixed(1) + '% · ' + (mo + 1) + ' 月 ' + d.getDate() + ' 日';
     yearDone = true;
+    const key = d.toDateString();
+    if (key !== yearDay) { yearDay = key; drawYear(d); }
     fest(d);
   }
+  function drawYear(d) {
+    const y = d.getFullYear(), a = new Date(y, 0, 1), total = Math.round((new Date(y + 1, 0, 1) - a) / 864e5);
+    const today = Math.floor((new Date(y, d.getMonth(), d.getDate()) - a) / 864e5), left = total - today - 1;
+    const p = (today + 1) / total, N = 20, f = Math.min(N, Math.round(p * N));
+    $('nv-date').innerHTML = y + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' <span class="c">周' + WEEK[d.getDay()] + '</span>';
+    $('nv-year-t').innerHTML = '<span class="bar"><i>' + '━'.repeat(f) + '</i>' + '─'.repeat(N - f) + '</span> ' + (p * 100).toFixed(1) + '% <span class="c">// 还剩 ' + left + ' 天</span>';
+  }
+
   // 最近的节日：公历固定节日 + 农历节日 / 清明（2026–2036 预先算好的公历日期，过了 2036 只剩公历节日）
   const FIX = [['0101', '元旦'], ['0214', '情人节'], ['0308', '妇女节'], ['0501', '劳动节'], ['0504', '青年节'], ['0601', '儿童节'], ['1001', '国庆节'], ['1031', '万圣夜'], ['1224', '平安夜'], ['1225', '圣诞节']];
   const LUNAR = {"2026":[["0126","腊八节"],["0216","除夕"],["0217","春节"],["0303","元宵节"],["0619","端午节"],["0819","七夕"],["0925","中秋节"],["1018","重阳节"]],"2027":[["0115","腊八节"],["0205","除夕"],["0206","春节"],["0220","元宵节"],["0609","端午节"],["0808","七夕"],["0915","中秋节"],["1008","重阳节"]],"2028":[["0104","腊八节"],["0125","除夕"],["0126","春节"],["0209","元宵节"],["0528","端午节"],["0826","七夕"],["1003","中秋节"],["1026","重阳节"]],"2029":[["0122","腊八节"],["0212","除夕"],["0213","春节"],["0227","元宵节"],["0616","端午节"],["0816","七夕"],["0922","中秋节"],["1016","重阳节"]],"2030":[["0111","腊八节"],["0202","除夕"],["0203","春节"],["0217","元宵节"],["0605","端午节"],["0805","七夕"],["0912","中秋节"],["1005","重阳节"]],"2031":[["0101","腊八节"],["0122","除夕"],["0123","春节"],["0206","元宵节"],["0624","端午节"],["0824","七夕"],["1001","中秋节"],["1024","重阳节"]],"2032":[["0120","腊八节"],["0210","除夕"],["0211","春节"],["0225","元宵节"],["0612","端午节"],["0812","七夕"],["0919","中秋节"],["1012","重阳节"]],"2033":[["0108","腊八节"],["0130","除夕"],["0131","春节"],["0214","元宵节"],["0601","端午节"],["0801","七夕"],["0908","中秋节"],["1001","重阳节"]],"2034":[["0127","腊八节"],["0218","除夕"],["0219","春节"],["0305","元宵节"],["0620","端午节"],["0820","七夕"],["0927","中秋节"],["1020","重阳节"]],"2035":[["0116","腊八节"],["0207","除夕"],["0208","春节"],["0222","元宵节"],["0610","端午节"],["0810","七夕"],["0916","中秋节"],["1009","重阳节"]],"2036":[["0105","腊八节"],["0127","除夕"],["0128","春节"],["0211","元宵节"],["0530","端午节"],["0828","七夕"],["1004","中秋节"],["1027","重阳节"]]};
@@ -122,8 +134,8 @@
       if (best) break;
     }
     if (!best) { el.textContent = ''; return; }
-    const when = best.k === 0 ? '<b>就是今天</b>' : best.k === 1 ? '<b>明天</b>' : '还有 <b>' + best.k + '</b> 天';
-    el.innerHTML = '<span class="nv-fest-k">下个节日</span><span class="nv-fest-n">' + best.n + '</span><span class="nv-fest-w">' + when + '</span>';
+    const when = best.k === 0 ? '今天' : best.k === 1 ? '明天' : best.k + ' 天后';
+    el.innerHTML = '"' + best.n + '" <span class="c">// ' + when + '</span>';
     el.title = best.t.getFullYear() + '-' + pad(best.t.getMonth() + 1) + '-' + pad(best.t.getDate());
   }
   tick();
@@ -183,8 +195,7 @@
       const d = new Date();
       wx.innerHTML = '<span class="nv-wx-main">' + ico + ' ' + esc(txt) + ' ' + Math.round(w.t) + '°C</span>' +
         (w.city ? '<span>' + esc(w.city) + '</span>' : '') +
-        '<span>湿度 ' + Math.round(w.h) + '%</span>' +
-        '<span>' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' 周' + WEEK[d.getDay()] + '</span>';
+        '<span>湿度 ' + Math.round(w.h) + '%</span>';
     };
     try {
       const old = JSON.parse(sessionStorage.getItem('hk-wx') || 'null');
@@ -200,7 +211,7 @@
       return w;
     } catch (e) {
       const d = new Date();
-      wx.innerHTML = '<span class="nv-wx-main">天气暂时拿不到</span><span>' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' 周' + WEEK[d.getDay()] + '</span>';
+      wx.innerHTML = '<span class="nv-wx-main">暂时拿不到</span>';
       return null;
     }
   }
@@ -382,6 +393,13 @@
       e.preventDefault();
       const ks = Object.keys(ENGINES);
       setEng(ks[(ks.indexOf(eng) + 1) % ks.length], true);
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      // 左右键换引擎：输入框是空的，或光标已经在最左 / 最右时才换，不影响正常移动光标
+      const L = qIn.value.length, a = qIn.selectionStart, b = qIn.selectionEnd;
+      if (L && !(a === b && ((e.key === 'ArrowLeft' && a === 0) || (e.key === 'ArrowRight' && a === L)))) return;
+      e.preventDefault();
+      const ks = Object.keys(ENGINES);
+      setEng(ks[(ks.indexOf(eng) + (e.key === 'ArrowLeft' ? ks.length - 1 : 1)) % ks.length], true);
     } else if (e.key === 'Escape') qIn.blur();
   });
   $('nv-search').addEventListener('submit', (e) => {
@@ -487,7 +505,6 @@
     if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); select(Math.min(links.length - 1, cur + 1)); }
     else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); select(Math.max(0, cur - 1)); }
     else if (e.key === 'Enter' && cur >= 0 && t === document.body) { e.preventDefault(); open(links[cur]); }
-    else if (/^[1-9]$/.test(e.key) && links[+e.key - 1]) { select(+e.key - 1); open(links[+e.key - 1]); }
     else if (e.key === '/' || e.key === ':') { e.preventDefault(); input.focus(); }
     else if (e.key === 's') { e.preventDefault(); qIn.focus(); }
   });

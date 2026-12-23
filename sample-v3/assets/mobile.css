@@ -365,3 +365,49 @@ body.hk-drag .bottom-band { opacity: 0; }
   .nv-year-seg i { flex: 1; width: auto; }
   .pv-hero .nv-np-src { top: 32px; }
 }
+
+/* ---------- v1.8 导航页 v1.6：指针钟放在数字钟右边，点阵缩小 ---------- */
+@media (max-width: 980px) {
+  .pv-hero .nv-hd { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who ana" "np np"; gap: 18px 14px; }
+  .pv-hero .nv-who { grid-area: who; }
+  .nv-ana { grid-area: ana; width: 92px; height: 92px; align-self: start; }
+  .pv-hero .nv-np { grid-area: np; }
+  .nv-dm { gap: 6px; }
+  .nv-dm .dg { grid-template-columns: repeat(5, 5px); gap: 2px; }
+  .nv-dm .dg i, .nv-dm .cl i { width: 5px; height: 5px; }
+  .nv-dm .cl { gap: 10px; padding: 0 1px; }
+  .nv-eng button span { display: none !important; }
+  .nv-search-k { display: none; }
+}
+@media (max-width: 980px) {
+  .nv-ana { width: 96px; height: 96px; }
+  .nv-year canvas { max-width: 100%; height: auto !important; }
+}
+@media (max-width: 980px) {
+  #nav-main .nv-clock { font-size: 52px; }
+  .nv-kv { margin-top: 14px; font-size: 12px; grid-template-columns: 38px minmax(0, 1fr); }
+  .nv-kv .nv-wx > span:nth-child(3) { display: inline; }
+  .nv-kv .nv-wx { flex-direction: row; }
+  .nv-ana { width: 84px; height: 84px; }
+}
+@media (max-width: 560px) {
+  .nv-kv .nv-wx > span + span::before { content: "·"; margin: 0 6px; color: var(--nv-dim); }
+  .nv-kv .bar { letter-spacing: -.3em; }
+}
+@media (max-width: 980px) {
+  #nav-main .nv-clock { font-size: 48px; }
+  .nv-kv { font-size: 13px; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 12px; }
+}
+@media (max-width: 980px) {
+  .pv-hero .nv-hd { gap: 18px 14px; align-items: start; }
+  .nv-ana { width: 84px; height: 84px; padding: 0; border-left: 0; }
+}
+@media (max-width: 980px) {
+  .nv-who { gap: 14px; align-items: flex-start; justify-content: space-between; }
+  .nv-ana { width: 84px; height: 84px; }
+  .pv-hero .nv-np { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 980px) {
+  .nv-who { position: relative; display: block; }
+  .nv-ana { position: absolute; top: 0; right: 0; width: 76px; height: 76px; }
+}

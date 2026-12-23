@@ -30,10 +30,10 @@
   <link rel="stylesheet" href="assets/works.css?v=2.0">
   <link rel="stylesheet" href="assets/contact.css?v=3.2">
   <link rel="preload" href="assets/fonts/jetbrains-mono-latin-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/nav.css?v=2.4">
+  <link rel="stylesheet" href="assets/nav.css?v=3.0">
   <link rel="stylesheet" href="assets/blog.css?v=1.9">
   <link rel="stylesheet" href="assets/app.css?v=1.0">
-  <link rel="stylesheet" href="assets/mobile.css?v=2.4">
+  <link rel="stylesheet" href="assets/mobile.css?v=3.0">
   <style>
     /* 开场 loading：样式写在这里，页面一打开就能显示 */
     .boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: linear-gradient(180deg, #303334, #242627); color: #F0F0EE; transition: opacity .5s ease, visibility .5s; }
@@ -489,11 +489,15 @@
           <div class="nv-who">
             <div class="nv-av"><img src="assets/character.webp" alt="He-TW 的头像" width="736" height="1592" decoding="async"><span class="nv-av-dot" id="nv-av-dot" title=""></span></div>
             <div class="nv-time">
-              <p class="nv-clock" id="nv-clock" aria-live="off"><span>--</span><b>:</b><span>--</span><small>:--</small></p>
-              <p class="nv-wx" id="nv-wx"><span class="nv-wx-main">正在定位…</span></p>
-              <p class="nv-year" id="nv-year" title="今年已经过去"></p>
-              <p class="nv-fest" id="nv-fest"></p>
+              <p class="nv-clock" id="nv-clock" aria-live="off"><span>--</span><b>:</b><span>--</span><small>:--</small><i class="nv-cur" aria-hidden="true"></i></p>
+              <dl class="nv-kv">
+                <dt>date</dt><dd id="nv-date">—</dd>
+                <dt>wx</dt><dd class="nv-wx" id="nv-wx"><span class="nv-wx-main">正在定位…</span></dd>
+                <dt>year</dt><dd id="nv-year-t"></dd>
+                <dt>next</dt><dd id="nv-fest"></dd>
+              </dl>
             </div>
+  <svg class="nv-ana" id="nv-ana" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="54"/><circle class="pip" cx="60" cy="10" r="1.6"/><circle class="pip" cx="110" cy="60" r="1.6"/><circle class="pip" cx="60" cy="110" r="1.6"/><circle class="pip" cx="10" cy="60" r="1.6"/><g id="nv-ana-h"><line class="hh" x1="60" y1="60" x2="60" y2="34"/></g><g id="nv-ana-m"><line class="mh" x1="60" y1="60" x2="60" y2="20"/></g><g id="nv-ana-s"><circle class="sd" cx="60" cy="6" r="3"/></g><circle class="cd" cx="60" cy="60" r="2.2"/></svg>
           </div>
           <div class="nv-np" id="nv-np" data-state="idle">
             <a class="nv-np-src" id="nv-np-src" href="https://open.spotify.com/" target="_blank" rel="noopener" title="Spotify" aria-label="Spotify"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></a>
@@ -510,12 +514,12 @@
         <form class="nv-search" id="nv-search" role="search" autocomplete="off">
           <span class="nv-ps">$</span><b class="nv-search-cmd">search</b>
           <div class="nv-eng" id="nv-eng" role="radiogroup" aria-label="搜索引擎">
-            <button type="button" role="radio" data-eng="google" aria-checked="true" title="谷歌" aria-label="谷歌"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133c-1.147 1.147-2.933 2.4-6.053 2.4c-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0C5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36c2.16-2.16 2.84-5.213 2.84-7.667c0-.76-.053-1.467-.173-2.053z"/></svg></button>
-            <button type="button" role="radio" data-eng="bing" aria-checked="false" title="必应" aria-label="必应"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3v16l3.72 2L18 15.82v-4.09L9.77 8.95l1.61 3.89L13.94 14L8.7 16.92V4.27z"/></svg></button>
-            <button type="button" role="radio" data-eng="baidu" aria-checked="false" title="百度" aria-label="百度"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.154 0C7.71 0 6.54 1.658 6.54 3.707c0 2.051 1.171 3.71 2.615 3.71c1.446 0 2.614-1.659 2.614-3.71C11.768 1.658 10.6 0 9.154 0m7.025.594C14.86.58 13.347 2.589 13.2 3.927c-.187 1.745.25 3.487 2.179 3.735c1.933.25 3.175-1.806 3.422-3.364c.252-1.555-.995-3.364-2.362-3.674a1.2 1.2 0 0 0-.261-.03zM3.582 5.535a3 3 0 0 0-.156.008c-2.118.19-2.428 3.24-2.428 3.24c-.287 1.41.686 4.425 3.297 3.864c2.617-.561 2.262-3.680 2.183-4.362c-.125-1.018-1.292-2.773-2.896-2.75m16.534 1.753c-2.308 0-2.617 2.119-2.617 3.616c0 1.43.121 3.425 2.988 3.362s2.553-3.238 2.553-3.988c0-.745-.62-2.99-2.924-2.99m-8.264 2.478c-1.424.014-2.708.925-3.323 1.947c-1.118 1.868-2.863 3.05-3.112 3.363c-.25.309-3.61 2.116-2.864 5.42c.746 3.301 3.365 3.237 3.365 3.237s1.93.19 4.171-.31c2.24-.495 4.17.123 4.17.123s5.233 1.748 6.665-1.616c1.43-3.364-.808-5.109-.808-5.109s-2.99-2.306-4.736-4.798c-1.072-1.665-2.348-2.268-3.528-2.257m-2.234 3.84l1.542.024v8.197H7.758c-1.47-.291-2.055-1.292-2.13-1.462c-.072-.173-.488-.976-.268-2.343c.635-2.049 2.447-2.196 2.447-2.196h1.81zm3.964 2.39v3.881c.096.413.612.488.612.488h1.614v-4.343h1.689v5.782h-3.915c-1.517-.39-1.59-1.465-1.59-1.465v-4.317zm-5.458 1.147c-.66.197-.978.708-1.05.928c-.076.22-.247.78-.1 1.269c.294 1.095 1.248 1.144 1.248 1.144h1.37v-3.34z"/></svg></button>
+            <button type="button" role="radio" data-eng="google" aria-checked="true" title="谷歌" aria-label="谷歌"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133c-1.147 1.147-2.933 2.4-6.053 2.4c-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0C5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36c2.16-2.16 2.84-5.213 2.84-7.667c0-.76-.053-1.467-.173-2.053z"/></svg><span>Google</span></button>
+            <button type="button" role="radio" data-eng="bing" aria-checked="false" title="必应" aria-label="必应"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3v16l3.72 2L18 15.82v-4.09L9.77 8.95l1.61 3.89L13.94 14L8.7 16.92V4.27z"/></svg><span>Bing</span></button>
+            <button type="button" role="radio" data-eng="baidu" aria-checked="false" title="百度" aria-label="百度"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.154 0C7.71 0 6.54 1.658 6.54 3.707c0 2.051 1.171 3.71 2.615 3.71c1.446 0 2.614-1.659 2.614-3.71C11.768 1.658 10.6 0 9.154 0m7.025.594C14.86.58 13.347 2.589 13.2 3.927c-.187 1.745.25 3.487 2.179 3.735c1.933.25 3.175-1.806 3.422-3.364c.252-1.555-.995-3.364-2.362-3.674a1.2 1.2 0 0 0-.261-.03zM3.582 5.535a3 3 0 0 0-.156.008c-2.118.19-2.428 3.24-2.428 3.24c-.287 1.41.686 4.425 3.297 3.864c2.617-.561 2.262-3.680 2.183-4.362c-.125-1.018-1.292-2.773-2.896-2.75m16.534 1.753c-2.308 0-2.617 2.119-2.617 3.616c0 1.43.121 3.425 2.988 3.362s2.553-3.238 2.553-3.988c0-.745-.62-2.99-2.924-2.99m-8.264 2.478c-1.424.014-2.708.925-3.323 1.947c-1.118 1.868-2.863 3.05-3.112 3.363c-.25.309-3.61 2.116-2.864 5.42c.746 3.301 3.365 3.237 3.365 3.237s1.93.19 4.171-.31c2.24-.495 4.17.123 4.17.123s5.233 1.748 6.665-1.616c1.43-3.364-.808-5.109-.808-5.109s-2.99-2.306-4.736-4.798c-1.072-1.665-2.348-2.268-3.528-2.257m-2.234 3.84l1.542.024v8.197H7.758c-1.47-.291-2.055-1.292-2.13-1.462c-.072-.173-.488-.976-.268-2.343c.635-2.049 2.447-2.196 2.447-2.196h1.81zm3.964 2.39v3.881c.096.413.612.488.612.488h1.614v-4.343h1.689v5.782h-3.915c-1.517-.39-1.59-1.465-1.59-1.465v-4.317zm-5.458 1.147c-.66.197-.978.708-1.05.928c-.076.22-.247.78-.1 1.269c.294 1.095 1.248 1.144 1.248 1.144h1.37v-3.34z"/></svg><span>百度</span></button>
           </div>
           <input id="nv-q-in" type="search" name="q" enterkeyhint="search" spellcheck="false" placeholder="搜点什么…" aria-label="搜索">
-          <kbd class="nv-search-k" aria-hidden="true">Tab 换引擎 · ↵ 搜索</kbd>
+          <kbd class="nv-search-k" aria-hidden="true">← → 换引擎 · ↵ 搜索</kbd>
         </form>
         <div class="nv-mn">
           <div class="nv-links">
@@ -534,7 +538,7 @@
           </div>
         </div>
       </div>
-      <div class="nv-status" aria-hidden="true"><i class="nv-prog" id="nv-prog"></i><span class="nv-mode">NORMAL</span><span>~/links</span><span class="nv-keys">↵ 打开 · ↑↓ 选择 · 1–9 直达 · s 搜索 · / 命令</span><span class="nv-pct" id="nv-pct" hidden>♪ 0%</span></div>
+      <div class="nv-status" aria-hidden="true"><i class="nv-prog" id="nv-prog"></i><span class="nv-mode">NORMAL</span><span>~/links</span><span class="nv-keys"></span><span class="nv-pct" id="nv-pct" hidden>♪ 0%</span></div>
     </section>
     <p class="nv-credit">古拉像素画为同人二创，角色版权归 COVER / hololive 所有 · 听歌 ListenBrainz · 天气 Open-Meteo · 一言 Hitokoto 语句库</p>
   </main>
@@ -634,7 +638,7 @@
   <script src="assets/class-status.js?v=1.9" defer></script>
   <script src="assets/nav/quotes.js?v=1" defer></script>
   <script src="assets/nav-data.js?v=1" defer></script>
-  <script src="assets/nav.js?v=2.7" defer></script>
+  <script src="assets/nav.js?v=3.0" defer></script>
   <script src="assets/blog-data.js" defer></script>
   <script src="assets/blog.js?v=1.5" defer></script>
   <script src="assets/app.js?v=2.3" defer></script>
