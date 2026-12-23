@@ -1,4 +1,4 @@
-/* nav.css v1.0 · 第五栏「导航」：终端风（2026-12-19）
+/* nav.css v1.5（图标统一灰红、少用胶囊、声波纹播放时整体跳动且只用 transform）· v1.4（声波纹进度、链接品牌色、12 个月年进度；去掉样式二）· v1.3（2026-12-23：去窗口外壳、封面取色背景光、自带 JetBrains Mono、时钟缩小、去头像、今年进度、播放器/链接两种样式）· 原 v1.0 · 第五栏「导航」：终端风（2026-12-19）
    一个终端窗口：头像 + 时钟 + 天气 / 正在听（Last.fm）/ 链接运行情况（30 天）/ 每日一言（古拉说）/ 可输入命令
    只用本站配色：石墨灰 + 红色点缀；没有外部字体。 */
 
@@ -70,27 +70,6 @@
 .nv-wx > span + span::before { content: "·"; margin-right: 10px; color: var(--nv-dim); }
 .nv-wx-main { color: var(--text); }
 
-.nv-np { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: center; padding: 16px 18px; border: 1px solid var(--nv-line); border-radius: 10px; }
-.nv-disc { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle, var(--nv-deep) 0 7px, var(--nv-red) 8px 11px, transparent 12px), repeating-radial-gradient(circle, #2a2c2d 0 1px, #1c1d1e 2px 3px); box-shadow: 0 0 0 1px var(--nv-line); background-size: cover; }
-.nv-disc.has-art { background: var(--art) center / cover; }
-.nv-np[data-state="playing"] .nv-disc { animation: nv-spin 6s linear infinite; }
-.nv-np-txt { min-width: 0; }
-.nv-np-lb { display: flex; align-items: center; gap: 8px; margin: 0; overflow: hidden; color: var(--text-faint); font-size: 11px; white-space: nowrap; }
-.nv-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
-.nv-eq i { width: 3px; height: 3px; background: var(--nv-dim); }
-.nv-np[data-state="playing"] .nv-eq i { background: var(--nv-red); animation: nv-eq .9s ease-in-out infinite alternate; }
-.nv-np[data-state="paused"] .nv-eq i { background: var(--nv-red); opacity: .45; }
-.nv-np[data-state="playing"] .nv-eq i:nth-child(2) { animation-delay: -.3s; }
-.nv-np[data-state="playing"] .nv-eq i:nth-child(3) { animation-delay: -.6s; }
-.nv-np[data-state="playing"] .nv-eq i:nth-child(4) { animation-delay: -.15s; }
-.nv-np-tn { display: block; margin-top: 4px; overflow: hidden; color: var(--text); font-size: 15px; text-decoration: none; white-space: nowrap; text-overflow: ellipsis; }
-.nv-np-tn[href]:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--nv-red); }
-.nv-np-ar, .nv-np-rec { margin: 0; overflow: hidden; color: var(--text-faint); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-.nv-np-rec { min-height: 3.2em; margin-top: 6px; font-size: 11px; line-height: 1.6; }
-.nv-np-ar { min-height: 1.6em; }
-.nv-np-rec span { color: var(--nv-dim); margin-right: 8px; }
-@keyframes nv-spin { to { transform: rotate(360deg); } }
-@keyframes nv-eq { from { height: 3px; } to { height: 10px; } }
 
 /* ---------- 主体：链接运行情况 | 古拉说 + 命令行 ---------- */
 .nv-mn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 40px; padding-top: 20px; }
@@ -198,7 +177,301 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nv-np[data-state="playing"] .nv-disc, .nv-np[data-state="playing"] .nv-eq i, .nv-gura.is-hop img { animation: none; }
+  .nv-np[data-state="playing"] .nv-disc, .nv-np[data-state="playing"] .nv-art .nv-disc, .nv-np[data-state="playing"] .nv-eq i, .nv-gura.is-hop img { animation: none; }
   .nv-np[data-state="playing"] .nv-eq i { height: 7px; }
   .nv-prog { transition: none; }
+}
+
+
+/* ================= v1.1 字体：命令 / 路径 / 数字用等宽，中文说明一律无衬线（等宽字体没有中文，回退后很难看） ================= */
+.nv-wx, .nv-row .s, .nv-sum, .nv-quote figcaption, .nv-credit, .nv-np-txt, .nv-np-rec, .nv-grp, .nv-search input, .nv-in-wrap input::placeholder { font-family: var(--font-sans); }
+.nv-win { -webkit-font-smoothing: antialiased; }
+.nv-clock { font-family: var(--font-sans); font-weight: 200; letter-spacing: 0; }
+.nv-clock span { display: inline-block; min-width: 1.15em; text-align: center; }
+.nv-clock b { position: relative; top: -.06em; margin: 0 .04em; font-weight: 200; }
+.nv-clock small { font-family: var(--font-mono); font-weight: 400; letter-spacing: 1px; }
+.nv-wx { margin-top: 14px; font-size: 13.5px; letter-spacing: .02em; }
+.nv-grp { font-size: 12px; letter-spacing: .08em; }
+.nv-row .s { font-size: 13px; color: var(--text-muted); }
+.nv-row.is-on .s { color: var(--text); }
+.nv-row .d { font-size: 13px; }
+.nv-sum { font-size: 12.5px; }
+.nv-quote blockquote { font-family: var(--font-serif); letter-spacing: .02em; }
+.nv-search input { font-size: 14.5px; }
+.nv-search input::placeholder { font-family: var(--font-sans); }
+
+/* ================= v1.1 正在听：方形封面 + 唱片露边 + 进度条 + 最近两首 ================= */
+.nv-np {
+  display: grid; grid-template-columns: 100px minmax(0, 1fr); grid-template-areas: "art txt" "bar bar" "rec rec";
+  gap: 10px 14px; align-items: center; padding: 14px 16px 12px;
+  border: 1px solid var(--nv-line); border-radius: 12px;
+  background: linear-gradient(135deg, rgba(210, 58, 70, .08), rgba(255, 255, 255, .015) 55%);
+}
+.nv-art { grid-area: art; position: relative; width: 76px; height: 76px; }
+.nv-cover { position: absolute; inset: 0; z-index: 1; border-radius: 8px; background: linear-gradient(145deg, #2b2d2f, #1a1b1c); box-shadow: 0 6px 16px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.nv-cover::before { content: "♪"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--nv-dim); font: 28px/1 var(--font-sans); }
+.nv-art.has-art .nv-cover { background: var(--art) center / cover; }
+.nv-art.has-art .nv-cover::before { content: none; }
+.nv-disc { position: absolute; top: 5px; left: 10px; width: 66px; height: 66px; border-radius: 50%; background: radial-gradient(circle, #111 0 4px, var(--nv-red) 5px 13px, #161718 14px 15px, transparent 16px), repeating-radial-gradient(circle, #34373a 0 1px, #1a1b1c 2px 3px); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 4px 4px 12px rgba(0, 0, 0, .4); transition: left .5s cubic-bezier(.2, .7, .2, 1); }
+.nv-np[data-state="playing"] .nv-disc, .nv-np[data-state="paused"] .nv-disc { left: 30px; }
+.nv-np[data-state="playing"] .nv-disc { animation: nv-spin 4s linear infinite; }
+.nv-np-txt { grid-area: txt; min-width: 0; }
+.nv-np-lb { display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 2px 9px 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .05); color: var(--text-faint); font-size: 11px; letter-spacing: .06em; white-space: nowrap; }
+.nv-np[data-state="playing"] .nv-np-lb { background: rgba(210, 58, 70, .16); color: var(--lb-red-text, #ff6f7a); font-weight: var(--red-text-weight, 600); }
+.nv-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.nv-eq i { width: 2px; height: 3px; border-radius: 1px; background: var(--nv-dim); }
+.nv-np[data-state="playing"] .nv-eq i { background: var(--nv-red); animation: nv-eq .9s ease-in-out infinite alternate; }
+.nv-np[data-state="paused"] .nv-eq i { background: var(--nv-red); opacity: .45; }
+.nv-np[data-state="playing"] .nv-eq i:nth-child(2) { animation-delay: -.3s; }
+.nv-np[data-state="playing"] .nv-eq i:nth-child(3) { animation-delay: -.6s; }
+.nv-np[data-state="playing"] .nv-eq i:nth-child(4) { animation-delay: -.15s; }
+.nv-np-tn { display: block; margin-top: 6px; overflow: hidden; color: #fff; font-size: 17px; font-weight: 600; line-height: 1.35; text-decoration: none; white-space: nowrap; text-overflow: ellipsis; }
+.nv-np-tn[href]:hover { text-decoration: underline; text-decoration-color: var(--nv-red); text-underline-offset: 3px; }
+.nv-np-ar { min-height: 1.5em; margin: 2px 0 0; overflow: hidden; color: var(--text-faint); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.nv-np-bar { grid-area: bar; display: flex; align-items: center; gap: 10px; color: var(--text-faint); font: 11px var(--font-mono); font-variant-numeric: tabular-nums; }
+.nv-np-bar[hidden] { display: none; }
+.nv-np-bar i { position: relative; flex: 1; height: 3px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .1); }
+.nv-np-bar b { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 2px; background: var(--nv-red); transition: width 1s linear; }
+.nv-np-rec { grid-area: rec; min-height: 3.9em; padding-top: 8px; border-top: 1px dashed var(--nv-line); }
+.nv-np-rec:empty { min-height: 0; padding: 0; border: 0; }
+.nv-np-rec::before { content: "最近听过"; display: block; margin-bottom: 1px; color: var(--nv-dim); font-size: 11px; letter-spacing: .08em; }
+.nv-np-rec:empty::before { content: none; }
+.nv-np-rec p { display: flex; gap: 10px; margin: 0; font-size: 12.5px; line-height: 1.6; }
+.nv-np-rec b { min-width: 0; overflow: hidden; color: var(--text-muted); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.nv-np-rec span { flex: none; max-width: 45%; margin-left: auto; overflow: hidden; color: var(--nv-dim); white-space: nowrap; text-overflow: ellipsis; }
+@keyframes nv-spin { to { transform: rotate(360deg); } }
+@keyframes nv-eq { from { height: 3px; } to { height: 10px; } }
+@media (prefers-reduced-motion: reduce) { .nv-np-bar b, .nv-disc { transition: none; } }
+
+
+/* ================= v1.2 开放式排版：不用卡片框，靠留白、细线和动效分区 ================= */
+.nv-win { background: linear-gradient(180deg, #191a1b, #131415 70%); }
+.nv-win::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(560px 320px at 12% 20%, rgba(210, 58, 70, .09), transparent 70%), radial-gradient(480px 320px at 94% 96%, rgba(138, 169, 201, .05), transparent 70%); }
+.nv-win::after { opacity: .6; }
+.nv-body { position: relative; z-index: 1; }
+
+/* 时钟：冒号呼吸；头像悬停转彩色 */
+.nv-clock b { animation: nv-blink 2s steps(1) infinite; text-shadow: 0 0 18px rgba(210, 58, 70, .55); }
+@keyframes nv-blink { 50% { opacity: .25; } }
+.nv-av img { transition: filter .4s, transform .4s; }
+.nv-who:hover .nv-av img { filter: grayscale(0) contrast(1.02); transform: rotate(-4deg) scale(1.03); }
+
+/* 播放器：去框，左边一条细线和时钟分开；右上角 Spotify 图标 */
+.nv-np { position: relative; padding: 4px 0 4px 28px; border: 0; border-left: 1px solid var(--nv-line); border-radius: 0; background: none; }
+.nv-np-src { position: absolute; top: 2px; right: 0; display: grid; place-items: center; width: 22px; height: 22px; color: var(--nv-dim); transition: color .2s, transform .2s; }
+.nv-np-src svg { width: 20px; height: 20px; }
+.nv-np-src:hover { transform: scale(1.1); }
+.nv-np[data-state="playing"] .nv-np-src, .nv-np-src:hover { color: #1ed760; }
+.nv-np-txt { padding-right: 30px; }
+.nv-np-rec { border-top-style: dotted; }
+
+/* 搜索：只留一条底线 */
+.nv-search { height: 48px; margin-top: 6px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--nv-line); border-radius: 0; background: none; }
+.nv-search:focus-within { border-color: var(--nv-red); }
+
+/* 分组标题：# 我的 ———— */
+.nv-grp { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; }
+.nv-grp::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201, 177, 132, .3), transparent); }
+
+/* 链接：一行一个，悬停时整行右移、左边红条长出来、末尾出现箭头 */
+.nv-row { position: relative; margin: 0; padding: 9px 10px 9px 14px; border-radius: 0; background: none; box-shadow: none; transition: transform .25s cubic-bezier(.2, .7, .2, 1), color .2s; }
+.nv-row::before { content: ""; position: absolute; left: 0; top: 50%; width: 2px; height: 70%; background: var(--nv-red); transform: translateY(-50%) scaleY(0); transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+.nv-row + .nv-row { border-top: 1px dotted rgba(240, 240, 238, .07); }
+.nv-row .d { font-size: 14px; transition: color .2s, letter-spacing .25s; }
+.nv-row .h::after { content: " →"; display: inline-block; width: 0; overflow: hidden; vertical-align: bottom; color: var(--nv-red); transition: width .25s; }
+.nv-row.is-on { transform: translateX(6px); background: linear-gradient(90deg, rgba(210, 58, 70, .10), transparent 60%); box-shadow: none; }
+.nv-row.is-on::before { transform: translateY(-50%) scaleY(1); }
+.nv-row.is-on .d { color: #fff; letter-spacing: .02em; }
+.nv-row.is-on .s { color: var(--text); }
+.nv-row.is-on .h::after { width: 1.4em; }
+
+/* 一言：不用框，只留一个大引号 */
+.nv-quote { position: relative; margin-top: 14px; padding: 4px 0 0 40px; border: 0; border-radius: 0; }
+.nv-quote::before { content: "\201C"; position: absolute; top: -8px; left: 0; color: var(--nv-red); font: 56px/1 var(--font-serif); opacity: .9; }
+.nv-quote blockquote { font-size: 18px; }
+.nv-tail { margin-left: 56px; }
+
+/* 古拉轻轻浮动 */
+.nv-gura img { animation: nv-bob 3.2s ease-in-out infinite; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .35)); }
+.nv-gura:hover img, .nv-gura:focus-visible img { animation-play-state: paused; }
+@keyframes nv-bob { 50% { transform: translateY(-5px); } }
+.nv-chips button { transition: border-color .15s, color .15s, background-color .15s, transform .15s; }
+.nv-chips button:hover, .nv-chips button:focus-visible { background: rgba(210, 58, 70, .12); transform: translateY(-1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-clock b, .nv-gura img { animation: none; }
+  .nv-row, .nv-row::before, .nv-row .h::after { transition: none; }
+}
+
+
+/* ================= v1.3 ================= */
+/* 3C 自带等宽字体（JetBrains Mono，SIL OFL 1.1，见 fonts/OFL.txt；只含拉丁字符，中文仍回退到系统字体） */
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: local("JetBrains Mono"), url("fonts/jetbrains-mono-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2190-21FF, U+2212, U+2215; }
+
+/* 2D 背景光跟着封面颜色走（没有封面时是站点红） */
+@property --nv-ambc { syntax: "<color>"; inherits: true; initial-value: rgb(210, 58, 70); }
+#nav-main {
+  --nv-ambc: rgb(210, 58, 70);
+  background:
+    radial-gradient(900px 560px at 72% 16%, color-mix(in srgb, var(--nv-ambc) 15%, transparent), transparent 70%),
+    radial-gradient(760px 520px at 8% 92%, color-mix(in srgb, var(--nv-ambc) 7%, transparent), transparent 70%);
+  transition: --nv-ambc 1.6s ease;
+}
+
+/* 1B 去掉窗口外壳：没有边框、标题栏和扫描线，内容直接铺在页面上；底部状态栏保留成一条细条 */
+.nv-win { border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; }
+.nv-win::before, .nv-win::after { content: none; }
+.nv-body { padding: 8px 0 18px; }
+.nv-status { overflow: hidden; border: 1px solid var(--nv-line); border-radius: 8px; }
+.nv-prog { top: 0; }
+
+/* 4C 时钟缩小 · 5B 去头像 */
+.nv-av { display: none; }
+.nv-clock { font-size: clamp(38px, 3.6vw, 48px); }
+.nv-wx { margin-top: 10px; }
+/* 13C 今年进度 */
+.nv-year { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; color: var(--text-faint); font: 11px var(--font-mono); font-variant-numeric: tabular-nums; }
+.nv-year i { position: relative; width: 150px; height: 3px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .08); }
+.nv-year b { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: linear-gradient(90deg, rgba(210, 58, 70, .5), var(--nv-red)); }
+.nv-year small { color: var(--nv-dim); font-family: var(--font-sans); font-size: 11px; }
+
+/* 9D 打字机光标 */
+.nv-quote blockquote.is-typing::after { content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: var(--nv-red); animation: nv-caret .9s steps(1) infinite; }
+@keyframes nv-caret { 50% { opacity: 0; } }
+
+/* ---------- 播放器 · 样式一（pv-hero）：大封面在左，歌名放大，封面阴影带封面颜色 ---------- */
+.pv-hero .nv-hd { grid-template-columns: minmax(0, 1fr) minmax(0, 470px); align-items: center; }
+.pv-hero .nv-np { grid-template-columns: 124px minmax(0, 1fr); grid-template-areas: "art txt" "art bar"; gap: 6px 22px; align-items: end; padding: 6px 0 6px 32px; }
+.pv-hero .nv-art { width: 124px; height: 124px; align-self: center; }
+.pv-hero .nv-disc { display: none; }
+.pv-hero .nv-cover { border-radius: 10px; box-shadow: 0 18px 40px color-mix(in srgb, var(--nv-ambc) 30%, rgba(0, 0, 0, .5)), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.pv-hero .nv-np[data-state="playing"] .nv-cover { animation: nv-breathe 4s ease-in-out infinite; }
+@keyframes nv-breathe { 50% { transform: scale(1.025); } }
+.pv-hero .nv-np-txt { align-self: end; }
+.pv-hero .nv-np-tn { margin-top: 10px; font-size: 22px; letter-spacing: .01em; }
+.pv-hero .nv-np-ar { font-size: 14px; }
+.pv-hero .nv-np-bar { align-self: start; padding-top: 8px; }
+.pv-hero .nv-np-rec { display: none; }
+.pv-hero .nv-np-bar b { background: color-mix(in srgb, var(--nv-ambc) 70%, var(--nv-red)); }
+
+/* ---------- 链接 · 共用：图标方块 ---------- */
+.nv-row .ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(255, 255, 255, .04); color: var(--text-faint); transition: background-color .2s, color .2s, transform .25s; }
+.nv-row .ic svg { width: 16px; height: 16px; }
+.nv-row.is-on .ic { background: color-mix(in srgb, var(--nv-ambc) 30%, transparent); color: #fff; transform: rotate(-6deg); }
+.nv-row .n, .nv-row .nv-dot { display: none; }
+.nv-row .d { color: var(--text); font-weight: 700; }
+.nv-row.is-on .d { color: #fff; }
+
+/* 链接 · 样式一（lv-list）：一行一个，图标 + 名字 + 说明，域名悬停才出现 */
+.lv-list .nv-row { grid-template-columns: 30px minmax(0, 130px) minmax(0, 1fr) auto; gap: 14px; padding: 7px 10px 7px 12px; }
+.lv-list .nv-row .h { opacity: 0; transition: opacity .2s; }
+.lv-list .nv-row.is-on .h { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  #nav-main { transition: none; }
+  .pv-hero .nv-np[data-state="playing"] .nv-cover, .nv-quote blockquote.is-typing::after { animation: none; }
+}
+.lv-list .nv-gp + .nv-gp { margin-top: 16px; }
+
+
+/* ================= v1.4 ================= */
+/* Spotify 图标下移，和「正在播放」那一行对齐 */
+.pv-hero .nv-np-src { top: 14px; }
+
+/* 进度条 → 声波纹：48 根竖条，已播放上色，当前位置那根发光；播放时轻轻起伏 */
+.nv-np-bar { gap: 12px; }
+.nv-wave { display: flex; flex: 1; align-items: center; gap: 2px; height: 26px; min-width: 0; overflow: visible !important; border-radius: 0 !important; background: none !important; }
+.nv-wave > i { flex: 1; min-width: 1px; height: var(--h); border-radius: 2px; background: rgba(255, 255, 255, .12); transform-origin: 50% 50%; transition: background-color .4s, transform .4s; }
+.nv-wave > i.on { background: color-mix(in srgb, var(--nv-ambc) 55%, var(--nv-red)); }
+.nv-wave > i.hd { background: #fff; box-shadow: 0 0 8px color-mix(in srgb, var(--nv-ambc) 80%, #fff); }
+.nv-np[data-state="playing"] .nv-wave > i.on:nth-child(3n) { animation: nv-wv 1.1s ease-in-out infinite alternate; }
+.nv-np[data-state="playing"] .nv-wave > i.on:nth-child(3n+1) { animation: nv-wv 1.4s ease-in-out -.4s infinite alternate; }
+.nv-np[data-state="playing"] .nv-wave > i.hd { animation: nv-wv .8s ease-in-out infinite alternate; }
+@keyframes nv-wv { to { transform: scaleY(.6); } }
+.nv-np-bar span { min-width: 2.6em; }
+#nv-np-t1 { text-align: right; }
+
+/* 今年进度：12 个月一格一格，当前月份填一部分并闪一个小点，右边写还剩几天 */
+.nv-year { gap: 12px; margin-top: 12px; }
+.nv-year-y { color: var(--text-muted); }
+.nv-year-seg { display: flex; gap: 3px; }
+.nv-year-seg i { position: relative; width: 13px; height: 6px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .08); }
+.nv-year-seg i.on { background: rgba(210, 58, 70, .55); }
+.nv-year-seg i:nth-child(3n).on { background: rgba(210, 58, 70, .7); }
+.nv-year-seg i.now { overflow: visible; background: linear-gradient(90deg, var(--nv-red) var(--m), rgba(255, 255, 255, .08) var(--m)); box-shadow: 0 0 10px rgba(210, 58, 70, .45); }
+.nv-year-seg i.now::after { content: ""; position: absolute; top: -5px; left: calc(var(--m) - 2px); width: 4px; height: 4px; border-radius: 50%; background: #fff; animation: nv-blink 1.6s steps(1) infinite; }
+.nv-year-t { font-family: var(--font-sans); color: var(--text-faint); }
+.nv-year-t b { color: var(--lb-red-text, #ff6f7a); font: var(--red-text-weight, 600) 13px var(--font-mono); }
+
+/* 链接：品牌色图标块 + 名字 / 说明两行，悬停时品牌色光晕从左边铺开 */
+.lv-list .nv-row { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "ic d h" "ic s h"; gap: 1px 14px; padding: 9px 14px 9px 10px; border-radius: 10px; }
+.lv-list .nv-row + .nv-row { border-top: 0; }
+.lv-list .nv-row::before { content: none; }
+.lv-list .nv-row .ic { grid-area: ic; width: 40px; height: 40px; border-radius: 11px; color: var(--bc); background: color-mix(in srgb, var(--bc) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bc) 22%, transparent); }
+.lv-list .nv-row .ic svg { width: 19px; height: 19px; }
+.lv-list .nv-row .d { grid-area: d; align-self: end; font-size: 14px; }
+.lv-list .nv-row .s { grid-area: s; align-self: start; font-size: 12.5px; color: var(--text-faint); }
+.lv-list .nv-row .h { grid-area: h; padding: 2px 9px; border: 1px solid var(--nv-line); border-radius: 999px; color: var(--text-faint); font-size: 10.5px; opacity: 0; transform: translateX(-6px); transition: opacity .2s, transform .25s; }
+.lv-list .nv-row .h::after { content: none; }
+.lv-list .nv-row.is-on { transform: translateX(4px); background: linear-gradient(90deg, color-mix(in srgb, var(--bc) 14%, transparent), transparent 75%); }
+.lv-list .nv-row.is-on .ic { color: #fff; background: color-mix(in srgb, var(--bc) 70%, #000 10%); box-shadow: 0 6px 16px color-mix(in srgb, var(--bc) 35%, transparent); transform: rotate(-6deg) scale(1.05); }
+.lv-list .nv-row.is-on .h { opacity: 1; transform: none; border-color: color-mix(in srgb, var(--bc) 40%, transparent); color: var(--text); }
+.lv-list .nv-row.is-empty .ic { background: none; box-shadow: inset 0 0 0 1px var(--nv-line); }
+.lv-list .nv-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.lv-list .nv-gp { display: contents; }
+.lv-list .nv-grp { grid-column: 1 / -1; }
+.lv-list .nv-gp + .nv-gp .nv-grp { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .nv-wave > i, .nv-year-seg i.now::after { animation: none !important; }
+}
+
+/* v1.4 修正：年进度里的数字不吃旧规则；声波纹竖条不吃进度条的 3px 高度；链接回到单列 */
+.nv-year-t b { position: static; inset: auto; background: none; border-radius: 0; }
+.nv-np-bar .nv-wave { position: static; height: 26px; }
+.nv-np-bar .nv-wave > i { position: static; flex: 1; height: var(--h); overflow: visible; }
+.lv-list .nv-list { display: block; }
+.lv-list .nv-gp { display: block; }
+.lv-list .nv-row { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.lv-list .nv-row .s { margin-top: 0; }
+/* 最近的节日 */
+.nv-fest { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; color: var(--text-faint); font-size: 12px; font-family: var(--font-sans); }
+.nv-fest-k { padding: 1px 8px; border: 1px solid rgba(201, 177, 132, .35); border-radius: 999px; color: var(--nv-sun); font-size: 11px; }
+.nv-fest-n { color: var(--text); font-weight: 600; }
+.nv-fest-w b { color: var(--lb-red-text, #ff6f7a); font: var(--red-text-weight, 600) 13px var(--font-mono); }
+.nv-fest:empty { display: none; }
+
+
+/* ================= v1.5 ================= */
+/* 链接图标：不分品牌，统一灰色，选中时变站点红 */
+.lv-list .nv-row .ic { color: var(--text-faint); background: rgba(255, 255, 255, .045); box-shadow: inset 0 0 0 1px var(--nv-line); }
+.lv-list .nv-row .ic svg.gray { filter: grayscale(1) brightness(1.2); }
+.lv-list .nv-row.is-on { background: linear-gradient(90deg, rgba(210, 58, 70, .12), transparent 75%); }
+.lv-list .nv-row.is-on .ic { color: #fff; background: rgba(210, 58, 70, .75); box-shadow: 0 6px 16px rgba(210, 58, 70, .3); }
+.nv-row .d { font-weight: 400; letter-spacing: .01em; }
+
+/* 少用胶囊：正在播放 / 下个节日 / 域名 / 快捷命令都改成纯文字 */
+.nv-np-lb, .nv-np[data-state="playing"] .nv-np-lb { padding: 0; border-radius: 0; background: none; }
+.nv-fest-k { padding: 0; border: 0; border-radius: 0; color: var(--nv-dim); }
+.nv-fest-k::after { content: " ·"; }
+.lv-list .nv-row .h, .lv-list .nv-row.is-on .h { padding: 0; border: 0; border-radius: 0; }
+.nv-chips { gap: 4px 16px; }
+.nv-chips button { padding: 2px 0; border: 0; border-radius: 0; background: none; color: var(--text-faint); }
+.nv-chips button::before { content: "› "; color: var(--nv-dim); }
+.nv-chips button:hover, .nv-chips button:focus-visible { background: none; color: var(--text); transform: none; text-decoration: underline; text-decoration-color: var(--nv-red); text-underline-offset: 4px; }
+
+/* 声波纹：播放时每根都上下跳（已播放的幅度大），只动 transform，不触发重排；暂停 / 没在听时完全静止 */
+.nv-np-bar .nv-wave > i { animation: none !important; transition: background-color .4s; }
+.nv-np[data-state="playing"] .nv-np-bar .nv-wave > i { animation: nv-wv2 1.2s ease-in-out var(--d, 0s) infinite alternate !important; }
+.nv-np[data-state="playing"] .nv-np-bar .nv-wave > i.on, .nv-np[data-state="playing"] .nv-np-bar .nv-wave > i.hd { animation-name: nv-wv !important; animation-duration: .9s !important; }
+@keyframes nv-wv { from { transform: scaleY(1); } to { transform: scaleY(.4); } }
+@keyframes nv-wv2 { from { transform: scaleY(1); } to { transform: scaleY(.75); } }
+.nv-wave { contain: layout paint; }
+
+/* 手机 / 省电：去掉封面呼吸和古拉浮动，只留声波纹 */
+@media (max-width: 980px), (pointer: coarse) {
+  .pv-hero .nv-np[data-state="playing"] .nv-cover, .nv-gura img { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-np[data-state="playing"] .nv-np-bar .nv-wave > i { animation: none !important; }
 }

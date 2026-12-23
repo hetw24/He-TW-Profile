@@ -196,7 +196,7 @@ async function saveData(request, env, kind) {
   let data, js;
   try {
     if (kind === 'nav') {
-      data = cleanNav(payload);
+      data = cleanNav(payload, await iconLib(env, request));
       NAV_MEM = null;
       const pub = Object.assign({}, data); delete pub.spotifyUid;   // uid 只给 Worker 用，不放进公开的 JS
       js = '/* 由后台自动生成 */\nwindow.NAV_DATA = ' + JSON.stringify(pub) + ';\n';
@@ -407,8 +407,21 @@ async function cleanupMedia(env) {
 
 /* ================= 导航页 ================= */
 
-function cleanNav(p) {
+function cleanNav(p, lib) {
   if (!p || typeof p !== 'object') throw new Error('格式不对');
+  // 链接图标（v2.6）：si:/lu: 来自内置图标库，ic: 来自 Iconify（后台选中时把图标数据一起传上来）；公开 JS 里只放用到的图标，统一成 { body, width, height }
+  const rawIc = p.iconData && typeof p.iconData === 'object' ? p.iconData : {};
+  const iconData = {};
+  const icon = (v) => {
+    v = s(v, 120);
+    if (!v || iconData[v]) return v;
+    const L = lib && lib[v];
+    if (/^si:[\w-]+$/.test(v) && L && L.d) { iconData[v] = { body: '<path fill="currentColor" d="' + String(L.d).replace(/"/g, '') + '"/>', width: 24, height: 24 }; return v; }
+    if (/^lu:[\w-]+$/.test(v) && L && L.s) { iconData[v] = { body: '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + cleanSvgBody(L.s) + '</g>', width: 24, height: 24 }; return v; }
+    const r = rawIc[v];
+    if (/^ic:[a-z0-9-]+:[a-z0-9-]+$/.test(v) && r && r.body) { iconData[v] = { body: cleanSvgBody(r.body), width: clampNum(r.width, 1, 4096, 24), height: clampNum(r.height, 1, 4096, 24) }; return v; }
+    return '';
+  };
   const spotifyUid = s(p.spotifyUid, 64);
   if (spotifyUid && !/^[\w-]+$/.test(spotifyUid)) throw new Error('Spotify uid 格式不对（只要 uid= 后面那串）');
   const listenbrainz = s(p.listenbrainz, 40);
@@ -424,11 +437,14 @@ function cleanNav(p) {
       const name = s(it.name, 24).replace(/\s+/g, '-');
       if (!name) continue;
       if (++n > 40) throw new Error('最多 40 个链接');
-      items.push({ name, desc: s(it.desc, 40), url: cleanUrl(it.url) });
+      const o = { name, desc: s(it.desc, 40), url: cleanUrl(it.url) };
+      const ic = icon(it.icon);
+      if (ic) o.icon = ic;
+      items.push(o);
     }
     groups.push({ name: s(g.name, 16), items });
   }
-  return { version: 1, updated: nowText(), spotifyUid, listenbrainz, since, groups };
+  return { version: 1, updated: nowText(), spotifyUid, listenbrainz, since, groups, iconData };
 }
 
 // 导航数据在 Worker 内存里缓存 60 秒，少读 KV（后台保存时会清掉）

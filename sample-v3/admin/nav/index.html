@@ -154,13 +154,14 @@
     .one h2 { margin: 0 0 4px; font: 500 26px var(--serif); }
     .one .hint { margin: 0 0 22px; color: var(--faint); font-size: 12px; line-height: 1.8; }
     .one .hint a { color: var(--muted); }
-    .lk { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: end; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+    .lk { display: grid; grid-template-columns: 22px 46px minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: end; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
     .lk .field { margin: 0; }
     .lk .no { padding: 0 0 9px; }
+    .lk .ico-btn { margin-top: 0; }
     .lks { display: grid; gap: 8px; }
     @media (max-width: 860px) { .lk { grid-template-columns: 1fr 1fr; } .lk .no { display: none; } }
   </style>
-  <link rel="stylesheet" href="/assets/admin-mobile.css?v=1.0">
+  <link rel="stylesheet" href="/assets/admin-mobile.css?v=1.1">
 </head>
 <body>
   <header class="top">
@@ -174,6 +175,7 @@
   </header>
 
   <div id="app" class="one"></div>
+  <div id="modal"></div>
 
   <script>
   (() => {
@@ -184,6 +186,91 @@
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const setStatus = (t, cls) => { statusEl.textContent = t; statusEl.className = 'status' + (cls ? ' ' + cls : ''); };
     const markDirty = () => { dirty = true; saveBtn.disabled = false; setStatus('有未保存的修改'); };
+    const modal = document.getElementById('modal');
+
+    /* ---------- 链接图标（和联系页同一套：内置图标库 + Iconify 在线搜索；不选就按地址自动配） ---------- */
+    let LIB = {};
+    const IC = {};
+    const icData = (k) => (data && data.iconData && data.iconData[k]) || IC[k];
+    function iconSvg(key) {
+      if (!key) return '';
+      if (LIB[key]) {
+        const it = LIB[key];
+        return it.d ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="' + esc(it.d) + '"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + it.s + '</svg>';
+      }
+      const d = icData(key); if (!d) return '';
+      const gray = /currentColor/.test(d.body) ? '' : ' style="filter:grayscale(1) brightness(1.1)"';
+      return '<svg viewBox="0 0 ' + (d.width || 24) + ' ' + (d.height || 24) + '" aria-hidden="true"' + gray + '>' + d.body + '</svg>';
+    }
+    function openPicker(item) {
+      let kind = 'all', q = '';
+      modal.innerHTML =
+        '<div class="modal"><div class="picker" role="dialog" aria-label="选择图标">' +
+          '<div class="picker-head"><b>选择图标</b><span class="spacer"></span><button class="btn icon" type="button" data-close>✕</button></div>' +
+          '<div class="picker-tools"><input id="pk-q" placeholder="搜索：github、bilibili、博客、日历、耳机…"><div class="seg">' +
+            '<button type="button" data-kind="all" class="on">全部</button><button type="button" data-kind="si">品牌</button><button type="button" data-kind="lu">通用</button><button type="button" data-kind="ic">Iconify 全库</button></div>' +
+            '<select id="pk-set" hidden><option value="">全部图标集</option><option value="simple-icons">Simple Icons（品牌单色）</option><option value="ri">Remix Icon</option><option value="mingcute">MingCute</option><option value="tabler">Tabler</option><option value="mdi">Material Design</option><option value="lucide">Lucide</option><option value="fa6-brands">Font Awesome 品牌</option></select></div>' +
+          '<div class="picker-grid" id="pk-grid"></div>' +
+          '<div class="picker-foot"><button class="btn sm" type="button" data-pick="">自动（按地址配图标）</button><span>图标在网站上统一显示成灰色，选中时变红。</span></div>' +
+        '</div></div>';
+      const grid = modal.querySelector('#pk-grid'), setSel = modal.querySelector('#pk-set');
+      let seq = 0, timer;
+      const msg = (t) => { grid.innerHTML = '<p style="grid-column:1/-1;color:var(--faint);line-height:1.8">' + t + '</p>'; };
+      const cell = (k, label) => '<button type="button" class="pick' + (item.icon === k ? ' on' : '') + '" data-pick="' + esc(k) + '" title="' + esc(label) + '">' + iconSvg(k) + '<span>' + esc(label) + '</span></button>';
+      async function drawIc() {
+        const my = ++seq;
+        let term = q;
+        if (/[\u4e00-\u9fff]/.test(term)) {
+          const hit = Object.keys(LIB).find((k) => ((LIB[k].z || '') + ' ' + LIB[k].n).toLowerCase().includes(term));
+          term = hit ? hit.split(':')[1].replace(/-\d$/, '') : '';
+          if (!term) return msg('Iconify 只认英文关键词，比如 bilibili、steam、calendar。');
+        }
+        if (!term) return msg('输入英文关键词搜索 Iconify 全库（例如 bilibili、steam、keyboard）。');
+        msg('搜索中…');
+        try {
+          const set = setSel.value;
+          const j = await (await fetch('https://api.iconify.design/search?limit=120&query=' + encodeURIComponent(term) + (set ? '&prefix=' + set : ''))).json();
+          const keys = (j.icons || []).slice(0, 120);
+          if (my !== seq) return;
+          if (!keys.length) return msg('没有找到「' + esc(term) + '」，换个英文词试试。');
+          const by = {};
+          keys.forEach((k) => { const [pf, nm] = k.split(':'); (by[pf] = by[pf] || []).push(nm); });
+          await Promise.all(Object.entries(by).map(async ([pf, names]) => {
+            const need = names.filter((n) => !IC['ic:' + pf + ':' + n]);
+            if (!need.length) return;
+            const d = await (await fetch('https://api.iconify.design/' + pf + '.json?icons=' + need.join(','))).json();
+            Object.entries(d.icons || {}).forEach(([n, ic]) => { IC['ic:' + pf + ':' + n] = { body: ic.body, width: ic.width || d.width || 24, height: ic.height || d.height || 24 }; });
+          }));
+          if (my !== seq) return;
+          grid.innerHTML = keys.map((k) => 'ic:' + k).filter((k) => IC[k]).map((k) => cell(k, k.slice(3))).join('');
+        } catch (e) { if (my === seq) msg('连不上 Iconify（需要联网）。内置图标不受影响。'); }
+      }
+      const draw = () => {
+        setSel.hidden = kind !== 'ic';
+        if (kind === 'ic') { clearTimeout(timer); timer = setTimeout(drawIc, 300); return; }
+        const keys = Object.keys(LIB).filter((k) => (kind === 'all' || k.startsWith(kind + ':')) && (!q || (k + ' ' + LIB[k].n + ' ' + (LIB[k].z || '')).toLowerCase().includes(q)));
+        grid.innerHTML = keys.map((k) => cell(k, LIB[k].n)).join('') || '<p style="grid-column:1/-1;color:var(--faint)">没有找到，试试「Iconify 全库」。</p>';
+      };
+      draw();
+      const close = () => { modal.innerHTML = ''; document.removeEventListener('keydown', onKey); };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      document.addEventListener('keydown', onKey);
+      setSel.addEventListener('change', draw);
+      const qi = modal.querySelector('#pk-q'); qi.focus();
+      qi.addEventListener('input', () => { q = qi.value.trim().toLowerCase(); draw(); });
+      modal.querySelector('.modal').addEventListener('click', (e) => {
+        if (e.target.classList.contains('modal')) return close();
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.kind) { kind = b.dataset.kind; modal.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b)); draw(); }
+        else if (b.dataset.pick !== undefined) {
+          const v = b.dataset.pick;
+          if (v.startsWith('ic:') && IC[v]) { data.iconData = data.iconData || {}; data.iconData[v] = IC[v]; }
+          if (v) item.icon = v; else delete item.icon;
+          close(); markDirty(); render();
+        } else if (b.dataset.close !== undefined) close();
+      });
+    }
 
     function render() {
       let n = 0;
@@ -203,6 +290,7 @@
           '<button class="btn sm danger" type="button" data-act="gdel" data-g="' + gi + '">删除分组</button></div>' +
           '<div class="lks">' + g.items.map((it, ii) => { n++; return (
             '<div class="lk"><span class="no">' + n + '</span>' +
+            '<button class="ico-btn" type="button" data-act="icon" data-g="' + gi + '" data-i="' + ii + '" title="' + (it.icon ? '换图标' : '选图标（不选就按地址自动配）') + '">' + (iconSvg(it.icon) || '<span class="letter">' + esc((String(it.name || '+').trim()[0] || '+').toUpperCase()) + '</span>') + '</button>' +
             '<div class="field"><label>名字</label><input data-g="' + gi + '" data-i="' + ii + '" data-ik="name" value="' + esc(it.name) + '" placeholder="blog"></div>' +
             '<div class="field"><label>说明</label><input data-g="' + gi + '" data-i="' + ii + '" data-ik="desc" value="' + esc(it.desc) + '" placeholder="长文与随笔"></div>' +
             '<div class="field"><label>地址</label><input data-g="' + gi + '" data-i="' + ii + '" data-ik="url" value="' + esc(it.url) + '" placeholder="https://"></div>' +
@@ -223,6 +311,7 @@
       const b = e.target.closest('button[data-act]');
       if (!b) return;
       const g = +b.dataset.g, i = +b.dataset.i, G = data.groups;
+      if (b.dataset.act === 'icon') return openPicker(G[g].items[i]);
       switch (b.dataset.act) {
         case 'add': G[g].items.push({ name: '', desc: '', url: '' }); break;
         case 'del': G[g].items.splice(i, 1); break;
@@ -260,10 +349,11 @@
       const off = () => { if (!/^(127\.|localhost$|\[::1\]$)/.test(location.hostname) && location.protocol !== 'file:') { setStatus('后台接口没响应', 'err'); app.innerHTML = '<div class="offline"><b>线上后台接口没有响应。</b><br>网站的页面是好的，但 Cloudflare 上的 Worker（登录、保存、博客发布都靠它）没有运行，所以 <code>/api</code> 返回 404。<br>到 Cloudflare → Workers &amp; Pages 看这个域名绑定的项目：要是 <b>Worker</b>（部署命令 <code>npx wrangler deploy</code>），不能是 Pages；再看最近一次部署日志有没有报错。</div>'; return; } setStatus('未连接本地后台', 'err'); app.innerHTML = '<div class="offline"><b>设置页需要用「本地后台」打开。</b><br>双击网站文件夹里的 <code>本地后台.bat</code>，然后打开 <code>http://127.0.0.1:8001/admin/nav/</code>。</div>'; };
       if (location.protocol === 'file:') return off();
       try {
+        fetch('../../assets/icons-lib.json').then((x) => x.json()).then((j) => { LIB = j || {}; if (data) render(); }).catch(() => {});
         const r = await fetch('/api/nav', { cache: 'no-store' });
         if (r.status === 401) return toLogin();
         if (!r.ok) throw 0;
-        data = Object.assign({ spotifyUid: '', listenbrainz: '', since: '', groups: [] }, await r.json());
+        data = Object.assign({ spotifyUid: '', listenbrainz: '', since: '', groups: [], iconData: {} }, await r.json());
         delete data.lastfm;
         setStatus(data.updated ? '上次保存 ' + data.updated : '已读取');
         render();
