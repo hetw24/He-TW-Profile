@@ -542,3 +542,21 @@
   if (document.body.dataset.page === 'nav') start();
   else { fortune(); setTimeout(() => { if (!started) weather(); }, 2000); }   // 其它栏目时提前准备好一言和天气，切过来不用等
 })();
+
+// 指针钟底部对齐 date 那一行（电脑端；手机端由 mobile.css 定位）
+(() => {
+  const ana = document.getElementById('nv-ana'), dt = document.getElementById('nv-date'), who = ana && ana.parentElement;
+  if (!ana || !dt || !who) return;
+  const fit = () => {
+    ana.style.marginTop = '';
+    if (getComputedStyle(ana).position === 'absolute') return;
+    const w = who.getBoundingClientRect(), a = ana.getBoundingClientRect(), d = dt.getBoundingClientRect();
+    if (!w.height) return;
+    const z = (w.height / who.offsetHeight) || 1;
+    ana.style.marginTop = ((d.bottom - a.bottom) / z) + 'px';
+  };
+  addEventListener('resize', fit, { passive: true });
+  addEventListener('hk:view', () => requestAnimationFrame(fit));
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(fit));
+  requestAnimationFrame(fit);
+})();
