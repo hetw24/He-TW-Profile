@@ -618,3 +618,32 @@
 
 /* v3.3 指针钟已去掉 */
 .nv-ana { display: none; }
+
+/* v3.5 状态栏：模式跟着操作变、路径跟着链接走 */
+.nv-mode { min-width: 72px; justify-content: center; transition: background-color .2s, color .2s; }
+.nv-mode.vis { background: transparent; color: var(--lb-red-text, #ff6f7a); box-shadow: inset 0 0 0 1px var(--nv-red); }
+.nv-mode.play { background: var(--nv-green); color: #111; }
+.nv-status .nv-path { color: var(--text); white-space: nowrap; }
+.nv-status .nv-hint { padding-left: 0; color: var(--text-faint); white-space: nowrap; }
+.nv-status .nv-git { color: var(--text-faint); white-space: nowrap; }
+.nv-status .nv-pos { color: var(--text); background: rgba(255, 255, 255, .05); font-variant-numeric: tabular-nums; }
+.nv-status .nv-pos:empty { display: none; }
+/* 古拉：点一下跳（悬停暂停浮动时也要跳） */
+.nv-gura.is-hop img, .nv-gura:hover.is-hop img { animation: nv-hop .5s ease; animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) { .nv-gura.is-hop img { animation: none; } }
+
+/* v3.6 neofetch */
+.nv-side.is-neo .nv-quote, .nv-side.is-neo .nv-tail, .nv-side.is-neo .nv-gura { display: none; }
+.nv-neo { display: flex; align-items: flex-start; gap: 22px; margin-top: 14px; font: 13px/1.75 var(--font-mono); }
+.nv-neo[hidden] { display: none; }
+.nv-neo > img { flex: none; width: 104px; height: auto; margin-top: 6px; image-rendering: pixelated; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .35)); }
+.nv-neo-t { min-width: 0; }
+.nv-neo-t p { margin: 0; overflow: hidden; color: var(--text); white-space: nowrap; text-overflow: ellipsis; }
+.nv-neo-t span { display: inline-block; width: 8ch; color: var(--lb-red-text, #ff6f7a); font-weight: var(--red-text-weight, 600); }
+.nv-neo-h b { color: var(--lb-red-text, #ff6f7a); font-weight: var(--red-text-weight, 600); }
+.nv-neo-t .nv-neo-hr { color: var(--text-faint); }
+.nv-neo-c { display: flex; gap: 0; margin-top: 8px !important; }
+.nv-neo-c i { width: 18px; height: 10px; }
+.nv-neo-c i:nth-child(1) { background: #151617; } .nv-neo-c i:nth-child(2) { background: #3a3d3f; } .nv-neo-c i:nth-child(3) { background: #6b706e; }
+.nv-neo-c i:nth-child(4) { background: #b8bcba; } .nv-neo-c i:nth-child(5) { background: #d23a46; } .nv-neo-c i:nth-child(6) { background: #ff6f7a; }
+.nv-status .nv-path.err { color: var(--lb-red-text, #ff6f7a); font-weight: var(--red-text-weight, 600); }

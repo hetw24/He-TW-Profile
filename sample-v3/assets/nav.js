@@ -55,13 +55,13 @@
       a.dataset.i = i;
       const svg = icon(it);
       a.innerHTML = '<span class="n">' + (i < 9 ? i + 1 : '') + '</span><i class="nv-dot' + (it.url && inner(it.url) ? ' in' : '') + '"></i><span class="ic" aria-hidden="true">' + icon(it) + '</span><span class="d">' + esc(it.name.replace(/\/$/, '')) + '/</span><span class="s">' + esc(it.desc || '') + '</span><span class="h">' + esc(host(it.url)) + '</span>';
-      a.addEventListener('mouseenter', () => select(i));
+      a.addEventListener('mouseenter', () => { select(i); show(i); });
       // 手机（无悬停）：点一次只选中，再点一次才打开
       a.addEventListener('click', (e) => {
         if (!touchUI.matches || armed === i) return;
-        e.preventDefault(); e.stopPropagation(); armed = i; select(i);
+        e.preventDefault(); e.stopPropagation(); armed = i; select(i); show(i); setMode();
       });
-      a.addEventListener('focus', () => select(i));
+      a.addEventListener('focus', () => { select(i); show(i); });
       box.appendChild(a);
       links.push({ name: it.name.replace(/\/$/, '').toLowerCase(), url: it.url, el: a });
     });
@@ -72,6 +72,31 @@
     if (i < 0 || i >= links.length) return;
     cur = i;
     links.forEach((l, k) => l.el.classList.toggle('is-on', k === i));
+    $('nv-pos').textContent = (i + 1) + '/' + links.length;
+  }
+  // 状态栏：路径跟着选中的链接走（~/links/github  github.com ↗），离开列表回到 ~/links
+  function show(i) {
+    const l = links[i]; if (!l) return;
+    $('nv-path').textContent = '~/links/' + l.name;
+    $('nv-hint').textContent = !l.url ? '（还没设置地址）' : inner(l.url) ? '站内 →' : host(l.url);
+  }
+  function unshow() { $('nv-path').textContent = '~/links'; $('nv-hint').textContent = ''; }
+  list.addEventListener('mouseleave', () => { if (!touchUI.matches) unshow(); });
+  list.addEventListener('focusout', (e) => { if (!list.contains(e.relatedTarget) && !touchUI.matches) unshow(); });
+  document.addEventListener('click', (e) => {   // 手机：点到列表外面取消选中
+    if (armed < 0 || e.target.closest('.nv-row')) return;
+    armed = -1; unshow(); setMode();
+  });
+  // 模式：INSERT 打字 > VISUAL 手机选中链接 > ♪ PLAY 正在播放 > NORMAL
+  let modeKey = '', playing = false;
+  function setMode() {
+    const m = main.querySelector('.nv-mode'); if (!m) return;
+    const a = document.activeElement;
+    const k = a && (a.id === 'nv-in' || a.id === 'nv-q-in') ? 'ins' : armed >= 0 ? 'vis' : playing ? 'play' : '';
+    if (k === modeKey) return;
+    modeKey = k;
+    m.className = 'nv-mode' + (k ? ' ' + k : '');
+    m.textContent = { ins: 'INSERT', vis: 'VISUAL', play: '♪ PLAY', '': 'NORMAL' }[k];
   }
   select(cur);
   function open(l) {
@@ -221,6 +246,7 @@
   function drawProg() {
     const pct = $('nv-pct'), line = $('nv-prog');
     const bar = $('nv-np-bar');
+    playing = !!(prog && !prog.paused && prog.dur); setMode();
     if (!prog) { pct.hidden = true; bar.hidden = true; line.classList.add('is-off'); line.style.width = '0'; return; }
     const now = prog.paused ? prog.pos : Math.min(prog.dur, prog.pos + (Date.now() - prog.t) / 1000);
     const p = prog.dur ? now / prog.dur : 0;
@@ -321,6 +347,7 @@
   function since() {
     const total = links.filter((l) => l.url).length;
     const n = /^\d{4}-\d{2}-\d{2}$/.test(D.since || '') ? Math.max(0, Math.floor((Date.now() - new Date(D.since + 'T00:00:00+08:00')) / 864e5)) : null;
+    if (n != null) $('nv-git').textContent = 'git:(main) · up ' + n + 'd';
     $('nv-sum').innerHTML = '<span class="g">' + total + ' 个链接</span>' + (n != null ? ' · 本站已运行 <b>' + n + '</b> 天' : '');
   }
 
@@ -407,7 +434,7 @@
   /* ================= 命令行 ================= */
   const input = $('nv-in'), ghost = $('nv-ghost'), out = $('nv-out'), mode = main.querySelector('.nv-mode');
   const gura = $('nv-gura');
-  const CMDS = ['cd', 'open', 'ls', 'help', 'google', 'bing', 'baidu', 'whoami', 'fortune', 'weather', 'date', 'clear', 'gura', 'sudo', 'exit'];
+  const CMDS = ['cd', 'open', 'ls', 'help', 'neofetch', 'history', 'vim', 'google', 'bing', 'baidu', 'whoami', 'fortune', 'weather', 'date', 'clear', 'gura', 'sudo', 'exit'];
   const lines = [];
   // 只显示最近两行（命令 + 结果），每行超出就省略号，鼠标放上去看全文；区域高度固定，不会改变页面缩放
   function print(html) {
@@ -425,9 +452,44 @@
     name = String(name || '').toLowerCase().replace(/^~?\/?|\/$/g, '');
     return links.find((l) => l.name === name) || links.find((l) => l.name.startsWith(name));
   };
+  /* neofetch：古拉 + 本站信息，clear / fortune / 点古拉 变回说话 */
+  const side = main.querySelector('.nv-side'), neo = $('nv-neo');
+  function neofetch() {
+    const q = $('nv-quote'), t = main.querySelector('.nv-tail');
+    const h = q.offsetHeight + (t ? t.offsetHeight : 0) + gura.offsetHeight;
+    const up = /^\d{4}-\d{2}-\d{2}$/.test(D.since || '') ? Math.max(0, Math.floor((Date.now() - new Date(D.since + 'T00:00:00+08:00')) / 864e5)) + ' days' : '—';
+    const song = (playing ? '♪ ' : '') + ($('nv-np-tn').textContent || '—');
+    const wxm = main.querySelector('.nv-wx-main');
+    const kv = [['OS', 'Cloudflare Workers'], ['Uptime', up], ['Shell', 'gura-sh 1.0'], ['Links', links.filter((l) => l.url).length + ' 个'], ['Music', song], ['Weather', wxm ? wxm.textContent.trim() : '—']];
+    neo.innerHTML = '<img src="assets/nav/gura.png" alt="" width="48" height="42"><div class="nv-neo-t"><p class="nv-neo-h"><b>he-tw</b>@<b>links</b></p><p class="nv-neo-hr">-----------</p>' +
+      kv.map((x) => '<p><span>' + x[0] + '</span>' + esc(x[1]) + '</p>').join('') + '<p class="nv-neo-c"><i></i><i></i><i></i><i></i><i></i><i></i></p></div>';
+    neo.style.minHeight = h + 'px';
+    neo.hidden = false; side.classList.add('is-neo'); side.querySelector('.nv-cmd b').textContent = 'neofetch';
+  }
+  function unneo() { if (!neo.hidden) { neo.hidden = true; side.classList.remove('is-neo'); side.querySelector('.nv-cmd b').textContent = 'fortune | gurasay'; } }
+  // 打错字：找最像的（编辑距离 ≤ 2）
+  function near(w, pool) {
+    w = String(w || '').toLowerCase(); let best = '', bd = 3;
+    pool.forEach((x) => {
+      const a = w, b = x; const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      const d = dp[a.length][b.length]; if (d < bd) { bd = d; best = x; }
+    });
+    return best;
+  }
+  // vim 风：消息显示在底部状态栏，3 秒后恢复
+  let vimT = 0;
+  function vimMsg(txt, err) {
+    const p = $('nv-path'); clearTimeout(vimT);
+    p.textContent = txt; p.classList.toggle('err', !!err); $('nv-hint').textContent = '';
+    vimT = setTimeout(() => { p.classList.remove('err'); unshow(); }, 3000);
+  }
+  const hist = []; let hi = 0;
   function run(raw) {
     const cmd = raw.trim();
     if (!cmd) return;
+    if (hist[hist.length - 1] !== cmd) hist.push(cmd); if (hist.length > 50) hist.shift(); hi = hist.length;
     print('<span class="c">$ ' + esc(cmd) + '</span>');
     const [c, ...rest] = cmd.split(/\s+/);
     const arg = rest.join(' ');
@@ -435,7 +497,7 @@
       case 'cd': case 'open': {
         if (!arg || arg === '~') { print('你已经在 ~/links 了'); break; }
         const l = find(arg);
-        if (!l) print('<span class="e">cd: 没有这个目录：' + esc(arg) + '</span>  （试试 ls）');
+        if (!l) { const n2 = near(arg.replace(/\/$/, ''), links.map((x) => x.name)); print('<span class="e">cd: 没有这个目录：' + esc(arg) + '</span>' + (n2 ? '  你是不是想找 <b>' + esc(n2) + '/</b>' : '  （试试 ls）')); }
         else if (!open(l)) print(esc(l.name) + '/ 还没设置地址');
         else { select(links.indexOf(l)); print('正在打开 ' + esc(l.name) + '/ …'); }
         break;
@@ -447,16 +509,22 @@
         break;
       }
       case 'ls': print(links.map((l) => esc(l.name) + '/').join('  ') || '（空）'); break;
-      case 'help': print('cd 名字 · ls · g/bing/bd 关键词 · fortune · weather · whoami · date · clear'); break;
+      case 'help': print('cd 名字 · ls · g/bing/bd 关键词 · neofetch · fortune · history · weather · date · clear'); break;
+      case 'neofetch': case 'fastfetch': neofetch(); print('he-tw@links 的系统信息'); break;
+      case 'history': print(hist.slice(-8).map((x, k) => '<span class="c">' + (hist.length - Math.min(8, hist.length) + k + 1) + '</span> ' + esc(x)).join('  ')); break;
+      case ':q': case ':q!': case ':qa': vimMsg('E37: 别走嘛（这里是网页，退不出去的）', true); print('<span class="e">E37: No write since last change</span>'); break;
+      case ':wq': case ':x': case ':w': vimMsg('"links" 已保存 · 其实什么都没改'); print('"links" ' + links.length + 'L written'); break;
+      case ':help': vimMsg('help.txt — 输入 help 看这里的命令'); print('这里不是真 vim，输入 help 看能用的命令'); break;
+      case 'vim': case 'vi': case 'nvim': vimMsg('-- 你已经在 vim 里了 --'); print('状态栏就是 vim 的：NORMAL / INSERT / VISUAL'); break;
       case 'whoami': {
         const c2 = window.CONTACT_DATA && window.CONTACT_DATA.profile;
         print(esc((c2 && c2.name) || 'He-TW') + ' — ' + esc((c2 && c2.motto) || '淡看云烟随风去，笑拥晨光自怡然'));
         break;
       }
-      case 'fortune': fortune(true); hop(); print('古拉换了一句'); break;
+      case 'fortune': unneo(); fortune(true); hop(); print('古拉换了一句'); break;
       case 'weather': print('重新定位中…'); weather(true).then((w) => print(w ? '天气已更新' : '<span class="e">天气暂时拿不到</span>')); break;
       case 'date': print(new Date().toLocaleString('zh-CN', { hour12: false })); break;
-      case 'clear': lines.length = 0; out.innerHTML = ''; break;
+      case 'clear': lines.length = 0; out.innerHTML = ''; unneo(); break;
       case 'gura': case 'a': hop(); print('<b style="color:#8aa9c9;font-weight:400">古拉：</b>a.'); break;
       case 'sudo': print('<span class="e">[sudo] 节能主义者拒绝了你的请求。</span>'); break;
       case 'exit': print('这里是网页，关不掉的 :)'); break;
@@ -464,7 +532,7 @@
       default: {
         const l = find(c);
         if (l && open(l)) { select(links.indexOf(l)); print('正在打开 ' + esc(l.name) + '/ …'); }
-        else print('<span class="e">command not found: ' + esc(c) + '</span>  （输入 help）');
+        else { const n2 = near(c, CMDS.concat(links.map((x) => x.name))); print('<span class="e">command not found: ' + esc(c) + '</span>' + (n2 ? '  你是不是想输 <b>' + esc(n2) + '</b>' : '  （输入 help）')); }
       }
     }
   }
@@ -478,8 +546,7 @@
     return s;
   }
   input.addEventListener('input', suggest);
-  input.addEventListener('focus', () => { mode.textContent = 'INSERT'; mode.classList.add('ins'); });
-  input.addEventListener('blur', () => { mode.textContent = 'NORMAL'; mode.classList.remove('ins'); });
+  [input, $('nv-q-in')].forEach((el) => { el.addEventListener('focus', setMode); el.addEventListener('blur', () => setTimeout(setMode)); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') {
       const s = suggest();
@@ -487,6 +554,11 @@
     } else if (e.key === 'Enter') {
       e.preventDefault();
       run(input.value); input.value = ''; ghost.textContent = '';
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {   // ↑↓ 翻这次输过的命令
+      if (!hist.length) return;
+      e.preventDefault(); e.stopPropagation();
+      hi = Math.max(0, Math.min(hist.length, hi + (e.key === 'ArrowUp' ? -1 : 1)));
+      input.value = hist[hi] || ''; ghost.textContent = '';
     } else if (e.key === 'Escape') { input.blur(); }
   });
   $('nv-chips').addEventListener('click', (e) => {

@@ -226,12 +226,17 @@ body.hk-drag .bottom-band { opacity: 0; }
   .nv-bar span { transform: none; }
   .nv-status .nv-keys { display: none; }
   .nv-status .nv-pct { margin-left: auto; }
+  .nv-status .nv-hint, .nv-status .nv-git { display: none; }
+  .nv-status .nv-pct ~ .nv-pos { margin-left: 0; }
+  .nv-status .nv-pct[hidden] ~ .nv-git ~ .nv-pos { margin-left: auto; }
   .nv-row { grid-template-columns: 18px 10px minmax(0, 110px) minmax(0, 1fr); padding: 10px; }
   .nv-row .h { display: none; }
   .nv-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: end; }
   .nv-side > * { grid-column: 1 / -1; }
   .nv-quote { grid-column: 1; }
   .nv-tail { display: none; }
+  .nv-neo { gap: 14px; font-size: 12px; }
+  .nv-neo > img { width: 76px; }
   .nv-gura { grid-column: 2; grid-row: 2; margin: 0; }
   .nv-gura img { width: 96px; }
   .nv-in-wrap input { font-size: 16px; }   /* iOS 小于 16px 会自动放大页面 */

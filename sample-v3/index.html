@@ -30,10 +30,10 @@
   <link rel="stylesheet" href="assets/works.css?v=2.0">
   <link rel="stylesheet" href="assets/contact.css?v=3.2">
   <link rel="preload" href="assets/fonts/jetbrains-mono-latin-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/nav.css?v=3.3">
+  <link rel="stylesheet" href="assets/nav.css?v=3.6">
   <link rel="stylesheet" href="assets/blog.css?v=1.9">
   <link rel="stylesheet" href="assets/app.css?v=1.0">
-  <link rel="stylesheet" href="assets/mobile.css?v=3.0">
+  <link rel="stylesheet" href="assets/mobile.css?v=3.2">
   <style>
     /* 开场 loading：样式写在这里，页面一打开就能显示 */
     .boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: linear-gradient(180deg, #303334, #242627); color: #F0F0EE; transition: opacity .5s ease, visibility .5s; }
@@ -531,13 +531,14 @@
             <figure class="nv-quote" id="nv-quote"><blockquote id="nv-q">……</blockquote><figcaption id="nv-qa"></figcaption></figure>
             <span class="nv-tail" aria-hidden="true">\</span>
             <button class="nv-gura" id="nv-gura" type="button" title="摸摸古拉（换一句）"><img src="assets/nav/gura.png" alt="像素风的噶呜·古拉" width="48" height="42"></button>
+            <div class="nv-neo" id="nv-neo" hidden></div>
             <div class="nv-out" id="nv-out" aria-live="polite"></div>
             <label class="nv-prompt"><span class="nv-ps">$</span><span class="nv-in-wrap"><input id="nv-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="输入 help 试试" aria-label="输入命令，例如 cd blog 或 help"><span class="nv-ghost" id="nv-ghost" aria-hidden="true"></span></span></label>
-            <div class="nv-chips" id="nv-chips"><button type="button" data-cmd="cd blog">cd blog</button><button type="button" data-cmd="whoami">whoami</button><button type="button" data-cmd="gura">gura</button><button type="button" data-cmd="sudo">sudo</button><button type="button" data-cmd="help">help</button></div>
+            <div class="nv-chips" id="nv-chips"><button type="button" data-cmd="cd blog">cd blog</button><button type="button" data-cmd="whoami">whoami</button><button type="button" data-cmd="gura">gura</button><button type="button" data-cmd="neofetch">neofetch</button><button type="button" data-cmd="help">help</button></div>
           </div>
         </div>
       </div>
-      <div class="nv-status" aria-hidden="true"><i class="nv-prog" id="nv-prog"></i><span class="nv-mode">NORMAL</span><span>~/links</span><span class="nv-keys"></span><span class="nv-pct" id="nv-pct" hidden>♪ 0%</span></div>
+      <div class="nv-status" aria-hidden="true"><i class="nv-prog" id="nv-prog"></i><span class="nv-mode">NORMAL</span><span class="nv-path" id="nv-path">~/links</span><span class="nv-hint" id="nv-hint"></span><span class="nv-keys"></span><span class="nv-pct" id="nv-pct" hidden>♪ 0%</span><span class="nv-git" id="nv-git">git:(main)</span><span class="nv-pos" id="nv-pos"></span></div>
     </section>
     <p class="nv-credit">古拉像素画为同人二创，角色版权归 COVER / hololive 所有 · 听歌 ListenBrainz · 天气 Open-Meteo · 一言 Hitokoto 语句库</p>
   </main>
@@ -637,7 +638,7 @@
   <script src="assets/class-status.js?v=1.9" defer></script>
   <script src="assets/nav/quotes.js?v=1" defer></script>
   <script src="assets/nav-data.js?v=1" defer></script>
-  <script src="assets/nav.js?v=3.4" defer></script>
+  <script src="assets/nav.js?v=3.6" defer></script>
   <script src="assets/blog-data.js" defer></script>
   <script src="assets/blog.js?v=1.5" defer></script>
   <script src="assets/app.js?v=2.3" defer></script>
