@@ -199,3 +199,18 @@ v2.0 本地阅读（2026-12-18）：
 - **改了内容但页面没变**：浏览器强制刷新（Ctrl+F5）；数据文件本身不缓存。
 - **Worker 名字不一致报错**：Cloudflare 项目名必须和 `wrangler.jsonc` 的 `name` 一样（默认 `he-tw-home`，两边改成同一个即可）。
 - **想回滚**：Worker → Deployments → 选之前的版本 → Rollback。线上内容（KV）不受影响。
+
+## 另一个部署：腾讯 EdgeOne Makers（可选，和 Cloudflare 并存）
+
+仓库里的 `edge-functions/`、`worker/edgeone.js`、`scripts/edgeone-prep.mjs` 只给 EdgeOne 用，Cloudflare 部署完全不读它们。
+
+1. EdgeOne Makers 控制台 → 存储 → KV：申请开通，新建命名空间（名字随意）。
+2. 新建项目 → 导入 Git 仓库 → 选 He-TW-Profile。
+   - 构建命令：`node scripts/build-blog.mjs && node scripts/edgeone-prep.mjs`
+   - 输出目录：`sample-v3`
+   - 加速区域：没有备案域名就选「全球（不含中国大陆）」
+3. 项目设置 → 环境变量：`ADMIN_PASSWORD`（和 Cloudflare 一样）、`MCP_TOKEN`、`GITHUB_TOKEN`、`GITHUB_REPO`（需要博客后台 / MCP 时）。
+4. 项目 → KV 存储 → 绑定命名空间，**变量名填 `CONTENT`**，然后重新部署一次。
+5. 搬数据：打开新站 `/admin/` 登录，再打开 `/api/migrate?from=https://旧站域名`，会把作品 / 联系 / 导航数据和图片搬过来。
+
+限制：EdgeOne KV 单个值 1 MB、请求体 1 MB，后台上传超过约 700 KB 的图片会失败；KV 写入 1 万次 / 月；设置页 HTML 由静态托管直接返回（接口仍要登录）。
